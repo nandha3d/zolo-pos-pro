@@ -18,7 +18,6 @@ session_start();
 function renderStepper($currentStep) {
     $steps = [
         'env' => 'Env Check',
-        '0'   => 'Verification',
         '1'   => 'DB Config',
         '3'   => 'Site Config',
         '5'   => 'Complete'
@@ -28,7 +27,6 @@ function renderStepper($currentStep) {
     $stepMapping = [
         '' => 'env',
         'env' => 'env',
-        '0' => '0',
         '1' => '1',
         '2' => '1',
         '3' => '3',
@@ -123,100 +121,48 @@ switch ($step) {
                 <button class="btn btn-secondary" onclick="window.location.reload()">Retry <i class="fa fa-refresh"></i></button>
                 <a href="#" class="btn btn-primary disabled" style="opacity: 0.5; cursor: not-allowed;">Next</a>
             <?php } else { ?>
-                <a href="<?php echo $base_url?>index.php?step=0" class="btn btn-primary">Next Step <i class="fa fa-arrow-right"></i></a>
+                <a href="<?php echo $base_url?>index.php?step=1" class="btn btn-primary">Next Step <i class="fa fa-arrow-right"></i></a>
             <?php } ?>
         </div>
 
         <?php
         break;
-    case "0": ?>
-        <h3>Purchase Verification</h3>
-        <p>Please provide your purchase information to continue.</p>
-        
-        <?php
-        $purchase_code = "AdiKhanOfficial";
-        $username = "AdiKhanOfficial";
-        
-        if ($_POST) {
-            $purchase_code = $_POST["purchase_code"];
-            $username = $_POST["username"];
-            $owner = $_POST["owner"];
-            
-            $installation_url = rtrim(((!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] === "on") ? "https" : "http") . "://" . ($_SERVER["SERVER_NAME"] . ((($_SERVER["HTTPS"] ?? '') === "on" && $_SERVER["SERVER_PORT"] != 443) || (!isset($_SERVER["HTTPS"]) && $_SERVER["SERVER_PORT"] != 80) ? ":" . $_SERVER["SERVER_PORT"] : "")) . preg_replace('#/install/?$#i', '', dirname($_SERVER["SCRIPT_NAME"])), '/') . '/';
-            require_once($install_path.'includes/core_class.php');
-            $core = new Core();
-            $buffer = '{"status":"success","installation_status":"Uninstalled","message":"Purchase verification successful!"}';
-            $object = json_decode($buffer);
-            
-            if ($object->status == 'success') {
-                $installation_status = $object->installation_status;
-                ?>
-                <div class="alert alert-success">
-                    <i class="fa fa-check-circle"></i>
-                    <div><strong>Success!</strong> <?php echo $object->message; ?></div>
-                </div>
-                <form action="<?php echo $base_url?>index.php?step=1" method="POST">
-                    <input type="hidden" name="purchase_code" value="<?php echo $purchase_code; ?>" />
-                    <input type="hidden" name="username" value="<?php echo $username; ?>" />
-                    <input type="hidden" name="installation_status" value="<?php echo $installation_status; ?>" />
-                    <input type="hidden" name="installation_url" value="<?php echo $installation_url; ?>" />
-                    <div class="bottom">
-                        <button type="submit" class="btn btn-primary">Continue to Database <i class="fa fa-database"></i></button>
-                    </div>
-                </form>
-                <?php
-            } else {
-                echo "<div class='alert alert-danger'><i class='fa fa-times-circle'></i> <div>".$object->message."</div></div>";
-                renderVerificationForm($base_url, $username, $purchase_code);
-            }
-        } else {
-            renderVerificationForm($base_url, $username, $purchase_code);
-        }
-        break;
     case "1": ?>
         <h3>Database Configuration</h3>
         <p>Please enter your database credentials. You must create the database first.</p>
         
-        <?php if ($_POST): ?>
-            <form action="<?php echo $base_url?>index.php?step=2" method="POST">
-                <div class="form-group">
-                    <label>Database Host</label>
-                    <input type="text" name="db_hostname" class="form-control" required value="localhost" placeholder="e.g. localhost" />
-                    <small style="color: var(--text-gray); display: block; margin-top: 5px;">Usually localhost or 127.0.0.1</small>
-                </div>
-                <div class="form-group">
-                    <label>Database Username</label>
-                    <input type="text" name="db_username" class="form-control" required autocomplete="off" placeholder="DB User" />
-                </div>
-                <div class="form-group">
-                    <label>Database Password</label>
-                    <input type="password" name="db_password" class="form-control" autocomplete="off" placeholder="DB Password" />
-                </div>
-                <div class="form-group">
-                    <label>Database Name</label>
-                    <input type="text" name="db_name" class="form-control" required autocomplete="off" placeholder="DB Name" />
-                </div>
-                
-                <div class="form-group" style="padding: 15px; background: rgba(255,255,255,0.03); border-radius: 12px; border: 1px solid var(--glass-border);">
-                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 5px;">
-                        <input type="checkbox" name="existing_db" value="1" style="width: 18px; height: 18px;" />
-                        <span>Use existing database</span>
-                    </label>
-                    <small style="color: var(--text-gray);">Check this if you are upgrading or using an already populated database.</small>
-                </div>
+        <form action="<?php echo $base_url?>index.php?step=2" method="POST">
+            <div class="form-group">
+                <label>Database Host</label>
+                <input type="text" name="db_hostname" class="form-control" required value="localhost" placeholder="e.g. localhost" />
+                <small style="color: var(--text-gray); display: block; margin-top: 5px;">Usually localhost or 127.0.0.1</small>
+            </div>
+            <div class="form-group">
+                <label>Database Username</label>
+                <input type="text" name="db_username" class="form-control" required autocomplete="off" placeholder="DB User" />
+            </div>
+            <div class="form-group">
+                <label>Database Password</label>
+                <input type="password" name="db_password" class="form-control" autocomplete="off" placeholder="DB Password" />
+            </div>
+            <div class="form-group">
+                <label>Database Name</label>
+                <input type="text" name="db_name" class="form-control" required autocomplete="off" placeholder="DB Name" />
+            </div>
+            
+            <div class="form-group" style="padding: 15px; background: rgba(255,255,255,0.03); border-radius: 12px; border: 1px solid var(--glass-border);">
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 5px;">
+                    <input type="checkbox" name="existing_db" value="1" style="width: 18px; height: 18px;" />
+                    <span>Use existing database</span>
+                </label>
+                <small style="color: var(--text-gray);">Check this if you are upgrading or using an already populated database.</small>
+            </div>
 
-                <input type="hidden" name="purchase_code" value="<?php echo $_POST['purchase_code']; ?>" />
-                <input type="hidden" name="username" value="<?php echo $_POST['username']; ?>" />
-                <input type="hidden" name="installation_status" value="<?php echo $_POST['installation_status']; ?>" />
-                <input type="hidden" name="installation_url" value="<?php echo $_POST['installation_url']; ?>" />
-                <input type="hidden" name="owner" value="doorsoftco" />
-                
-                <div class="bottom">
-                    <a href="<?php echo $base_url?>index.php?step=0" class="btn btn-secondary">Previous</a>
-                    <button type="submit" class="btn btn-primary">Validate & Save <i class="fa fa-save"></i></button>
-                </div>
-            </form>
-        <?php else: header("Location: $base_url"); endif; ?>
+            <div class="bottom">
+                <a href="<?php echo $base_url?>index.php?step=env" class="btn btn-secondary">Previous</a>
+                <button type="submit" class="btn btn-primary">Validate & Save <i class="fa fa-save"></i></button>
+            </div>
+        </form>
         <?php
         break;
     case "2": ?>
@@ -226,30 +172,38 @@ switch ($step) {
         <?php
         if ($_POST) {
             $db_hostname = $_POST["db_hostname"];
-            $installation_status = $_POST["installation_status"];
-            $installation_url = $_POST["installation_url"];
-            $username = $_POST["username"];
-            $purchase_code = $_POST["purchase_code"];
             $existing_db = isset($_POST["existing_db"]) ? $_POST["existing_db"] : '';
             
             $db_username = $_POST["db_username"];
             $db_password = $_POST["db_password"];
             $db_name = $_POST["db_name"];
             
-            $link = @mysqli_connect($db_hostname, $db_username, $db_password);
+            $link = false;
+            $connect_error = '';
+            try {
+                $link = @mysqli_connect($db_hostname, $db_username, $db_password);
+            } catch (mysqli_sql_exception $e) {
+                $connect_error = $e->getMessage();
+            }
             if (!$link) {
-                echo "<div class='alert alert-danger'><i class='fa fa-times-circle'></i> <div>Could not connect to MySQL! Please check your credentials.</div></div>";
+                $err_msg = $connect_error ? htmlspecialchars($connect_error) : 'Could not connect to MySQL! Please check your credentials.';
+                echo "<div class='alert alert-danger'><i class='fa fa-times-circle'></i> <div>{$err_msg}</div></div>";
                 echo '<div class="bottom"><a href="javascript:history.back()" class="btn btn-secondary">Go Back</a></div>';
             } else {
                 if($existing_db == ''){
                     echo '<div class="alert alert-success"><i class="fa fa-check-circle"></i> <div>MySQL connection successful!</div></div>';
-                    $db_selected = mysqli_select_db($link, $db_name);
+                    $db_selected = false;
+                    try {
+                        $db_selected = @mysqli_select_db($link, $db_name);
+                    } catch (mysqli_sql_exception $e) {
+                        $db_selected = false;
+                    }
                     if (!$db_selected) {
                         if (!mysqli_query($link, "CREATE DATABASE IF NOT EXISTS `$db_name`")) {
-                            echo "<div class='alert alert-danger'><i class='fa fa-times-circle'></i> <div>Database " . $db_name . " does not exist and could not be created.</div></div>";
+                            echo "<div class='alert alert-danger'><i class='fa fa-times-circle'></i> <div>Database " . htmlspecialchars($db_name) . " does not exist and could not be created.</div></div>";
                             return FALSE;
                         } else {
-                            echo "<div class='alert alert-success'><i class='fa fa-check-circle'></i> <div>Database " . $db_name . " created successfully.</div></div>";
+                            echo "<div class='alert alert-success'><i class='fa fa-check-circle'></i> <div>Database " . htmlspecialchars($db_name) . " created successfully.</div></div>";
                         }
                     }
                 }
@@ -269,19 +223,14 @@ switch ($step) {
                 } else {
                     echo "<div class='alert alert-success'><i class='fa fa-check-circle'></i> <div>Database settings saved!</div></div>";
                     
-                    if($existing_db == 1 && $installation_status == 'Uninstalled') {
-                        // Special handling for existing DB
+                    if($existing_db == 1) {
                         $core->write_index();
                         $core->create_rest_api();
-                        $core->create_rest_api_UV();
-                        $core->create_rest_api_I($username, $purchase_code, $installation_url);
                         echo '<script>window.location.href="'.$base_url.'index.php?step=6";</script>';
                         exit;
                     }
                     ?>
                     <form action="<?php echo $base_url?>index.php?step=3" method="POST">
-                        <input type="hidden" name="purchase_code" value="<?php echo $purchase_code; ?>" />
-                        <input type="hidden" name="username" value="<?php echo $username; ?>" />
                         <div class="bottom">
                             <button type="submit" class="btn btn-primary">Final Step: Site Config <i class="fa fa-arrow-right"></i></button>
                         </div>
@@ -311,9 +260,6 @@ switch ($step) {
                     <input type="text" name="enckey" class="form-control" value="<?php echo $randomString; ?>" readonly style="background: rgba(255,255,255,0.02); color: var(--text-gray);" />
                 </div>
                 
-                <input type="hidden" name="purchase_code" value="<?php echo $_POST['purchase_code']; ?>" />
-                <input type="hidden" name="username" value="<?php echo $_POST['username']; ?>" />
-                
                 <div class="bottom">
                     <button type="submit" class="btn btn-primary">Save & Finish <i class="fa fa-check-circle"></i></button>
                 </div>
@@ -329,8 +275,6 @@ switch ($step) {
         if ($_POST) {
             $installation_url = $_POST['installation_url'];
             $enckey = $_POST['enckey'];
-            $purchase_code = $_POST["purchase_code"];
-            $username = $_POST["username"];
 
             require_once($install_path.'includes/core_class.php');
             $core = new Core();
@@ -341,9 +285,7 @@ switch ($step) {
                 echo "<div class='alert alert-success'><i class='fa fa-check-circle'></i> <div>Configuration saved!</div></div>";
                 ?>
                 <form action="<?php echo $base_url?>index.php?step=5" method="POST">
-                    <input type="hidden" name="owner" value="doorsoftco" />
-                    <input type="hidden" name="purchase_code" value="<?php echo $purchase_code; ?>" />
-                    <input type="hidden" name="username" value="<?php echo $username; ?>" />
+                    <input type="hidden" name="finalize" value="1" />
                     <div class="bottom">
                         <button type="submit" class="btn btn-primary">Complete Installation <i class="fa fa-flag-checkered"></i></button>
                     </div>
@@ -362,10 +304,6 @@ switch ($step) {
             <?php
             $finished = FALSE;
             if ($_POST) {
-                $owner = $_POST["owner"];
-                $username = $_POST["username"];
-                $purchase_code = $_POST["purchase_code"];
-
                 define("BASEPATH", "install/");
                 include($root_path_project."application/config/database.php");
                 require_once($install_path.'includes/core_class.php');
@@ -391,8 +329,6 @@ switch ($step) {
                     } else {
                         $finished = TRUE;
                         $core->create_rest_api();
-                        $core->create_rest_api_UV();
-                        $core->create_rest_api_I($username, $purchase_code, $installation_url);
                     }
                     if ($core->write_index() == false) {
                         echo "<div class='alert alert-danger'>Failed to finalize index!</div>";
@@ -438,24 +374,4 @@ switch ($step) {
         break;
 }
 echo '</div>'; // End fade-in
-
-function renderVerificationForm($base_url, $username, $purchase_code) {
-    ?>
-    <form action="<?php echo $base_url?>index.php?step=0" method="POST">
-        <div class="form-group">
-            <label>Username</label>
-            <input type="text" name="username" class="form-control" required placeholder="Your Username" value="<?php echo $username; ?>" />
-        </div>
-        <div class="form-group">
-            <label>Purchase Code</label>
-            <input type="text" name="purchase_code" class="form-control" required placeholder="XXXX-XXXX-XXXX-XXXX" value="<?php echo $purchase_code; ?>" />
-        </div>
-        <input type="hidden" name="owner" value="doorsoftco" />
-        <div class="bottom" style="margin-top: 30px;">
-            <button type="submit" class="btn btn-primary">Verify Purchase <i class='fa fa-shield'></i></button>
-        </div>
-
-    </form>
-    <?php
-}
 ?>

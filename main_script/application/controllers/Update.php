@@ -205,6 +205,9 @@ class Update extends Cl_Controller {
      * @param no
      */
     public function uninstallLicense(){
+        $this->session->set_flashdata('exception_er', lang('menu_not_permit_access'));
+        redirect('Authentication/userProfile');
+        return;
         //start check access function
         $segment_2 = $this->uri->segment(2);
         $segment_3 = $this->uri->segment(3);
