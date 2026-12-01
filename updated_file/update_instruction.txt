@@ -1,0 +1,17 @@
+==========================Zolo-POS- Pro – Version 7.8 Update Instructions========================
+Please follow the steps below to update your system to Version 7.8:
+
+1- Upload the file update_code.zip to your current Zolo-POS- Pro installation directory on the server.
+2- Extract (unzip) the update_code.zip file in the same directory.
+3- Open the file update_sql.sql.
+4- Copy all the contents of the update_sql.sql file.
+5- Go to your database management panel (such as phpMyAdmin).
+6- Open the SQL Editor.
+7- Paste the copied SQL script into the editor.
+8- Click Run / Go to execute the query.
+
+✅ The update process will then be completed.
+
+Note:
+After completing the update, please clear your browser cache before using the system.
+==============================================================================================

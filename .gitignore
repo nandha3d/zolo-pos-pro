@@ -1,0 +1,9 @@
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+main_script/application/logs/*.php
+!main_script/application/logs/index.html
+main_script/application/cache/*
+!main_script/application/cache/index.html
+!main_script/application/cache/.htaccess
