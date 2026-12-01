@@ -1,0 +1,83 @@
+openapi: 3.1.0
+info:
+  title: Zolo POS Pro API v1
+  version: 8.0.0
+  description: Laravel 13 upgraded backend contract for Zolo POS Pro.
+servers:
+  - url: /api/v1
+paths:
+  /health:
+    get:
+      summary: Readiness probe
+      responses:
+        '200': { description: Healthy }
+  /auth/login:
+    post:
+      summary: Authenticate user and issue Sanctum token
+      responses:
+        '200': { description: Authenticated }
+        '422': { description: Invalid credentials }
+  /pos/catalog:
+    get:
+      summary: Outlet-scoped POS menus, categories, modifiers, promotions, payment methods
+      responses:
+        '200': { description: Catalog payload }
+  /pos/running-orders:
+    post:
+      summary: Save or update running order with optimistic revision control
+      responses:
+        '201': { description: Saved }
+        '409': { description: Revision or idempotency conflict }
+  /pos/sales:
+    post:
+      summary: Finalize POS sale with authoritative server pricing
+      responses:
+        '201': { description: Sale finalized }
+        '422': { description: Tampered totals rejected }
+  /pos/sales/{saleId}/refund:
+    post:
+      summary: Full or partial sale refund with proportional exclusive tax
+      responses:
+        '200': { description: Refunded }
+  /inventory:
+    get:
+      summary: Outlet-level live ingredient balances
+      responses:
+        '200': { description: Inventory list }
+  /inventory/transfers/{transferId}/receive:
+    post:
+      summary: Lock-guarded transfer acceptance/rejection
+      responses:
+        '200': { description: Finalized }
+        '409': { description: Already finalized }
+  /payments/checkout:
+    post:
+      summary: Create Stripe, PayPal, or Razorpay checkout session
+      responses:
+        '201': { description: Checkout session created }
+  /payments/return:
+    get:
+      summary: Check authoritative settlement status after gateway redirect
+      responses:
+        '200': { description: Settlement status }
+  /reports/{reportKey}:
+    get:
+      summary: Execute legacy-compatible report with optional csv/xlsx/pdf export
+      responses:
+        '200': { description: Report JSON or binary export }
+  /messaging/sms:
+    post:
+      summary: Dispatch SMS via Twilio/Textlocal
+      responses:
+        '200': { description: Sent }
+        '502': { description: Provider failure }
+  /messaging/invoice-email:
+    post:
+      summary: Dispatch SMTP invoice email
+      responses:
+        '200': { description: Sent }
+  /system/update-status:
+    get:
+      summary: Super Admin read-only schema and version status
+      responses:
+        '200': { description: Status }

@@ -9,6 +9,7 @@ use App\Http\Controllers\Identity\UserController;
 use App\Http\Controllers\Inventory\InventoryController;
 use App\Http\Controllers\Kitchen\KitchenController;
 use App\Http\Controllers\Kitchen\WaiterApiController;
+use App\Http\Controllers\Messaging\MessagingController;
 use App\Http\Controllers\Orders\PosController;
 use App\Http\Controllers\Orders\PublicOrderController;
 use App\Http\Controllers\Orders\RegisterController;
@@ -17,7 +18,11 @@ use App\Http\Controllers\Outlet\CounterController;
 use App\Http\Controllers\Outlet\OutletController;
 use App\Http\Controllers\Outlet\PrinterController;
 use App\Http\Controllers\Outlet\TableController;
+use App\Http\Controllers\Payments\PaymentController;
+use App\Http\Controllers\Reports\DashboardController;
+use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\Settings\SettingsController;
+use App\Http\Controllers\System\UpdateController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -29,6 +34,7 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/forgot-password/request', [AuthController::class, 'forgotPasswordStepOne'])->name('api.auth.forgot.request');
     Route::post('/auth/forgot-password/complete', [AuthController::class, 'forgotPasswordStepDone'])->name('api.auth.forgot.complete');
     Route::match(['GET', 'POST'], '/saas/singup', [AuthController::class, 'singup'])->name('api.saas.singup');
+    Route::get('/saas/plans', [PaymentController::class, 'saasPlans'])->name('api.saas.plans');
 
     // Legacy IR_api waiter login entrypoints (authenticated endpoints live under Sanctum below)
     Route::post('/ir-api/waiter_login_check', [WaiterApiController::class, 'loginCheck']);
@@ -155,5 +161,24 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/finance/expenses', [OperationsFinanceController::class, 'storeExpense'])->middleware('idempotent');
         Route::post('/attendance/punch', [OperationsFinanceController::class, 'attendanceCheckInOut']);
         Route::get('/finance/currencies', [OperationsFinanceController::class, 'listCurrencies']);
+
+        // Payments, SaaS & Webhooks Return (A06)
+        Route::post('/payments/checkout', [PaymentController::class, 'checkout']);
+        Route::get('/payments/return', [PaymentController::class, 'handleReturn']);
+        Route::post('/payments/refund', [PaymentController::class, 'refund']);
+        Route::get('/saas/payment-history', [PaymentController::class, 'saasHistory']);
+
+        // Reports, Dashboard, PDF Receipts & QR Exports (A06)
+        Route::get('/dashboard/summary', [DashboardController::class, 'summary']);
+        Route::get('/reports/sales/{saleId}/pdf', [ReportController::class, 'invoicePdf']);
+        Route::get('/reports/{reportKey}', [ReportController::class, 'show']);
+        Route::get('/exports/qr', [ReportController::class, 'generateQr']);
+
+        // SMS & Email Notifications (A06)
+        Route::post('/messaging/sms', [MessagingController::class, 'sendSms']);
+        Route::post('/messaging/invoice-email', [MessagingController::class, 'sendInvoiceEmail']);
+
+        // System Update Status (Super Admin read-only, remote auto-update disabled)
+        Route::get('/system/update-status', [UpdateController::class, 'status']);
     });
 });
