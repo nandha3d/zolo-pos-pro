@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\Orders\PublicOrderController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health/live', [HealthController::class, 'live'])->name('health.live');
@@ -23,6 +24,10 @@ Route::post('/forgot-password-step-one', [AuthController::class, 'forgotPassword
 Route::post('/forgot-password-step-final', [AuthController::class, 'forgotPasswordStepDone'])->name('legacy.forgot-step-final');
 Route::match(['GET', 'POST'], '/singup', [AuthController::class, 'singup'])->name('legacy.singup');
 Route::get('/plan', [AuthController::class, 'singup'])->name('legacy.plan');
+
+// Scoped QR public entrypoints
+Route::get('/invoice/{token}', [PublicOrderController::class, 'qrInvoice'])->name('legacy.qr-invoice');
+Route::get('/order-status-screen-data', [PublicOrderController::class, 'orderStatusScreenData'])->name('legacy.order-status-data');
 
 Route::middleware(['auth', 'tenant.context', 'demo.guard'])->group(function (): void {
     Route::post('/Authentication/logOut', [AuthController::class, 'logout'])->name('legacy.logout');
