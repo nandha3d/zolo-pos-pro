@@ -4,6 +4,11 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Identity\RoleController;
 use App\Http\Controllers\Identity\UserController;
+use App\Http\Controllers\Kitchen\KitchenController;
+use App\Http\Controllers\Kitchen\WaiterApiController;
+use App\Http\Controllers\Orders\PosController;
+use App\Http\Controllers\Orders\PublicOrderController;
+use App\Http\Controllers\Orders\RegisterController;
 use App\Http\Controllers\Outlet\AreaController;
 use App\Http\Controllers\Outlet\CounterController;
 use App\Http\Controllers\Outlet\OutletController;
@@ -21,6 +26,17 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/forgot-password/request', [AuthController::class, 'forgotPasswordStepOne'])->name('api.auth.forgot.request');
     Route::post('/auth/forgot-password/complete', [AuthController::class, 'forgotPasswordStepDone'])->name('api.auth.forgot.complete');
     Route::match(['GET', 'POST'], '/saas/singup', [AuthController::class, 'singup'])->name('api.saas.singup');
+
+    // Legacy IR_api waiter login entrypoints (authenticated endpoints live under Sanctum below)
+    Route::post('/ir-api/waiter_login_check', [WaiterApiController::class, 'loginCheck']);
+    Route::post('/ir-api/waiter_login_pin_check', [WaiterApiController::class, 'loginCheck']);
+
+    // Scoped QR public entrypoints & order status screen (no PII)
+    Route::get('/public/self-order/{token}', [PublicOrderController::class, 'selfOrderEntry']);
+    Route::post('/public/self-order/{token}', [PublicOrderController::class, 'placeSelfOrder'])->middleware('idempotent');
+    Route::get('/public/invoice/{token}', [PublicOrderController::class, 'qrInvoice']);
+    Route::get('/public/order-status', [PublicOrderController::class, 'orderStatusScreenData']);
+    Route::post('/public/reservations', [PublicOrderController::class, 'createReservation']);
 
     // Authenticated tenant-scoped routes
     Route::middleware(['auth:sanctum', 'tenant.context', 'demo.guard'])->group(function (): void {
@@ -71,5 +87,38 @@ Route::prefix('v1')->group(function (): void {
         Route::put('/settings/tax', [SettingsController::class, 'updateTax']);
         Route::put('/settings/white-label', [SettingsController::class, 'updateWhiteLabel']);
         Route::get('/plugins', [SettingsController::class, 'plugins']);
+
+        // POS & Order Engine (A04)
+        Route::get('/pos/catalog', [PosController::class, 'catalog']);
+        Route::post('/pos/running-orders', [PosController::class, 'saveRunningOrder'])->middleware('idempotent');
+        Route::post('/pos/sales', [PosController::class, 'finalizeSale'])->middleware('idempotent');
+        Route::post('/pos/sales/{saleId}/refund', [PosController::class, 'refund'])->middleware('idempotent');
+        Route::delete('/pos/sales/{saleId}', [PosController::class, 'voidSale']);
+        Route::post('/pos/holds', [PosController::class, 'createHold'])->middleware('idempotent');
+        Route::post('/pos/tables/move', [PosController::class, 'moveTable']);
+        Route::post('/pos/orders/merge', [PosController::class, 'mergeOrders']);
+        Route::post('/pos/orders/{sourceOrderId}/split', [PosController::class, 'splitOrder']);
+        Route::get('/pos/sales/{saleId}/invoice', [PosController::class, 'invoice']);
+        Route::post('/pos/sales/{saleId}/reprint', [PosController::class, 'reprint']);
+        Route::post('/pos/sales/{saleId}/zatca', [PosController::class, 'submitZatca']);
+        Route::get('/pos/sync/running-orders', [PosController::class, 'pullRunningOrders']);
+        Route::post('/pos/sync/offline-batch', [PosController::class, 'offlineSyncBatch']);
+        Route::get('/pos/reservations', [PosController::class, 'listReservations']);
+
+        // Register
+        Route::get('/register/status', [RegisterController::class, 'status']);
+        Route::post('/register/open', [RegisterController::class, 'open'])->middleware('idempotent');
+        Route::post('/register/close', [RegisterController::class, 'close']);
+
+        // Kitchen & Bar
+        Route::get('/kitchen/orders', [KitchenController::class, 'orders']);
+        Route::post('/kitchen/items/{detailId}/status', [KitchenController::class, 'updateItemStatus']);
+        Route::post('/kitchen/orders/{kitchenSaleId}/cancel', [KitchenController::class, 'cancelOrder']);
+
+        // Authenticated Waiter API (IR_api compatibility)
+        Route::post('/ir-api/get_notifications', [WaiterApiController::class, 'getNotifications']);
+        Route::post('/ir-api/collect_notification', [WaiterApiController::class, 'collectNotification']);
+        Route::post('/ir-api/push_notification_status_change', [WaiterApiController::class, 'pushNotificationStatusChange']);
+        Route::post('/ir-api/get_outlet_name', [WaiterApiController::class, 'getOutletName']);
     });
 });
