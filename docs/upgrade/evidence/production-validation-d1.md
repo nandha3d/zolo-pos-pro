@@ -2,21 +2,21 @@
 
 - **Target Integration Branch:** `upgrade/laravel13-pos`
 - **Baseline Commit (`main` untouched):** `9c6a2ca760c157da733934e728680f2dd0aa3978`
-- **Observed Local Environment:** PHP `8.5.12` NTS x64, Composer `2.10.3`, MySQL `8.4.4` (`127.0.0.1:3307`), Laravel `v13.44.1`
+- **Observed Local Environment:** EnvKit PHP `8.5.13` NTS x64, Composer `2.10.3`, EnvKit MySQL `8.4.4` (`127.0.0.1:3307`), Laravel `v13.44.1`
 
 ## 1. Automated Gate Verification Summary
 
 | Gate | Command / Check | Observed Result |
 | --- | --- | --- |
-| Composer Manifest | `composer validate --strict` | `PASS` (`./composer.json is valid`) |
-| Platform Requirements | `composer check-platform-reqs` | `PASS` (all 26 extensions + `php 8.5.12` satisfied; zero `--ignore-platform-reqs`) |
-| Vulnerability Audit | `composer audit` | `PASS` (`No security vulnerability advisories found.`, 126 SBOM components) |
-| Code Style | `php vendor/bin/pint --test` | `PASS` (`passed`) |
-| Static Analysis | `php vendor/bin/phpstan analyse --no-progress` | `PASS` (Level 5, `[OK] No errors`) |
-| MySQL 8.4 Schema Preflight | `php artisan zolo:schema:preflight` | `PASS` (`82` `tbl_*` tables, `Missing Required Tables: none`, `Zero-Date Defaults: none`, `ONLY_FULL_GROUP_BY` active) |
-| Reconciliation Engine | `php artisan zolo:reconcile --source=mysql --target=mysql` | `PASS` (`89` legacy tables, `0` count/checksum/total mismatches, `0` orphan FKs) |
-| Legacy CLI Installer Removal | `php artisan route:list --json` | `PASS` (`137` registered routes, `0` `/install` web routes) |
-| Full MySQL 8.4 Test Suite | `php artisan test` | `PASS` (`33` passed, `345` assertions, `53.39s`) |
+| Composer Manifest | `envkit composer validate --strict` | `PASS` (`./composer.json is valid`) |
+| Platform Requirements | `envkit composer check-platform-reqs` | `PASS` (all 26 extensions + `php 8.5.13` satisfied; zero `--ignore-platform-reqs`) |
+| Vulnerability Audit | `envkit composer audit` | `PASS` (`No security vulnerability advisories found.`, 126 SBOM components) |
+| Code Style | `envkit php vendor/bin/pint --test` | `PASS` (`passed`) |
+| Static Analysis | `envkit php vendor/bin/phpstan analyse --no-progress` | `PASS` (Level 5, `[OK] No errors`) |
+| MySQL 8.4 Schema Preflight | `envkit php artisan zolo:schema:preflight` | `PASS` (`82` `tbl_*` tables, `Missing Required Tables: none`, `Zero-Date Defaults: none`, `ONLY_FULL_GROUP_BY` active) |
+| Reconciliation Engine | `envkit php artisan zolo:reconcile --source=mysql --target=mysql` | `PASS` (`89` legacy tables, `0` count/checksum/total mismatches, `0` orphan FKs) |
+| Legacy CLI Installer Removal | `envkit php artisan route:list --json` | `PASS` (`137` registered routes, `0` `/install` web routes) |
+| Full MySQL 8.4 Test Suite | `envkit php artisan test` | `PASS` (`33` passed, `345` assertions, `62.49s`) |
 | Feature Parity Tracker | [feature-parity.csv](file:///v:/pers/Freelance/zolo-pos-pro/docs/upgrade/feature-parity.csv) | `635` total `owner=A` rows: `571` `PASS`, `64` `APPROVED_SECURITY_CHANGE`, `0` `PENDING` |
 
 ## 2. Workstream A Acceptance Matrix (`R01`–`R16`)
@@ -47,8 +47,8 @@
 - `documentation/` untouched and unstaged throughout all phases.
 
 ## 4. Documented Blockers, Environment Deviations & External Handoffs
-1. **PHP Patch Level Deviation:** Local Windows environment runs PHP `8.5.12` rather than `8.5.13+`. `composer.json` enforces `^8.5` cleanly without `--ignore-platform-reqs`, and `docker/php/Dockerfile` targets `php:8.5.13-fpm-bookworm` for CI/production builds.
-2. **MySQL Patch Level Deviation:** Local MySQL service runs `8.4.4` rather than `8.4.13+ LTS`. Strict mode (`ONLY_FULL_GROUP_BY`, `STRICT_TRANS_TABLES`, `NO_ZERO_DATE`, `NO_ZERO_IN_DATE`, `ERROR_FOR_DIVISION_BY_ZERO`) is active and verified; `compose.yaml` & CI target `mysql:8.4.13`.
+1. **PHP Runtime via EnvKit:** Local PHP upgraded to `8.5.13` via `envkit install php 8.5.13` + `envkit activate php 8.5.13` and verified with `envkit php` / `envkit composer` (`C:\ProgramData\envkit\bin\php.bat` bare PATH shim still points to `8.5.12` until `envkit apply` / PATH update).
+2. **MySQL Patch Level Deviation:** EnvKit's upstream catalog currently provides MySQL `8.4.4` (already installed and running cleanly with `zoloerp` and Zolo POS databases preserved) rather than `8.4.13+ LTS`. Strict mode (`ONLY_FULL_GROUP_BY`, `STRICT_TRANS_TABLES`, `NO_ZERO_DATE`, `NO_ZERO_IN_DATE`, `ERROR_FOR_DIVISION_BY_ZERO`) is active and verified; `compose.yaml` & CI target `mysql:8.4.13`.
 3. **Container Build & Trivy Scan Blocked Locally:** No local Docker daemon is installed on this Windows workstation; Dockerfile build, Compose stack health check, and Trivy container image scan could not run locally and must run in CI/Docker runner.
 4. **Developer 2 (Workstream B) Pending:** Frontend SPA/Blade templates, Vite asset bundling, IndexedDB offline UI, Playwright E2E suite, and local Print Bridge / physical 58mm/80mm ESC-POS hardware validation remain outside Developer 1 scope.
 5. **Release Owner Actions Required Before Production Cutover:** Provision live Stripe/PayPal/Razorpay keys, Twilio/Textlocal credentials, SMTP credentials, ZATCA CSID/production certificates, generate fresh production `APP_KEY`, rotate all legacy credentials, and verify non-empty customer database adoption on staging.
