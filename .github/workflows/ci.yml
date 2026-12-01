@@ -1,0 +1,101 @@
+name: Zolo POS Pro CI
+
+on:
+  pull_request:
+    branches:
+      - upgrade/laravel13-pos
+      - main
+  push:
+    branches:
+      - upgrade/laravel13-pos
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  backend-tests:
+    name: Backend PHP ${{ matrix.php-version }} & MySQL 8.4
+    runs-on: ubuntu-24.04
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php-version: "8.5"
+            experimental: false
+          - php-version: "8.6"
+            experimental: true
+
+    services:
+      mysql:
+        image: mysql:8.4.13
+        env:
+          MYSQL_ROOT_PASSWORD: root_ci_password
+          MYSQL_DATABASE: zolo_pos_laravel_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot_ci_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - name: Setup PHP ${{ matrix.php-version }}
+        uses: shivammathur/setup-php@accd6127cb78bee3e8082180b91125d4955e677b # v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: pdo_mysql, mbstring, curl, intl, openssl, dom, zip, gd, fileinfo, bcmath, tokenizer, sodium, ctype, iconv, sockets
+          tools: composer:v2
+
+      - name: Validate composer.json & platform requirements
+        run: |
+          composer validate --strict
+          composer install --no-interaction --prefer-dist
+          composer check-platform-reqs
+          composer audit
+
+      - name: Prepare test environment
+        run: |
+          cp .env.example .env
+          sed -i 's/DB_PORT=3307/DB_PORT=3306/' .env
+          sed -i 's/DB_DATABASE=zolo_pos_laravel_dev/DB_DATABASE=zolo_pos_laravel_test/' .env
+          sed -i 's/DB_USERNAME=zolo_app/DB_USERNAME=root/' .env
+          sed -i 's/DB_PASSWORD=/DB_PASSWORD=root_ci_password/' .env
+          php artisan key:generate
+
+      - name: Lint PHP syntax & Laravel Pint
+        run: |
+          find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l
+          vendor/bin/pint --test
+
+      - name: Run Larastan static analysis
+        run: vendor/bin/phpstan analyse --no-progress
+
+      - name: Run PHPUnit suite on MySQL 8.4
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: zolo_pos_laravel_test
+          DB_USERNAME: root
+          DB_PASSWORD: root_ci_password
+        run: php artisan test
+
+  security-scans:
+    name: Secret & Container Security Scan
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks scan on upgrade branch files
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false

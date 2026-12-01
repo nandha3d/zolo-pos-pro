@@ -1,0 +1,9 @@
+{
+    "preset": "laravel",
+    "exclude": [
+        "main_script",
+        "updated_file",
+        "documentation",
+        "lang"
+    ]
+}
