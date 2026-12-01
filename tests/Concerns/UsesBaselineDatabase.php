@@ -7,21 +7,27 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
 
 /**
- * Ensures MySQL 8.4 schema and sanitized baseline fixture are initialized once per test run,
- * while isolating individual tests inside DB transactions.
+ * Ensures MySQL 8.4 schema and sanitized baseline fixture are initialized BEFORE
+ * DatabaseTransactions starts, preventing DDL implicit commits inside test transactions.
  */
 trait UsesBaselineDatabase
 {
-    use DatabaseTransactions;
+    use DatabaseTransactions {
+        beginDatabaseTransaction as protected parentBeginDatabaseTransaction;
+    }
 
-    private static bool $baselineBootstrapped = false;
+    public function beginDatabaseTransaction(): void
+    {
+        $this->setUpUsesBaselineDatabase();
+        $this->parentBeginDatabaseTransaction();
+    }
 
     protected function setUpUsesBaselineDatabase(): void
     {
-        if (! self::$baselineBootstrapped) {
-            Artisan::call('migrate', ['--force' => true]);
+        if (empty($_SERVER['ZOLO_BASELINE_BOOTSTRAPPED'])) {
+            Artisan::call(app()->environment('testing') ? 'migrate:fresh' : 'migrate', ['--force' => true]);
             Artisan::call('db:seed', ['--class' => SanitizedBaselineSeeder::class, '--force' => true]);
-            self::$baselineBootstrapped = true;
+            $_SERVER['ZOLO_BASELINE_BOOTSTRAPPED'] = true;
         }
     }
 }

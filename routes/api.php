@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Catalog\CatalogController;
+use App\Http\Controllers\Finance\OperationsFinanceController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Identity\RoleController;
 use App\Http\Controllers\Identity\UserController;
+use App\Http\Controllers\Inventory\InventoryController;
 use App\Http\Controllers\Kitchen\KitchenController;
 use App\Http\Controllers\Kitchen\WaiterApiController;
 use App\Http\Controllers\Orders\PosController;
@@ -120,5 +123,37 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/ir-api/collect_notification', [WaiterApiController::class, 'collectNotification']);
         Route::post('/ir-api/push_notification_status_change', [WaiterApiController::class, 'pushNotificationStatusChange']);
         Route::post('/ir-api/get_outlet_name', [WaiterApiController::class, 'getOutletName']);
+
+        // Catalog, Inventory & Procurement (A05)
+        Route::get('/catalog/categories', [CatalogController::class, 'listFoodMenuCategories']);
+        Route::post('/catalog/categories', [CatalogController::class, 'storeFoodMenuCategory']);
+        Route::get('/catalog/menus', [CatalogController::class, 'listFoodMenus']);
+        Route::post('/catalog/menus', [CatalogController::class, 'storeFoodMenu']);
+        Route::put('/catalog/menus/{menuId}/recipe', [CatalogController::class, 'updateFoodMenuRecipe']);
+        Route::get('/catalog/ingredients', [CatalogController::class, 'listIngredients']);
+        Route::post('/catalog/ingredients/import', [CatalogController::class, 'importIngredients']);
+        Route::get('/catalog/modifiers', [CatalogController::class, 'listModifiers']);
+        Route::get('/catalog/units', [CatalogController::class, 'listUnits']);
+        Route::get('/catalog/promotions', [CatalogController::class, 'listPromotions']);
+        Route::post('/catalog/promotions', [CatalogController::class, 'storePromotion']);
+        Route::get('/catalog/delivery-partners', [CatalogController::class, 'listDeliveryPartners']);
+        Route::get('/catalog/payment-methods', [CatalogController::class, 'listPaymentMethods']);
+
+        Route::get('/inventory', [InventoryController::class, 'index']);
+        Route::post('/inventory/purchases', [InventoryController::class, 'storePurchase'])->middleware('idempotent');
+        Route::post('/inventory/productions', [InventoryController::class, 'storeProduction'])->middleware('idempotent');
+        Route::post('/inventory/transfers', [InventoryController::class, 'dispatchTransfer'])->middleware('idempotent');
+        Route::post('/inventory/transfers/{transferId}/receive', [InventoryController::class, 'receiveTransfer'])->middleware('idempotent');
+        Route::post('/inventory/wastes', [InventoryController::class, 'storeWaste'])->middleware('idempotent');
+        Route::post('/inventory/adjustments', [InventoryController::class, 'storeAdjustment'])->middleware('idempotent');
+
+        Route::get('/finance/customers', [OperationsFinanceController::class, 'listCustomers']);
+        Route::post('/finance/customers', [OperationsFinanceController::class, 'storeCustomer']);
+        Route::post('/finance/customer-due-receives', [OperationsFinanceController::class, 'receiveCustomerDue'])->middleware('idempotent');
+        Route::get('/finance/suppliers', [OperationsFinanceController::class, 'listSuppliers']);
+        Route::post('/finance/supplier-payments', [OperationsFinanceController::class, 'storeSupplierPayment'])->middleware('idempotent');
+        Route::post('/finance/expenses', [OperationsFinanceController::class, 'storeExpense'])->middleware('idempotent');
+        Route::post('/attendance/punch', [OperationsFinanceController::class, 'attendanceCheckInOut']);
+        Route::get('/finance/currencies', [OperationsFinanceController::class, 'listCurrencies']);
     });
 });
