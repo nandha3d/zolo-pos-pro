@@ -3,6 +3,7 @@
 namespace App\Domain\Messaging\Services;
 
 use App\Domain\Identity\Services\RbacService;
+use App\Domain\Security\Services\SafeUrlValidator;
 use App\Domain\Settings\Services\TenantSettingsResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -18,6 +19,7 @@ final class MessagingService
     public function __construct(
         private readonly TenantSettingsResolver $settings,
         private readonly RbacService $rbac,
+        private readonly SafeUrlValidator $urlValidator,
     ) {}
 
     /**
@@ -46,10 +48,15 @@ final class MessagingService
                     throw new RuntimeException('Twilio SMS credentials are incomplete.');
                 }
 
+                $endpoint = $this->urlValidator->assertSafeOutboundUrl(
+                    (string) ($creds['endpoint'] ?? "https://api.twilio.com/2010-04-01/Accounts/{$sid}/Messages.json"),
+                    ['api.twilio.com']
+                );
+
                 $response = Http::withBasicAuth($sid, $token)
                     ->asForm()
                     ->timeout(15)
-                    ->post("https://api.twilio.com/2010-04-01/Accounts/{$sid}/Messages.json", [
+                    ->post($endpoint, [
                         'From' => $from,
                         'To' => $recipient,
                         'Body' => $message,
@@ -67,9 +74,14 @@ final class MessagingService
                     throw new RuntimeException('Textlocal api_key is not configured.');
                 }
 
+                $endpoint = $this->urlValidator->assertSafeOutboundUrl(
+                    (string) ($creds['endpoint'] ?? 'https://api.textlocal.in/send/'),
+                    ['api.textlocal.in']
+                );
+
                 $response = Http::asForm()
                     ->timeout(15)
-                    ->post('https://api.textlocal.in/send/', [
+                    ->post($endpoint, [
                         'apikey' => $apiKey,
                         'numbers' => $recipient,
                         'sender' => $sender,

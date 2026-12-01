@@ -21,6 +21,7 @@ use App\Http\Controllers\Outlet\TableController;
 use App\Http\Controllers\Payments\PaymentController;
 use App\Http\Controllers\Reports\DashboardController;
 use App\Http\Controllers\Reports\ReportController;
+use App\Http\Controllers\Security\UploadController;
 use App\Http\Controllers\Settings\SettingsController;
 use App\Http\Controllers\System\UpdateController;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +49,12 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/public/reservations', [PublicOrderController::class, 'createReservation']);
 
     // Authenticated tenant-scoped routes
+    // Signed private download endpoint (verifies signature without exposing filesystem paths)
+    Route::get('/uploads/download/{companyId}/{filename}', [UploadController::class, 'download'])
+        ->middleware('signed')
+        ->whereNumber('companyId')
+        ->name('api.uploads.download');
+
     Route::middleware(['auth:sanctum', 'tenant.context', 'demo.guard'])->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.auth.logout');
         Route::get('/auth/me', [AuthController::class, 'me'])->name('api.auth.me');
@@ -177,6 +184,9 @@ Route::prefix('v1')->group(function (): void {
         // SMS & Email Notifications (A06)
         Route::post('/messaging/sms', [MessagingController::class, 'sendSms']);
         Route::post('/messaging/invoice-email', [MessagingController::class, 'sendInvoiceEmail']);
+
+        // Private Uploads (A07)
+        Route::post('/uploads', [UploadController::class, 'store']);
 
         // System Update Status (Super Admin read-only, remote auto-update disabled)
         Route::get('/system/update-status', [UpdateController::class, 'status']);
