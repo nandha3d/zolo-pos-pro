@@ -5,11 +5,26 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js'],
+            input: [
+                'resources/css/app.css',
+                'resources/css/pos.css',
+                'resources/js/app.ts',
+                'resources/js/pos.ts',
+                'resources/js/kitchen.ts',
+                'resources/js/bar.ts',
+                'resources/js/waiter.ts',
+                'resources/js/customer-display.ts',
+                'resources/js/online-order.ts',
+                'resources/js/admin.ts',
+                'resources/js/table-designer.ts',
+            ],
             refresh: true,
         }),
         tailwindcss(),
     ],
+    build: {
+        sourcemap: false,
+    },
     server: {
         watch: {
             ignored: ['**/storage/framework/views/**'],

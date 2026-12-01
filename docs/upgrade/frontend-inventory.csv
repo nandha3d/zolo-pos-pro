@@ -1,0 +1,34 @@
+path,library_or_bundle,version,owner_usage,pages_or_scope,dependency_type,licence,cve_or_risk,replacement_target,visual_risk,test_coverage
+main_script/assets/bower_components/jquery,jQuery,legacy (<3.7),core DOM/AJAX/plugins,all admin & POS,direct,MIT,high (XSS/EOL),jquery ^3.7.1+,low,B02/B07 smoke
+main_script/assets/bower_components/bootstrap,Bootstrap,3.3.7,layout/grid/modals/tabs,all admin & legacy views,direct,MIT,high (EOL/XSS),bootstrap ^5.3,high,B03/B07 visual diff
+main_script/assets/bower_components/datatables.net,DataTables,legacy,server/client tables,lists & reports,direct,MIT,medium,datatables.net-bs5,medium,B03/B07 table tests
+main_script/assets/bower_components/datatables.net-bs,DataTables Bootstrap Adapter,legacy,Bootstrap 3 table theme,lists & reports,direct,MIT,medium,datatables.net-bs5,medium,B03/B07 visual diff
+main_script/assets/bower_components/select2,Select2,4.0.4,searchable dropdowns,forms & POS,direct,MIT,medium,select2-bootstrap-5-theme / tom-select,medium,B03/B04 form tests
+main_script/assets/bower_components/ckeditor,CKEditor,4.7.3,rich text editor,CMS/email/frontend,direct,GPL-2.0/LGPL-2.1/MPL-1.1,critical (EOL CVEs),maintained editor (TipTap/Quill/CKEditor 5),medium,B03 CMS test
+main_script/assets/bower_components/moment,Moment.js,legacy,date formatting/calc,POS & reports,direct,MIT,low (maintenance mode),dayjs / luxon,low,B04/B07 date tests
+main_script/assets/bower_components/bootstrap-datepicker,Bootstrap Datepicker,1.7.1,date inputs,forms & reports,direct,Apache-2.0,medium,flatpickr / maintained picker,medium,B03 form tests
+main_script/assets/bower_components/bootstrap-daterangepicker,Bootstrap Daterangepicker,2.1.25,date range filters,reports & dashboard,direct,MIT,medium,maintained range picker,medium,B03 report tests
+main_script/assets/bower_components/bootstrap-timepicker,Bootstrap Timepicker,0.5.2,time inputs,shifts/attendance/reservations,direct,MIT,low,native/flatpickr time,low,B03 form tests
+main_script/assets/bower_components/bootstrap-colorpicker,Bootstrap Colorpicker,unknown,theme/table color inputs,settings & table design,direct,unknown,medium,native color / maintained picker,low,B03 settings test
+main_script/assets/bower_components/chart.js,Chart.js,1.0.2,dashboard charts,dashboard,direct,unknown,high (EOL),chart.js ^4.x,medium,B03 dashboard test
+main_script/assets/bower_components/morris.js,Morris.js,0.5.0,legacy charts,dashboard/reports,direct,BSD-2-Clause,medium (unmaintained),chart.js ^4.x,medium,B03 dashboard test
+main_script/assets/bower_components/Flot,Flot,0.8.3,legacy charts,dashboard,direct,unknown,medium (unmaintained),chart.js ^4.x,low,B03 dashboard test
+main_script/assets/bower_components/raphael,Raphael,unknown,SVG vector dep for Morris,dashboard,transitive,MIT,medium,remove with Morris.js,low,B03 dashboard test
+main_script/assets/bower_components/font-awesome,Font Awesome,4.x,UI icons,all pages,direct,OFL-1.1/MIT/CC-BY-3.0,low,@fortawesome/fontawesome-free / bootstrap-icons,medium,B03 icon audit
+main_script/assets/bower_components/Ionicons,Ionicons,2.0.0,legacy icons,login & admin,direct,MIT,low,bootstrap-icons / feather,low,B03 icon audit
+main_script/assets/bower_components/sweetalert2,SweetAlert2,legacy,confirm/alert dialogs,POS & admin,direct,MIT,medium,sweetalert2 ^11.x,low,B04 dialog tests
+main_script/assets/bower_components/fullcalendar,FullCalendar,legacy,reservation calendar,reservations,direct,MIT,medium,@fullcalendar/core ^6.x,medium,B04 reservation test
+main_script/assets/bower_components/inputmask,Inputmask,3.3.8,masked inputs,forms,direct,MIT,medium,inputmask ^5.x,low,B03 form tests
+main_script/assets/bower_components/jquery-ui,jQuery UI,1.11.4,drag/drop/widgets,table designer,direct,unknown,high (XSS CVEs),interact.js / SortableJS,high,B04 table designer
+main_script/assets/bower_components/jspdf,jsPDF,unknown,client PDF export,reports/invoices,direct,unknown,medium,jspdf ^2.x / server PDF,medium,B06 PDF test
+main_script/assets/bower_components/PACE,PACE,1.0.2,page load progress bar,admin layout,direct,MIT,low,CSS progress / Vite NProgress,low,B02 smoke
+main_script/assets/POS,POS Assets & jQuery,3.3.1 + custom,POS screen styling & plugins,POS main_screen,direct,mixed,high (jQuery 3.3.1 EOL),Vite resources/js/pos.ts + CSS,high,B04 POS suite
+main_script/assets/pin_login,jQuery PinLogin,legacy,4-digit PIN entry,login screen,direct,unknown,low,TS PIN component,low,B03 auth PIN test
+main_script/assets/css-framework,Bootstrap 5 / New Design CSS,mixed,modernized admin/panel styles,userHome & panels,direct,MIT,low,Bootstrap 5.3 npm package,medium,B03 visual diff
+main_script/frequent_changing/js/pos_script_v7.3.js,First-party POS & Offline JS,v7.3,cart/checkout/IndexedDB/print,POS main_screen,first-party,proprietary,high (inline/XSS/no lock),Vite TypeScript modules + Web Locks,high,B04/B05 suite
+main_script/frequent_changing/kitchen_panel,First-party KDS JS/CSS,legacy,kitchen order polling & alerts,kitchen/panel,first-party,proprietary,medium,resources/js/kitchen.ts,medium,B04 KDS test
+main_script/frequent_changing/bar_panel,First-party Bar KDS JS/CSS,legacy,bar order polling & alerts,bar/panel,first-party,proprietary,medium,resources/js/bar.ts,medium,B04 Bar test
+main_script/frequent_changing/waiter_panel,First-party Waiter JS/CSS,legacy,waiter orders & notifications,waiter/panel,first-party,proprietary,medium,resources/js/waiter.ts,medium,B04 Waiter test
+main_script/frequent_changing/table_design,First-party Table Designer,legacy,floor plan drag/drop,table_design,first-party,proprietary,medium,resources/js/table-designer.ts,high,B04 table test
+main_script/print_server,PHP ESC/POS Print Server,legacy (jQuery 2.0.3 + escpos-php),local thermal printing,print_server/,first-party+vendor,MIT/proprietary,critical (jQuery 2.0.3 + PHP HTTP listener),tools/print-bridge/ desktop app,low,B06 hardware test
+main_script/install,Web Installer Assets,legacy,4-step installer UI,install/,first-party,proprietary,low (removed in prod),Laravel Artisan/Web setup,low,B01/B08 deploy
