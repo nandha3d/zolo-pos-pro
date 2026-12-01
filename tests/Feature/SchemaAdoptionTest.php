@@ -31,7 +31,11 @@ final class SchemaAdoptionTest extends TestCase
     public function test_legacy_db_adoption_preserves_existing_rows_and_runs_idempotently(): void
     {
         $tempDb = 'zolo_pos_adopt_test';
-        $pdo = DB::connection()->getPdo();
+        $cfg = config('database.connections.mysql');
+        $dsn = sprintf('mysql:host=%s;port=%s;charset=utf8mb4', (string) $cfg['host'], (string) $cfg['port']);
+        $pdo = new \PDO($dsn, (string) $cfg['username'], (string) $cfg['password'], [
+            \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
+        ]);
         $pdo->exec("DROP DATABASE IF EXISTS `{$tempDb}`");
         $pdo->exec("CREATE DATABASE `{$tempDb}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 
@@ -50,7 +54,7 @@ final class SchemaAdoptionTest extends TestCase
             $beforeUsers = (int) $pdo->query('SELECT COUNT(*) FROM `tbl_users`')->fetchColumn();
             $beforeAccess = (int) $pdo->query('SELECT COUNT(*) FROM `tbl_access`')->fetchColumn();
 
-            config(['database.connections.legacy_adopt_test' => array_merge(config('database.connections.mysql'), ['database' => $tempDb])]);
+            config(['database.connections.legacy_adopt_test' => array_merge($cfg, ['database' => $tempDb])]);
 
             $exit1 = Artisan::call('zolo:schema:adopt-legacy', ['--connection' => 'legacy_adopt_test']);
             $this->assertSame(0, $exit1);
@@ -65,8 +69,7 @@ final class SchemaAdoptionTest extends TestCase
             $this->assertSame($beforeAccess, $afterAccess);
             $this->assertGreaterThan(0, (int) $pdo->query("SELECT COUNT(*) FROM `{$tempDb}`.`zolo_schema_versions`")->fetchColumn());
         } finally {
-            $defaultDb = (string) config('database.connections.mysql.database');
-            $pdo->exec("USE `{$defaultDb}`");
+            DB::purge('legacy_adopt_test');
             $pdo->exec("DROP DATABASE IF EXISTS `{$tempDb}`");
         }
     }
