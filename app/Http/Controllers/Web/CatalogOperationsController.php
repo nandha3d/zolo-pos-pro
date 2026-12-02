@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Domain\Catalog\Services\CatalogManagementService;
 use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Policies\TenantResourcePolicy;
 use App\Domain\Identity\Services\RbacService;
 use App\Domain\Identity\Services\TenantContext;
-use App\Domain\Orders\Actions\GetPosCatalogAction;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +23,7 @@ final class CatalogOperationsController extends Controller
     public function __construct(
         private readonly TenantResourcePolicy $policy,
         private readonly TenantContext $context,
-        private readonly GetPosCatalogAction $posCatalog,
+        private readonly CatalogManagementService $catalogService,
         private readonly RbacService $rbac,
     ) {}
 
@@ -70,41 +70,15 @@ final class CatalogOperationsController extends Controller
             'name' => ['required', 'string', 'max:250'],
             'category_id' => ['required', 'integer'],
             'sale_price' => ['required', 'numeric', 'min:0'],
+            'sale_price_take_away' => ['nullable', 'numeric', 'min:0'],
+            'sale_price_delivery' => ['nullable', 'numeric', 'min:0'],
             'product_type' => ['nullable', 'integer', 'in:1,2,3'],
             'veg_item' => ['nullable', 'in:Veg No,Veg Yes'],
             'beverage_item' => ['nullable', 'in:Beverage No,Beverage Yes'],
             'description' => ['nullable', 'string', 'max:200'],
         ]);
 
-        $catExists = DB::table('tbl_food_menu_categories')
-            ->where('id', (int) $validated['category_id'])
-            ->where('company_id', $companyId)
-            ->where('del_status', 'Live')
-            ->exists();
-        abort_unless($catExists, 422);
-
-        DB::transaction(function () use ($validated, $companyId, $actor): void {
-            DB::table('tbl_food_menus')->insert([
-                'code' => $validated['code'],
-                'name' => $validated['name'],
-                'category_id' => (int) $validated['category_id'],
-                'sale_price' => (float) $validated['sale_price'],
-                'sale_price_take_away' => (float) $validated['sale_price'],
-                'sale_price_delivery' => (float) $validated['sale_price'],
-                'product_type' => (int) ($validated['product_type'] ?? 1),
-                'veg_item' => (string) ($validated['veg_item'] ?? 'Veg No'),
-                'beverage_item' => (string) ($validated['beverage_item'] ?? 'Beverage No'),
-                'description' => (string) ($validated['description'] ?? ''),
-                'user_id' => $actor->id,
-                'company_id' => $companyId,
-                'del_status' => 'Live',
-            ]);
-            $this->rbac->recordAudit($actor->id, 'Food Menu Created', $validated['name'], $this->context->outletId());
-        });
-
-        if ($this->context->outletId() !== null) {
-            $this->posCatalog->invalidate($companyId, $this->context->outletId());
-        }
+        $this->catalogService->createFoodMenu($companyId, $this->context->outletId(), $actor->id, $validated);
 
         return to_route('catalog')->with('status', 'Food menu item saved.');
     }
@@ -114,17 +88,7 @@ final class CatalogOperationsController extends Controller
         $actor = $this->authorizeModule($request, 234, 'delete');
         $companyId = $this->context->requireCompanyId();
 
-        $updated = DB::table('tbl_food_menus')
-            ->where('id', $menu)
-            ->where('company_id', $companyId)
-            ->where('del_status', 'Live')
-            ->update(['del_status' => 'Deleted']);
-        abort_if($updated === 0, 404);
-
-        if ($this->context->outletId() !== null) {
-            $this->posCatalog->invalidate($companyId, $this->context->outletId());
-        }
-        $this->rbac->recordAudit($actor->id, 'Food Menu Archived', "Menu #{$menu}", $this->context->outletId());
+        $this->catalogService->archiveFoodMenu($companyId, $this->context->outletId(), $actor->id, $menu);
 
         return to_route('catalog')->with('status', 'Food menu archived.');
     }
@@ -158,21 +122,7 @@ final class CatalogOperationsController extends Controller
             'order_by' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        DB::transaction(function () use ($validated, $companyId, $actor): void {
-            DB::table('tbl_food_menu_categories')->insert([
-                'category_name' => $validated['category_name'],
-                'description' => (string) ($validated['description'] ?? ''),
-                'order_by' => (int) ($validated['order_by'] ?? 0),
-                'user_id' => $actor->id,
-                'company_id' => $companyId,
-                'del_status' => 'Live',
-            ]);
-            $this->rbac->recordAudit($actor->id, 'Menu Category Created', $validated['category_name'], $this->context->outletId());
-        });
-
-        if ($this->context->outletId() !== null) {
-            $this->posCatalog->invalidate($companyId, $this->context->outletId());
-        }
+        $this->catalogService->createMenuCategory($companyId, $this->context->outletId(), $actor->id, $validated);
 
         return to_route('catalog.categories.index')->with('status', 'Category created.');
     }

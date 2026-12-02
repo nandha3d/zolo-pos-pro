@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Domain\Finance\Actions\RecordCustomerDueAction;
+use App\Domain\Finance\Actions\RecordExpenseAction;
+use App\Domain\Finance\Actions\RecordSupplierPaymentAction;
 use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Policies\TenantResourcePolicy;
 use App\Domain\Identity\Services\RbacService;
@@ -23,6 +26,9 @@ final class FinanceOperationsController extends Controller
         private readonly TenantResourcePolicy $policy,
         private readonly TenantContext $context,
         private readonly RbacService $rbac,
+        private readonly RecordCustomerDueAction $customerDueAction,
+        private readonly RecordSupplierPaymentAction $supplierPaymentAction,
+        private readonly RecordExpenseAction $expenseAction,
     ) {}
 
     public function customers(Request $request): View
@@ -104,24 +110,7 @@ final class FinanceOperationsController extends Controller
             'note' => ['nullable', 'string', 'max:200'],
         ]);
 
-        $custExists = DB::table('tbl_customers')->where('id', (int) $validated['customer_id'])->where('company_id', $companyId)->where('del_status', 'Live')->exists();
-        abort_unless($custExists, 422);
-
-        $count = (int) DB::table('tbl_customer_due_receives')->where('outlet_id', $outletId)->count();
-        DB::table('tbl_customer_due_receives')->insert([
-            'reference_no' => 'CDR-'.str_pad((string) ($count + 1), 6, '0', STR_PAD_LEFT),
-            'payment_id' => (int) $validated['payment_id'],
-            'only_date' => now()->format('Y-m-d'),
-            'date' => now()->format('Y-m-d H:i:s'),
-            'customer_id' => (int) $validated['customer_id'],
-            'amount' => (float) $validated['amount'],
-            'note' => (string) ($validated['note'] ?? ''),
-            'user_id' => $actor->id,
-            'outlet_id' => $outletId,
-            'company_id' => $companyId,
-            'del_status' => 'Live',
-        ]);
-        $this->rbac->recordAudit($actor->id, 'Customer Due Received', 'Amount '.$validated['amount'], $outletId);
+        $this->customerDueAction->execute($companyId, $outletId, $actor->id, $validated);
 
         return to_route('finance.customer-dues.index')->with('status', 'Customer due receipt recorded.');
     }
@@ -133,9 +122,11 @@ final class FinanceOperationsController extends Controller
         $outletId = $this->context->requireOutletId();
 
         $payments = DB::table('tbl_supplier_payments as sp')
+            ->join('tbl_outlets as o', 'o.id', '=', 'sp.outlet_id')
             ->leftJoin('tbl_suppliers as s', function ($join) use ($companyId): void {
                 $join->on('s.id', '=', 'sp.supplier_id')->where('s.company_id', '=', $companyId);
             })
+            ->where('o.company_id', $companyId)
             ->where('sp.outlet_id', $outletId)
             ->where('sp.del_status', 'Live')
             ->orderByDesc('sp.id')
@@ -163,20 +154,7 @@ final class FinanceOperationsController extends Controller
             'note' => ['nullable', 'string', 'max:200'],
         ]);
 
-        $supExists = DB::table('tbl_suppliers')->where('id', (int) $validated['supplier_id'])->where('company_id', $companyId)->where('del_status', 'Live')->exists();
-        abort_unless($supExists, 422);
-
-        DB::table('tbl_supplier_payments')->insert([
-            'date' => now()->format('Y-m-d'),
-            'supplier_id' => (int) $validated['supplier_id'],
-            'payment_id' => (int) $validated['payment_id'],
-            'amount' => (float) $validated['amount'],
-            'note' => (string) ($validated['note'] ?? ''),
-            'user_id' => $actor->id,
-            'outlet_id' => $outletId,
-            'del_status' => 'Live',
-        ]);
-        $this->rbac->recordAudit($actor->id, 'Supplier Payment', 'Amount '.$validated['amount'], $outletId);
+        $this->supplierPaymentAction->execute($companyId, $outletId, $actor->id, $validated);
 
         return to_route('finance.supplier-payments.index')->with('status', 'Supplier payment recorded.');
     }
@@ -188,9 +166,11 @@ final class FinanceOperationsController extends Controller
         $outletId = $this->context->requireOutletId();
 
         $expenses = DB::table('tbl_expenses as e')
+            ->join('tbl_outlets as o', 'o.id', '=', 'e.outlet_id')
             ->leftJoin('tbl_expense_items as ei', function ($join) use ($companyId): void {
                 $join->on('ei.id', '=', 'e.category_id')->where('ei.company_id', '=', $companyId);
             })
+            ->where('o.company_id', $companyId)
             ->where('e.outlet_id', $outletId)
             ->where('e.del_status', 'Live')
             ->orderByDesc('e.id')
@@ -218,20 +198,7 @@ final class FinanceOperationsController extends Controller
             'note' => ['nullable', 'string', 'max:200'],
         ]);
 
-        DB::transaction(function () use ($validated, $actor, $outletId): void {
-            DB::table('tbl_expenses')->insert([
-                'date' => now()->format('Y-m-d'),
-                'amount' => (float) $validated['amount'],
-                'category_id' => (int) $validated['category_id'],
-                'employee_id' => $actor->id,
-                'note' => $validated['note'] ?? '',
-                'user_id' => $actor->id,
-                'outlet_id' => $outletId,
-                'payment_id' => (int) $validated['payment_id'],
-                'del_status' => 'Live',
-            ]);
-            $this->rbac->recordAudit($actor->id, 'Expense Recorded', 'Amount '.$validated['amount'], $outletId);
-        });
+        $this->expenseAction->execute($companyId, $outletId, $actor->id, $validated);
 
         return to_route('expenses.index')->with('status', 'Expense recorded successfully.');
     }

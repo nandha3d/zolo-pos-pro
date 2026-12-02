@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\Catalog;
 
+use App\Domain\Catalog\Services\CatalogManagementService;
 use App\Domain\Catalog\Services\ExcelImportService;
 use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Policies\TenantResourcePolicy;
 use App\Domain\Identity\Services\TenantContext;
-use App\Domain\Orders\Actions\GetPosCatalogAction;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +17,7 @@ final class CatalogController extends Controller
     public function __construct(
         private readonly TenantResourcePolicy $policy,
         private readonly TenantContext $tenantContext,
-        private readonly GetPosCatalogAction $posCatalog,
+        private readonly CatalogManagementService $catalogService,
         private readonly ExcelImportService $excel,
     ) {}
 
@@ -52,18 +52,12 @@ final class CatalogController extends Controller
             'order_by' => ['nullable', 'integer'],
         ]);
 
-        $id = (int) DB::table('tbl_food_menu_categories')->insertGetId([
-            'category_name' => $validated['category_name'],
-            'description' => $validated['description'] ?? '',
-            'order_by' => (int) ($validated['order_by'] ?? 0),
-            'user_id' => $actor->id,
-            'company_id' => (int) $this->tenantContext->companyId(),
-            'del_status' => 'Live',
-        ]);
-
-        if ($this->tenantContext->outletId() !== null) {
-            $this->posCatalog->invalidate((int) $this->tenantContext->companyId(), $this->tenantContext->outletId());
-        }
+        $id = $this->catalogService->createMenuCategory(
+            $this->tenantContext->requireCompanyId(),
+            $this->tenantContext->outletId(),
+            $actor->id,
+            $validated
+        );
 
         return response()->json(['data' => DB::table('tbl_food_menu_categories')->where('id', $id)->first()], 201);
     }
@@ -106,38 +100,13 @@ final class CatalogController extends Controller
             'ingredients.*.consumption' => ['required_with:ingredients', 'numeric', 'min:0.001'],
         ]);
 
-        $companyId = (int) $this->tenantContext->companyId();
-        $menuId = DB::transaction(function () use ($validated, $companyId, $actor): int {
-            $id = (int) DB::table('tbl_food_menus')->insertGetId([
-                'code' => $validated['code'],
-                'name' => $validated['name'],
-                'category_id' => (int) $validated['category_id'],
-                'sale_price' => (float) $validated['sale_price'],
-                'sale_price_take_away' => (float) ($validated['sale_price_take_away'] ?? $validated['sale_price']),
-                'sale_price_delivery' => (float) ($validated['sale_price_delivery'] ?? $validated['sale_price']),
-                'product_type' => (int) ($validated['product_type'] ?? 1),
-                'user_id' => $actor->id,
-                'company_id' => $companyId,
-                'del_status' => 'Live',
-            ]);
-
-            foreach ($validated['ingredients'] ?? [] as $ing) {
-                DB::table('tbl_food_menus_ingredients')->insert([
-                    'ingredient_id' => (int) $ing['ingredient_id'],
-                    'consumption' => (float) $ing['consumption'],
-                    'food_menu_id' => $id,
-                    'user_id' => $actor->id,
-                    'company_id' => $companyId,
-                    'del_status' => 'Live',
-                ]);
-            }
-
-            return $id;
-        });
-
-        if ($this->tenantContext->outletId() !== null) {
-            $this->posCatalog->invalidate($companyId, $this->tenantContext->outletId());
-        }
+        $companyId = $this->tenantContext->requireCompanyId();
+        $menuId = $this->catalogService->createFoodMenu(
+            $companyId,
+            $this->tenantContext->outletId(),
+            $actor->id,
+            $validated
+        );
 
         return response()->json(['data' => DB::table('tbl_food_menus')->where('id', $menuId)->first()], 201);
     }
@@ -150,11 +119,7 @@ final class CatalogController extends Controller
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        $companyId = (int) $this->tenantContext->companyId();
-        $menu = DB::table('tbl_food_menus')->where('id', $menuId)->where('company_id', $companyId)->where('del_status', 'Live')->first();
-        if ($menu === null) {
-            return response()->json(['message' => 'Food menu not found.'], 404);
-        }
+        $companyId = $this->tenantContext->requireCompanyId();
 
         $validated = $request->validate([
             'ingredients' => ['required', 'array', 'min:1'],
@@ -162,23 +127,7 @@ final class CatalogController extends Controller
             'ingredients.*.consumption' => ['required', 'numeric', 'min:0.001'],
         ]);
 
-        DB::transaction(function () use ($menuId, $companyId, $actor, $validated): void {
-            DB::table('tbl_food_menus_ingredients')
-                ->where('food_menu_id', $menuId)
-                ->where('company_id', $companyId)
-                ->update(['del_status' => 'Deleted']);
-
-            foreach ($validated['ingredients'] as $ing) {
-                DB::table('tbl_food_menus_ingredients')->insert([
-                    'ingredient_id' => (int) $ing['ingredient_id'],
-                    'consumption' => (float) $ing['consumption'],
-                    'food_menu_id' => $menuId,
-                    'user_id' => $actor->id,
-                    'company_id' => $companyId,
-                    'del_status' => 'Live',
-                ]);
-            }
-        });
+        $this->catalogService->updateRecipe($companyId, $this->tenantContext->outletId(), $actor->id, $menuId, $validated['ingredients']);
 
         return response()->json(['message' => 'Recipe updated without modifying historical consumptions.']);
     }

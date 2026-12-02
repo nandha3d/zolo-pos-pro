@@ -7,6 +7,7 @@ use App\Domain\Identity\Policies\TenantResourcePolicy;
 use App\Domain\Identity\Services\RbacService;
 use App\Domain\Identity\Services\TenantContext;
 use App\Domain\Outlet\Models\DiningTable;
+use App\Domain\Outlet\Services\WorkspaceSetupService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ final class TableController extends Controller
         private readonly TenantResourcePolicy $policy,
         private readonly TenantContext $tenantContext,
         private readonly RbacService $rbac,
+        private readonly WorkspaceSetupService $workspaceSetup,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -56,13 +58,14 @@ final class TableController extends Controller
             return response()->json(['message' => 'Outlet access denied.'], 403);
         }
 
-        $table = DiningTable::query()->create(array_merge($validated, [
-            'user_id' => $actor->id,
-            'company_id' => (int) $this->tenantContext->companyId(),
-            'del_status' => 'Live',
-        ]));
+        $tableId = $this->workspaceSetup->createTable(
+            $this->tenantContext->requireCompanyId(),
+            (int) $validated['outlet_id'],
+            $actor->id,
+            $validated
+        );
 
-        return response()->json(['data' => $table], 201);
+        return response()->json(['data' => DiningTable::query()->find($tableId)], 201);
     }
 
     public function destroy(Request $request, int $id): JsonResponse

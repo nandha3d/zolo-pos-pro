@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Domain\Identity\Models\Company;
 use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Policies\TenantResourcePolicy;
+use App\Domain\Identity\Services\QrTokenService;
 use App\Domain\Identity\Services\RbacService;
 use App\Domain\Identity\Services\TenantContext;
 use App\Domain\Reports\Services\ReportService;
@@ -28,6 +29,7 @@ final class AppPageController extends Controller
         private readonly TenantResourcePolicy $policy,
         private readonly TenantSettingsResolver $settingsResolver,
         private readonly ReportService $reports,
+        private readonly QrTokenService $qrTokens,
     ) {}
 
     public function home(Request $request): JsonResponse|Response|View
@@ -380,21 +382,50 @@ final class AppPageController extends Controller
         return $this->renderOutletView($request, 'devices.index');
     }
 
-    public function onlineOrder(): View
+    public function onlineOrder(Request $request): View
     {
-        $company = DB::table('tbl_companies')->where('del_status', 'Live')->orderBy('id')->first(['id', 'business_name', 'currency']);
-        $companyId = (int) ($company->id ?? 0);
-        $menus = $companyId > 0
-            ? DB::table('tbl_food_menus')
-                ->where('company_id', $companyId)
+        $rawToken = trim((string) $request->query('token', ''));
+        $rawStorefront = strtolower(trim((string) $request->query('storefront', '')));
+
+        $company = null;
+        if ($rawToken !== '') {
+            $qr = $this->qrTokens->resolve($rawToken, 'online_order')
+                ?? $this->qrTokens->resolve($rawToken, 'self_order');
+            abort_if($qr === null, 403, 'Invalid or expired online ordering token.');
+
+            $company = DB::table('tbl_companies')
+                ->where('id', (int) data_get($qr, 'company_id'))
                 ->where('del_status', 'Live')
-                ->orderBy('name')
-                ->limit(60)
-                ->get(['id', 'code', 'name', 'sale_price', 'description'])
-            : collect();
+                ->first(['id', 'business_name', 'currency', 'sos_enable_online_order', 'lifecycle_status']);
+            abort_if($company === null || ($company->lifecycle_status ?? 'active') !== 'active', 404);
+        } elseif ($rawStorefront !== '') {
+            $company = DB::table('tbl_companies')
+                ->where('slug', $rawStorefront)
+                ->where('del_status', 'Live')
+                ->where('lifecycle_status', 'active')
+                ->where('sos_enable_online_order', 'Yes')
+                ->first(['id', 'business_name', 'currency']);
+            abort_if($company === null, 404);
+        }
+
+        if ($company === null) {
+            return view('online-order.index', [
+                'siteName' => 'Online Order — Zolo POS Pro',
+                'currency' => '$',
+                'menus' => collect(),
+            ]);
+        }
+
+        $companyId = (int) $company->id;
+        $menus = DB::table('tbl_food_menus')
+            ->where('company_id', $companyId)
+            ->where('del_status', 'Live')
+            ->orderBy('name')
+            ->limit(60)
+            ->get(['id', 'code', 'name', 'sale_price', 'description']);
 
         return view('online-order.index', [
-            'siteName' => 'Online Order — '.($company->business_name ?? 'Zolo POS Pro'),
+            'siteName' => 'Online Order — '.$company->business_name,
             'currency' => (string) ($company->currency ?? '$'),
             'menus' => $menus,
         ]);

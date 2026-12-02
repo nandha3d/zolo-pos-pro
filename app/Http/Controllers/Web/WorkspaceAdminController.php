@@ -2,23 +2,24 @@
 
 namespace App\Http\Controllers\Web;
 
-use App\Domain\Billing\Services\EntitlementService;
 use App\Domain\Finance\Services\RegisterService;
+use App\Domain\Identity\Actions\ProvisionTenantUserAction;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Policies\TenantResourcePolicy;
-use App\Domain\Identity\Repositories\AuthIdentityRepository;
-use App\Domain\Identity\Services\LegacyPasswordAdapter;
 use App\Domain\Identity\Services\QrTokenService;
 use App\Domain\Identity\Services\RbacService;
-use App\Domain\Identity\Services\TenantBackfillService;
 use App\Domain\Identity\Services\TenantContext;
+use App\Domain\Outlet\Services\WorkspaceSetupService;
 use App\Http\Controllers\Controller;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use RuntimeException;
 
 /**
  * Web screens & mutations for Outlets, Areas, Counters, Printers, Tables/QR,
@@ -31,10 +32,8 @@ final class WorkspaceAdminController extends Controller
         private readonly TenantContext $context,
         private readonly RbacService $rbac,
         private readonly RegisterService $registers,
-        private readonly LegacyPasswordAdapter $passwords,
-        private readonly AuthIdentityRepository $identities,
-        private readonly TenantBackfillService $backfill,
-        private readonly EntitlementService $entitlements,
+        private readonly ProvisionTenantUserAction $provisionUser,
+        private readonly WorkspaceSetupService $workspaceSetup,
         private readonly QrTokenService $qrTokens,
     ) {}
 
@@ -42,51 +41,58 @@ final class WorkspaceAdminController extends Controller
     {
         $actor = $this->authorizeModule($request, 67, 'view');
         $companyId = $this->context->requireCompanyId();
+        $accessibleOutletIds = $this->accessibleOutletIds($actor, $companyId);
+        $scopedOutlets = $accessibleOutletIds !== [] ? $accessibleOutletIds : [0];
 
         return view('outlets.index', [
-            'outlets' => DB::table('tbl_outlets')->where('company_id', $companyId)->where('del_status', 'Live')->orderBy('id')->get(['id', 'outlet_name', 'outlet_code', 'phone', 'active_status']),
-            'areas' => DB::table('tbl_areas')->where('company_id', $companyId)->where('del_status', 'Live')->orderBy('id')->get(['id', 'area_name', 'outlet_id']),
-            'counters' => DB::table('tbl_counters')->where('company_id', $companyId)->where('del_status', 'Live')->orderBy('id')->get(['id', 'name', 'outlet_id']),
-            'printers' => DB::table('tbl_printers')->where('company_id', $companyId)->where('del_status', 'Live')->orderBy('id')->get(['id', 'title', 'type', 'printer_ip_address']),
+            'outlets' => DB::table('tbl_outlets')->where('company_id', $companyId)->whereIn('id', $scopedOutlets)->where('del_status', 'Live')->orderBy('id')->get(['id', 'outlet_name', 'outlet_code', 'phone', 'active_status']),
+            'areas' => DB::table('tbl_areas')->where('company_id', $companyId)->whereIn('outlet_id', $scopedOutlets)->where('del_status', 'Live')->orderBy('id')->get(['id', 'area_name', 'outlet_id']),
+            'counters' => DB::table('tbl_counters')->where('company_id', $companyId)->whereIn('outlet_id', array_map('strval', $scopedOutlets))->where('del_status', 'Live')->orderBy('id')->get(['id', 'name', 'outlet_id']),
+            'printers' => DB::table('tbl_printers')->where('company_id', $companyId)->whereIn('outlet_id', $scopedOutlets)->where('del_status', 'Live')->orderBy('id')->get(['id', 'title', 'type', 'printer_ip_address']),
             'canAdd' => $this->policy->accessModule($actor, 67, 'add'),
         ]);
     }
 
     public function storeOutletSubResource(Request $request, string $kind): RedirectResponse
     {
-        $actor = $this->authorizeModule($request, 67, 'add');
         $companyId = $this->context->requireCompanyId();
         $outletId = $this->context->requireOutletId();
 
         if ($kind === 'area') {
+            $actor = $this->authorizeModule($request, 275, 'add');
+            abort_unless($this->rbac->canAccessOutlet($actor, $outletId), 403);
             $v = $request->validate(['area_name' => ['required', 'string', 'max:250']]);
-            DB::table('tbl_areas')->insert(['area_name' => $v['area_name'], 'outlet_id' => $outletId, 'company_id' => $companyId, 'del_status' => 'Live']);
+            $this->workspaceSetup->createArea($companyId, $outletId, $actor->id, $v['area_name']);
         } elseif ($kind === 'counter') {
-            $v = $request->validate(['name' => ['required', 'string', 'max:55']]);
-            DB::table('tbl_counters')->insert(['name' => $v['name'], 'outlet_id' => (string) $outletId, 'bill_printer_id' => 0, 'user_id' => $actor->id, 'company_id' => $companyId, 'del_status' => 'Live']);
-        } elseif ($kind === 'printer') {
-            $v = $request->validate(['title' => ['required', 'string', 'max:250'], 'type' => ['required', 'string', 'max:100'], 'printer_ip_address' => ['nullable', 'string', 'max:20']]);
-            DB::table('tbl_printers')->insert([
-                'title' => $v['title'],
-                'type' => $v['type'],
-                'printer_ip_address' => (string) ($v['printer_ip_address'] ?? ''),
-                'company_id' => $companyId,
-                'outlet_id' => $outletId,
-                'open_cash_drawer_when_printing_invoice' => 'No',
-                'del_status' => 'Live',
+            $actor = $this->authorizeModule($request, 353, 'add');
+            abort_unless($this->rbac->canAccessOutlet($actor, $outletId), 403);
+            $v = $request->validate([
+                'name' => ['required', 'string', 'max:55'],
+                'bill_printer_id' => ['nullable', 'integer', 'min:0'],
             ]);
+            $this->workspaceSetup->createCounter($companyId, $outletId, $actor->id, $v['name'], (int) ($v['bill_printer_id'] ?? 0));
+        } elseif ($kind === 'printer') {
+            $actor = $this->authorizeModule($request, 35, 'add');
+            abort_unless($this->rbac->canAccessOutlet($actor, $outletId), 403);
+            $v = $request->validate([
+                'title' => ['required', 'string', 'max:250'],
+                'type' => ['required', 'string', 'max:100'],
+                'printer_ip_address' => ['nullable', 'string', 'max:45'],
+                'printer_port' => ['nullable', 'string', 'max:20'],
+                'path' => ['nullable', 'string', 'max:300'],
+            ]);
+            $this->workspaceSetup->createPrinter($companyId, $outletId, $actor->id, $v);
         } else {
             abort(404);
         }
-
-        $this->rbac->recordAudit($actor->id, 'Outlet Setup Added', "Added {$kind}", $outletId);
 
         return to_route('outlets')->with('status', ucfirst($kind).' saved.');
     }
 
     public function tables(Request $request): View
     {
-        [$companyId, $outletId] = $this->authorizeOutlet($request);
+        [$companyId, $outletId, $actor] = $this->authorizeOutlet($request);
+        abort_unless($this->policy->accessModule($actor, 280, 'view'), 403);
 
         return view('tables.designer', [
             'tables' => DB::table('tbl_tables')->where('company_id', $companyId)->where('outlet_id', $outletId)->where('del_status', 'Live')->orderBy('id')->get(['id', 'name', 'sit_capacity', 'position', 'area']),
@@ -98,6 +104,7 @@ final class WorkspaceAdminController extends Controller
     public function storeTable(Request $request): RedirectResponse
     {
         [$companyId, $outletId, $actor] = $this->authorizeOutlet($request);
+        abort_unless($this->policy->accessModule($actor, 280, 'add'), 403);
 
         $v = $request->validate([
             'name' => ['required', 'string', 'max:50'],
@@ -105,23 +112,18 @@ final class WorkspaceAdminController extends Controller
             'area' => ['nullable', 'integer'],
         ]);
 
-        DB::table('tbl_tables')->insert([
-            'name' => $v['name'],
-            'sit_capacity' => (string) $v['sit_capacity'],
-            'area' => isset($v['area']) ? (int) $v['area'] : null,
-            'position' => 'Center',
-            'user_id' => $actor->id,
-            'outlet_id' => $outletId,
-            'company_id' => $companyId,
-            'del_status' => 'Live',
-        ]);
+        $this->workspaceSetup->createTable($companyId, $outletId, $actor->id, $v);
 
         return to_route('tables')->with('status', 'Table added.');
     }
 
     public function issueTableQr(Request $request, int $table): RedirectResponse
     {
-        [$companyId, $outletId] = $this->authorizeOutlet($request);
+        [$companyId, $outletId, $actor] = $this->authorizeOutlet($request);
+        abort_unless(
+            $this->policy->accessModule($actor, 280, 'update') || $this->policy->accessModule($actor, 280, 'add'),
+            403
+        );
 
         $exists = DB::table('tbl_tables')
             ->where('id', $table)
@@ -164,33 +166,23 @@ final class WorkspaceAdminController extends Controller
             'password' => ['required', 'string', 'min:8', 'max:255'],
             'designation' => ['required', 'string', 'max:100'],
             'role_id' => ['nullable', 'integer'],
+            'outlet_id' => ['nullable', 'integer'],
+            'outlets' => ['nullable', 'string', 'max:100'],
+            'will_login' => ['nullable', 'in:Yes,No'],
+            'login_pin' => ['nullable', 'string', 'min:4', 'max:12'],
         ]);
 
-        if ($this->identities->findActiveByEmail($validated['email_address']) !== null) {
-            return back()->withErrors(['email_address' => 'Email already exists.'])->withInput();
-        }
+        $targetOutletId = isset($validated['outlet_id']) ? (int) $validated['outlet_id'] : $outletId;
 
-        $roleId = isset($validated['role_id']) ? (int) $validated['role_id'] : null;
-        $this->entitlements->runWithQuotaSlot($companyId, 'users', function () use ($validated, $companyId, $outletId, $roleId, $actor): void {
-            $user = ZoloUser::query()->create([
-                'full_name' => $validated['full_name'],
-                'phone' => $validated['phone'],
-                'email_address' => strtolower(trim($validated['email_address'])),
-                'password' => $this->passwords->hashPassword($validated['password']),
-                'password_algo' => 'argon2id',
-                'designation' => $validated['designation'],
-                'will_login' => 'Yes',
-                'role' => 'User',
-                'role_id' => $roleId,
-                'outlet_id' => $outletId,
-                'outlets' => (string) $outletId,
-                'company_id' => $companyId,
-                'active_status' => 'Active',
-                'del_status' => 'Live',
-                'created_id' => $actor->id,
-            ]);
-            $this->backfill->provisionUserMembership($companyId, $user->id, $roleId, [$outletId], false, false, 'active');
-        });
+        try {
+            $this->provisionUser->execute($actor, $companyId, $targetOutletId, $validated);
+        } catch (AuthorizationException $e) {
+            abort(403, $e->getMessage());
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors())->withInput();
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['user' => $e->getMessage()])->withInput();
+        }
 
         return to_route('users')->with('status', 'Staff user created.');
     }
@@ -302,7 +294,7 @@ final class WorkspaceAdminController extends Controller
         $v = $request->validate(['counter_id' => ['required', 'integer', 'min:1'], 'opening_balance' => ['required', 'numeric', 'min:0']]);
         try {
             $this->registers->openRegister($this->context->requireCompanyId(), $this->context->requireOutletId(), $actor->id, (int) $v['counter_id'], (string) $v['opening_balance']);
-        } catch (\RuntimeException $exception) {
+        } catch (RuntimeException $exception) {
             return to_route('register')->withErrors(['register' => $exception->getMessage()]);
         }
 
@@ -315,7 +307,7 @@ final class WorkspaceAdminController extends Controller
         $v = $request->validate(['closing_balance' => ['nullable', 'numeric', 'min:0']]);
         try {
             $this->registers->closeRegister($this->context->requireCompanyId(), $this->context->requireOutletId(), $actor->id, isset($v['closing_balance']) ? (string) $v['closing_balance'] : null);
-        } catch (\RuntimeException $exception) {
+        } catch (RuntimeException $exception) {
             return to_route('register')->withErrors(['register' => $exception->getMessage()]);
         }
 
@@ -324,7 +316,8 @@ final class WorkspaceAdminController extends Controller
 
     public function reservations(Request $request): View
     {
-        [$companyId, $outletId] = $this->authorizeOutlet($request);
+        [$companyId, $outletId, $actor] = $this->authorizeOutlet($request);
+        $this->authorizeReservationAccess($actor);
 
         return view('reservations.index', [
             'reservations' => DB::table('tbl_reservations')
@@ -339,7 +332,8 @@ final class WorkspaceAdminController extends Controller
 
     public function storeReservation(Request $request): RedirectResponse
     {
-        [$companyId, $outletId] = $this->authorizeOutlet($request);
+        [$companyId, $outletId, $actor] = $this->authorizeOutlet($request);
+        $this->authorizeReservationAccess($actor);
 
         $v = $request->validate([
             'name' => ['required', 'string', 'max:250'],
@@ -349,14 +343,37 @@ final class WorkspaceAdminController extends Controller
             'reservation_time' => ['required', 'string', 'max:55'],
         ]);
 
-        DB::table('tbl_reservations')->insert(array_merge($v, [
-            'company_id' => $companyId,
-            'outlet_id' => $outletId,
-            'status' => 'Confirmed',
-            'del_status' => 'Live',
-        ]));
+        $this->workspaceSetup->createReservation($companyId, $outletId, $actor->id, $v);
 
         return to_route('reservations.index')->with('status', 'Reservation created.');
+    }
+
+    private function authorizeReservationAccess(ZoloUser $actor): void
+    {
+        abort_unless(
+            $this->policy->accessModule($actor, 368, 'all_setting_reservation_order')
+            || $this->policy->accessModule($actor, 73, 'pos_1'),
+            403
+        );
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function accessibleOutletIds(ZoloUser $actor, int $companyId): array
+    {
+        return DB::table('tenant_membership_outlets as tmo')
+            ->join('tenant_memberships as tm', function ($join): void {
+                $join->on('tm.id', '=', 'tmo.membership_id')
+                    ->on('tm.company_id', '=', 'tmo.company_id');
+            })
+            ->where('tm.company_id', $companyId)
+            ->where('tm.user_id', $actor->id)
+            ->where('tm.state', 'active')
+            ->whereNull('tm.revoked_at')
+            ->pluck('tmo.outlet_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Domain\Identity\Policies\TenantResourcePolicy;
 use App\Domain\Identity\Services\RbacService;
 use App\Domain\Identity\Services\TenantContext;
 use App\Domain\Outlet\Models\Printer;
+use App\Domain\Outlet\Services\WorkspaceSetupService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ final class PrinterController extends Controller
         private readonly TenantResourcePolicy $policy,
         private readonly TenantContext $tenantContext,
         private readonly RbacService $rbac,
+        private readonly WorkspaceSetupService $workspaceSetup,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -49,6 +51,7 @@ final class PrinterController extends Controller
             'characters_per_line' => ['required', 'integer', 'min:20', 'max:80'],
             'printer_ip_address' => ['nullable', 'ip'],
             'printer_port' => ['nullable', 'string', 'max:20'],
+            'path' => ['nullable', 'string', 'max:300'],
             'outlet_id' => ['required', 'integer'],
             'printing_choice' => ['required', 'string', 'max:100'],
             'print_format' => ['required', 'in:58mm,80mm,A4'],
@@ -57,6 +60,11 @@ final class PrinterController extends Controller
         if (! $this->rbac->canAccessOutlet($actor, (int) $validated['outlet_id'])) {
             return response()->json(['message' => 'Outlet access denied.'], 403);
         }
+
+        $this->workspaceSetup->validatePrinterNetworkTarget(
+            trim((string) ($validated['printer_ip_address'] ?? '')),
+            trim((string) ($validated['path'] ?? ''))
+        );
 
         $printer = Printer::query()->create(array_merge($validated, [
             'company_id' => (int) $this->tenantContext->companyId(),

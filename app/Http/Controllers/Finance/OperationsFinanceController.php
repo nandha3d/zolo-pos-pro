@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Finance;
 
+use App\Domain\Finance\Actions\RecordCustomerDueAction;
+use App\Domain\Finance\Actions\RecordExpenseAction;
+use App\Domain\Finance\Actions\RecordSupplierPaymentAction;
 use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Policies\TenantResourcePolicy;
 use App\Domain\Identity\Services\TenantContext;
@@ -15,6 +18,9 @@ final class OperationsFinanceController extends Controller
     public function __construct(
         private readonly TenantResourcePolicy $policy,
         private readonly TenantContext $tenantContext,
+        private readonly RecordCustomerDueAction $customerDueAction,
+        private readonly RecordSupplierPaymentAction $supplierPaymentAction,
+        private readonly RecordExpenseAction $expenseAction,
     ) {}
 
     public function listCustomers(Request $request): JsonResponse
@@ -75,29 +81,18 @@ final class OperationsFinanceController extends Controller
             'note' => ['nullable', 'string', 'max:200'],
         ]);
 
-        $companyId = (int) $this->tenantContext->companyId();
-        $outletId = (int) $this->tenantContext->outletId();
-        $cust = DB::table('tbl_customers')->where('id', (int) $validated['customer_id'])->where('company_id', $companyId)->where('del_status', 'Live')->first();
-        if ($cust === null) {
-            return response()->json(['message' => 'Customer not found in company.'], 404);
-        }
+        $companyId = $this->tenantContext->requireCompanyId();
+        $outletId = $this->tenantContext->requireOutletId();
 
-        $count = (int) DB::table('tbl_customer_due_receives')->where('outlet_id', $outletId)->count();
-        $id = (int) DB::table('tbl_customer_due_receives')->insertGetId([
-            'reference_no' => 'CDR-'.str_pad((string) ($count + 1), 6, '0', STR_PAD_LEFT),
-            'payment_id' => (int) $validated['payment_id'],
-            'only_date' => now()->format('Y-m-d'),
-            'date' => now()->format('Y-m-d H:i:s'),
-            'customer_id' => (int) $validated['customer_id'],
-            'amount' => (float) $validated['amount'],
-            'note' => $validated['note'] ?? '',
-            'user_id' => $actor->id,
-            'outlet_id' => $outletId,
-            'company_id' => $companyId,
-            'del_status' => 'Live',
-        ]);
+        $result = $this->customerDueAction->execute($companyId, $outletId, $actor->id, $validated);
 
-        return response()->json(['data' => ['customer_due_receive_id' => $id]], 201);
+        return response()->json([
+            'data' => [
+                'customer_due_receive_id' => $result['id'],
+                'reference_no' => $result['reference_no'],
+                'amount' => $result['amount'],
+            ],
+        ], 201);
     }
 
     public function listSuppliers(Request $request): JsonResponse
@@ -131,24 +126,17 @@ final class OperationsFinanceController extends Controller
             'note' => ['nullable', 'string', 'max:200'],
         ]);
 
-        $companyId = (int) $this->tenantContext->companyId();
-        $sup = DB::table('tbl_suppliers')->where('id', (int) $validated['supplier_id'])->where('company_id', $companyId)->where('del_status', 'Live')->first();
-        if ($sup === null) {
-            return response()->json(['message' => 'Supplier not found in company.'], 404);
-        }
+        $companyId = $this->tenantContext->requireCompanyId();
+        $outletId = $this->tenantContext->requireOutletId();
 
-        $id = (int) DB::table('tbl_supplier_payments')->insertGetId([
-            'date' => now()->format('Y-m-d'),
-            'supplier_id' => (int) $validated['supplier_id'],
-            'payment_id' => (int) $validated['payment_id'],
-            'amount' => (float) $validated['amount'],
-            'note' => $validated['note'] ?? '',
-            'user_id' => $actor->id,
-            'outlet_id' => (int) $this->tenantContext->outletId(),
-            'del_status' => 'Live',
-        ]);
+        $result = $this->supplierPaymentAction->execute($companyId, $outletId, $actor->id, $validated);
 
-        return response()->json(['data' => ['supplier_payment_id' => $id]], 201);
+        return response()->json([
+            'data' => [
+                'supplier_payment_id' => $result['id'],
+                'amount' => $result['amount'],
+            ],
+        ], 201);
     }
 
     public function storeExpense(Request $request): JsonResponse
@@ -166,19 +154,17 @@ final class OperationsFinanceController extends Controller
             'note' => ['nullable', 'string', 'max:200'],
         ]);
 
-        $id = (int) DB::table('tbl_expenses')->insertGetId([
-            'date' => now()->format('Y-m-d'),
-            'amount' => (float) $validated['amount'],
-            'category_id' => (int) $validated['category_id'],
-            'employee_id' => $actor->id,
-            'note' => $validated['note'] ?? '',
-            'user_id' => $actor->id,
-            'outlet_id' => (int) $this->tenantContext->outletId(),
-            'payment_id' => (int) $validated['payment_id'],
-            'del_status' => 'Live',
-        ]);
+        $companyId = $this->tenantContext->requireCompanyId();
+        $outletId = $this->tenantContext->requireOutletId();
 
-        return response()->json(['data' => ['expense_id' => $id]], 201);
+        $result = $this->expenseAction->execute($companyId, $outletId, $actor->id, $validated);
+
+        return response()->json([
+            'data' => [
+                'expense_id' => $result['id'],
+                'amount' => $result['amount'],
+            ],
+        ], 201);
     }
 
     public function attendanceCheckInOut(Request $request): JsonResponse

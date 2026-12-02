@@ -2,18 +2,17 @@
 
 namespace App\Http\Controllers\Identity;
 
-use App\Domain\Billing\Services\EntitlementService;
+use App\Domain\Identity\Actions\ProvisionTenantUserAction;
 use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Policies\TenantResourcePolicy;
-use App\Domain\Identity\Repositories\AuthIdentityRepository;
-use App\Domain\Identity\Services\LegacyPasswordAdapter;
 use App\Domain\Identity\Services\RbacService;
-use App\Domain\Identity\Services\TenantBackfillService;
 use App\Domain\Identity\Services\TenantContext;
 use App\Http\Controllers\Controller;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 final class UserController extends Controller
@@ -21,11 +20,8 @@ final class UserController extends Controller
     public function __construct(
         private readonly TenantResourcePolicy $policy,
         private readonly TenantContext $tenantContext,
-        private readonly LegacyPasswordAdapter $passwords,
         private readonly RbacService $rbac,
-        private readonly AuthIdentityRepository $identities,
-        private readonly TenantBackfillService $backfill,
-        private readonly EntitlementService $entitlements,
+        private readonly ProvisionTenantUserAction $provisionUser,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -65,66 +61,16 @@ final class UserController extends Controller
             'login_pin' => ['nullable', 'string', 'min:4', 'max:12'],
         ]);
 
-        if (! $this->rbac->canAccessOutlet($actor, (int) $validated['outlet_id'])) {
-            return response()->json(['message' => 'Cross-outlet assignment denied.'], 403);
-        }
-
         $companyId = $this->tenantContext->requireCompanyId();
-        $outletIds = array_values(array_unique(array_filter(
-            array_map('intval', explode(',', (string) ($validated['outlets'] ?? $validated['outlet_id']))),
-            static fn (int $id): bool => $id > 0
-        )));
-        if (! in_array((int) $validated['outlet_id'], $outletIds, true)) {
-            $outletIds[] = (int) $validated['outlet_id'];
-        }
-        foreach ($outletIds as $oid) {
-            if (! $this->rbac->canAccessOutlet($actor, $oid)) {
-                return response()->json(['message' => 'Cross-outlet assignment denied.'], 403);
-            }
-        }
-
-        $roleId = isset($validated['role_id']) ? (int) $validated['role_id'] : null;
-        if ($roleId !== null && ! $this->withinGrantCeiling($actor, $companyId, $roleId)) {
-            return response()->json(['message' => 'Cannot grant role exceeding your permissions.'], 403);
-        }
-
-        if ($this->identities->findActiveByEmail($validated['email_address']) !== null) {
-            return response()->json(['message' => 'Email already exists.'], 422);
-        }
 
         try {
-            $user = $this->entitlements->runWithQuotaSlot($companyId, 'users', function () use ($validated, $companyId, $outletIds, $roleId, $actor): ZoloUser {
-                $user = ZoloUser::query()->create([
-                    'full_name' => $validated['full_name'],
-                    'phone' => $validated['phone'],
-                    'email_address' => strtolower(trim($validated['email_address'])),
-                    'password' => $this->passwords->hashPassword($validated['password']),
-                    'password_algo' => 'argon2id',
-                    'designation' => $validated['designation'],
-                    'will_login' => $validated['will_login'],
-                    'role' => 'User',
-                    'role_id' => $roleId,
-                    'outlet_id' => (int) $validated['outlet_id'],
-                    'outlets' => implode(',', $outletIds),
-                    'company_id' => $companyId,
-                    'active_status' => 'Active',
-                    'del_status' => 'Live',
-                    'login_pin_hash' => isset($validated['login_pin']) ? $this->passwords->hashPin($validated['login_pin']) : null,
-                    'created_id' => $actor->id,
-                ]);
+            $user = $this->provisionUser->execute($actor, $companyId, (int) $validated['outlet_id'], $validated);
+        } catch (AuthorizationException $e) {
+            return response()->json(['message' => $e->getMessage()], 403);
+        } catch (ValidationException $e) {
+            $firstMessage = collect($e->errors())->flatten()->first() ?? $e->getMessage();
 
-                $this->backfill->provisionUserMembership(
-                    $companyId,
-                    $user->id,
-                    $roleId,
-                    $outletIds,
-                    false,
-                    false,
-                    $validated['will_login'] === 'Yes' ? 'active' : 'suspended',
-                );
-
-                return $user;
-            });
+            return response()->json(['message' => (string) $firstMessage, 'errors' => $e->errors()], 422);
         } catch (RuntimeException $e) {
             $code = in_array((int) $e->getCode(), [402, 403], true) ? (int) $e->getCode() : 402;
 
