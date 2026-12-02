@@ -86,3 +86,47 @@ test('restricted role cannot see or open procurement and report pages', async ({
         expect((await page.goto(url))?.status(), url).toBe(403);
     }
 });
+
+test('all recovered catalog, inventory, finance, workspace, and station routes render without errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await login(page);
+    const urls = [
+        '/catalog',
+        '/catalog/categories',
+        '/catalog/ingredients',
+        '/catalog/units',
+        '/catalog/modifiers',
+        '/promotions',
+        '/inventory',
+        '/inventory/adjustments',
+        '/inventory/wastes',
+        '/inventory/transfers',
+        '/inventory/productions',
+        '/customers',
+        '/finance/customer-dues',
+        '/finance/supplier-payments',
+        '/expenses',
+        '/finance/currencies',
+        '/outlets',
+        '/tables',
+        '/users',
+        '/roles',
+        '/attendance',
+        '/register',
+        '/reservations',
+        '/settings',
+        '/kitchen',
+        '/bar',
+        '/waiter',
+        '/online-order',
+    ];
+
+    for (const url of urls) {
+        const res = await page.goto(url);
+        expect(res?.status(), url).toBe(200);
+    }
+
+    expect(errors).toEqual([]);
+});

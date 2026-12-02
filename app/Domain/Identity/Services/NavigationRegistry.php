@@ -207,8 +207,9 @@ final class NavigationRegistry
                         'label' => 'Outlets & Tables',
                         'icon' => 'shop',
                         'children' => [
-                            ['id' => 'outlets_list', 'label' => 'Outlets', 'icon' => 'shop', 'route' => 'outlets', 'module_id' => 67, 'action' => 'view'],
-                            ['id' => 'tables_list', 'label' => 'Areas & Tables', 'icon' => 'table', 'route' => 'tables'],
+                            ['id' => 'outlets_list', 'label' => 'Outlets, Areas & Printers', 'icon' => 'shop', 'route' => 'outlets', 'module_id' => 67, 'action' => 'view'],
+                            ['id' => 'tables_list', 'label' => 'Tables & Floor QR', 'icon' => 'table', 'route' => 'tables'],
+                            ['id' => 'reservations_list', 'label' => 'Reservations', 'icon' => 'calendar', 'route' => 'reservations.index'],
                         ],
                     ],
                     [
@@ -244,7 +245,12 @@ final class NavigationRegistry
                         'label' => 'Item & Catalog',
                         'icon' => 'box',
                         'children' => [
-                            ['id' => 'catalog_menus', 'label' => 'Menus & Categories', 'icon' => 'tag', 'route' => 'catalog'],
+                            ['id' => 'catalog_menus', 'label' => 'Food Menus', 'icon' => 'tag', 'route' => 'catalog'],
+                            ['id' => 'catalog_categories', 'label' => 'Menu Categories', 'icon' => 'tag', 'route' => 'catalog.categories.index', 'module_id' => 229, 'action' => 'view'],
+                            ['id' => 'catalog_ingredients', 'label' => 'Ingredients', 'icon' => 'box', 'route' => 'catalog.ingredients.index', 'module_id' => 217, 'action' => 'view'],
+                            ['id' => 'catalog_units', 'label' => 'Units', 'icon' => 'sliders', 'route' => 'catalog.units.index', 'module_id' => 212, 'action' => 'view'],
+                            ['id' => 'catalog_modifiers', 'label' => 'Modifiers', 'icon' => 'tag', 'route' => 'catalog.modifiers.index', 'module_id' => 223, 'action' => 'view'],
+                            ['id' => 'promotions_list', 'label' => 'Promotions', 'icon' => 'tag', 'route' => 'promotions.index', 'module_id' => 118, 'action' => 'view'],
                         ],
                     ],
                     [
@@ -252,7 +258,11 @@ final class NavigationRegistry
                         'label' => 'Stock & Inventory',
                         'icon' => 'box',
                         'children' => [
-                            ['id' => 'inventory_stock', 'label' => 'Ingredients & Alerts', 'icon' => 'warning', 'route' => 'inventory', 'module_id' => 129],
+                            ['id' => 'inventory_stock', 'label' => 'Stock Overview', 'icon' => 'warning', 'route' => 'inventory', 'module_id' => 129],
+                            ['id' => 'inventory_adjustments', 'label' => 'Stock Adjustments', 'icon' => 'sliders', 'route' => 'inventory.adjustments.index', 'module_id' => 131],
+                            ['id' => 'inventory_wastes', 'label' => 'Waste Ledger', 'icon' => 'warning', 'route' => 'inventory.wastes.index', 'module_id' => 137],
+                            ['id' => 'inventory_transfers', 'label' => 'Outlet Transfers', 'icon' => 'truck', 'route' => 'inventory.transfers.index', 'module_id' => 112],
+                            ['id' => 'inventory_productions', 'label' => 'Pre-Made Productions', 'icon' => 'box', 'route' => 'inventory.productions.index', 'module_id' => 340],
                         ],
                     ],
                 ],
@@ -275,7 +285,8 @@ final class NavigationRegistry
                         'label' => 'Customers & Dues',
                         'icon' => 'people',
                         'children' => [
-                            ['id' => 'customers_list', 'label' => 'Customer Master & Dues', 'icon' => 'people', 'route' => 'customers.index', 'module_id' => 249, 'action' => 'view'],
+                            ['id' => 'customers_list', 'label' => 'Customer Master', 'icon' => 'people', 'route' => 'customers.index', 'module_id' => 249, 'action' => 'view'],
+                            ['id' => 'customer_dues_list', 'label' => 'Customer Due Receive', 'icon' => 'wallet', 'route' => 'finance.customer-dues.index', 'module_id' => 151, 'action' => 'view'],
                         ],
                     ],
                 ],
@@ -290,6 +301,7 @@ final class NavigationRegistry
                         'icon' => 'truck',
                         'children' => [
                             ['id' => 'suppliers_list', 'label' => 'Supplier Directory', 'icon' => 'truck', 'route' => 'suppliers.index', 'module_id' => 244, 'action' => 'view', 'active' => ['suppliers.*']],
+                            ['id' => 'supplier_payments_list', 'label' => 'Supplier Due Payments', 'icon' => 'wallet', 'route' => 'finance.supplier-payments.index', 'module_id' => 147, 'action' => 'view'],
                         ],
                     ],
                     [
@@ -302,10 +314,11 @@ final class NavigationRegistry
                     ],
                     [
                         'id' => 'expense_group',
-                        'label' => 'Expense',
+                        'label' => 'Expense & Currency',
                         'icon' => 'wallet',
                         'children' => [
                             ['id' => 'expenses_list', 'label' => 'Expense Ledger', 'icon' => 'wallet', 'route' => 'expenses.index', 'module_id' => 142, 'action' => 'view'],
+                            ['id' => 'currencies_list', 'label' => 'Currencies & Methods', 'icon' => 'sliders', 'route' => 'finance.currencies.index', 'module_id' => 55, 'action' => 'view'],
                         ],
                     ],
                 ],
@@ -337,6 +350,8 @@ final class NavigationRegistry
                         'icon' => 'people',
                         'children' => [
                             ['id' => 'users_list', 'label' => 'Staff & Users', 'icon' => 'people', 'route' => 'users', 'module_id' => 291, 'action' => 'view'],
+                            ['id' => 'roles_list', 'label' => 'Roles & Permissions', 'icon' => 'shield', 'route' => 'roles.index', 'module_id' => 285, 'action' => 'view'],
+                            ['id' => 'attendance_list', 'label' => 'Staff Attendance', 'icon' => 'calendar', 'route' => 'attendance.index', 'module_id' => 310, 'action' => 'view'],
                         ],
                     ],
                     [

@@ -22,7 +22,9 @@ if (typeof document !== 'undefined') {
         }
         void fetchWaiterNotifications()
             .then((res) => {
-                const rows = ((res as { data?: Array<{ id?: number; notification?: string }> })?.data ?? []);
+                const rows = Array.isArray(res)
+                    ? (res as Array<{ id?: number; notification?: string }>)
+                    : ((res as { data?: Array<{ id?: number; notification?: string }> })?.data ?? []);
                 list.replaceChildren();
                 if (rows.length === 0) {
                     const item = document.createElement('div');
@@ -33,8 +35,21 @@ if (typeof document !== 'undefined') {
                 }
                 for (const row of rows) {
                     const item = document.createElement('div');
-                    item.className = 'list-group-item';
-                    item.textContent = String(row.notification ?? 'Order Ready');
+                    item.className = 'list-group-item d-flex justify-content-between align-items-center gap-2';
+                    const text = document.createElement('span');
+                    text.textContent = String(row.notification ?? 'Order Ready');
+                    item.appendChild(text);
+
+                    if (typeof row.id === 'number') {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'btn z-btn z-btn--primary btn-sm';
+                        btn.textContent = 'Collect';
+                        btn.addEventListener('click', () => {
+                            void collectWaiterNotification(row.id as number).then(() => item.remove());
+                        });
+                        item.appendChild(btn);
+                    }
                     list.appendChild(item);
                 }
             })

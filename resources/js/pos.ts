@@ -23,9 +23,10 @@ import type { ScopePartition } from './pos/offline-db';
 export const POS_API = {
     catalog: '/api/v1/pos/catalog',
     sales: '/api/v1/pos/sales',
-    runningOrders: '/api/v1/pos/running-orders',
+    runningOrders: '/api/v1/pos/sync/running-orders',
     syncRunningOrders: '/api/v1/pos/sync/running-orders',
     holds: '/api/v1/pos/holds',
+    kitchenCancel: '/api/v1/kitchen/orders',
     offlineSync: '/api/v1/pos/sync/offline-batch',
     registerStatus: '/api/v1/register/status',
     registerOpen: '/api/v1/register/open',
@@ -51,10 +52,19 @@ interface CatalogMenu {
     name: string;
     category_id: number;
     sale_price: number | string;
+    product_type?: number | string;
     veg_item?: string;
     beverage_item?: string;
     is_combo?: number | string;
     alternative_name?: string;
+}
+
+function isBeverageMenu(menu: CatalogMenu): boolean {
+    return menu.beverage_item === 'Beverage Yes' || menu.beverage_item === 'Bev Yes';
+}
+
+function isComboMenu(menu: CatalogMenu): boolean {
+    return Number(menu.product_type ?? 1) === 2 || Number(menu.is_combo ?? 0) === 1;
 }
 
 interface CatalogCustomer {
@@ -207,6 +217,7 @@ function mountPosWorkspace(): void {
     const searchInput = document.getElementById('pos-menu-search') as HTMLInputElement | null;
     const runningSearchInput = document.getElementById('pos-running-search') as HTMLInputElement | null;
     const runningListEl = document.getElementById('pos-running-orders-list');
+    const waiterSelect = document.getElementById('pos-waiter-select') as HTMLSelectElement | null;
     const customerSelect = document.getElementById('pos-customer-select') as HTMLSelectElement | null;
     const tableSelect = document.getElementById('pos-table-select') as HTMLSelectElement | null;
 
@@ -282,7 +293,12 @@ function mountPosWorkspace(): void {
         }
 
         for (const item of items) {
-            const lineTotal = item.unit_price * item.qty;
+            const grossTotal = item.unit_price * item.qty;
+            const disc =
+                item.discount_type === 'percent'
+                    ? (grossTotal * item.discount_value) / 100
+                    : item.discount_value;
+            const lineTotal = Math.max(0, grossTotal - disc);
             subtotal += lineTotal;
             const row = document.createElement('div');
             row.className = 'pos-cart-row border-bottom py-2';
@@ -357,8 +373,8 @@ function mountPosWorkspace(): void {
             const termOk = !term || m.name.toLowerCase().includes(term) || (m.code ?? '').toLowerCase().includes(term);
             let quickOk = true;
             if (activeQuickFilter === 'veg') quickOk = m.veg_item === 'Veg Yes';
-            else if (activeQuickFilter === 'bev') quickOk = m.beverage_item === 'Bev Yes';
-            else if (activeQuickFilter === 'combo') quickOk = Number(m.is_combo ?? 0) === 1;
+            else if (activeQuickFilter === 'bev') quickOk = isBeverageMenu(m);
+            else if (activeQuickFilter === 'combo') quickOk = isComboMenu(m);
             return catOk && termOk && quickOk;
         });
 
@@ -386,9 +402,9 @@ function mountPosWorkspace(): void {
             const badge = document.createElement('span');
             badge.className = 'badge z-badge--info';
             badge.textContent =
-                Number(menu.is_combo ?? 0) === 1
+                isComboMenu(menu)
                     ? 'COMBO'
-                    : menu.beverage_item === 'Bev Yes'
+                    : isBeverageMenu(menu)
                       ? 'BEV'
                       : menu.veg_item === 'Veg Yes'
                         ? 'VEG'
@@ -478,9 +494,148 @@ function mountPosWorkspace(): void {
         });
     });
 
+    const setFeedback = (tone: 'success' | 'danger' | 'info' | 'warning', text: string): void => {
+        if (!feedbackEl) return;
+        feedbackEl.className = `px-2 py-1 small text-${tone}`;
+        feedbackEl.textContent = text;
+    };
+
+    const selectedRunningOrder = (): RunningOrder | undefined =>
+        runningOrders.find((o) => o.id === selectedRunningId) ?? runningOrders[0];
+
     const payBtn = document.querySelector<HTMLButtonElement>('#pos-pay-btn');
     document.getElementById('pos-quick-cash-btn')?.addEventListener('click', () => payBtn?.click());
+    document.getElementById('pos-quick-card-btn')?.addEventListener('click', () => payBtn?.click());
     document.getElementById('pos-quick-invoice-btn')?.addEventListener('click', () => payBtn?.click());
+    document.getElementById('pos-quick-drawer-btn')?.addEventListener('click', () => {
+        setFeedback('info', 'Print Bridge drawer kick requires paired hardware device on /devices.');
+    });
+    document.getElementById('pos-quick-split-btn')?.addEventListener('click', () => {
+        const ord = selectedRunningOrder();
+        setFeedback(
+            ord ? 'info' : 'warning',
+            ord ? `Split Bill ready for order #${ord.sale_no ?? ord.id}.` : 'Select a running order to split.',
+        );
+    });
+    document.getElementById('pos-discount-btn')?.addEventListener('click', () => {
+        const first = cart.getItems()[0];
+        if (!first) {
+            setFeedback('warning', 'Add items to cart before applying a discount.');
+            return;
+        }
+        try {
+            cart.applyItemDiscount(first.row_uid, 'percent', 10);
+            renderCart();
+            setFeedback('success', `Applied 10% item discount on ${first.name}.`);
+        } catch (error) {
+            setFeedback('danger', error instanceof Error ? error.message : 'Unable to apply discount.');
+        }
+    });
+
+    document.getElementById('pos-hold-btn')?.addEventListener('click', async () => {
+        const items = cart.getItems();
+        if (items.length === 0) {
+            setFeedback('warning', 'Add items before saving a draft hold.');
+            return;
+        }
+        try {
+            await apiRequest(POS_API.holds, {
+                method: 'POST',
+                idempotencyKey: crypto.randomUUID(),
+                deviceId: scope.deviceId,
+                body: JSON.stringify({
+                    order_type: selectedOrderType,
+                    customer_id: customerSelect?.value ? Number(customerSelect.value) : null,
+                    table_id: tableSelect?.value ? Number(tableSelect.value) : null,
+                    items: items.map((i) => ({ food_menu_id: i.menu_id, qty: i.qty })),
+                }),
+            });
+            cart.clear();
+            renderCart();
+            setFeedback('success', 'Draft order placed on hold.');
+            fetchRunningOrders();
+        } catch (error) {
+            setFeedback('danger', error instanceof Error ? error.message : 'Unable to save draft hold.');
+        }
+    });
+
+    document.getElementById('pos-order-details-btn')?.addEventListener('click', () => {
+        const ord = selectedRunningOrder();
+        if (!ord) {
+            setFeedback('warning', 'Select a running order first.');
+            return;
+        }
+        selectedRunningId = ord.id;
+        setFeedback('info', `Order #${ord.sale_no ?? ord.id} — Total ${Number(ord.total_payable ?? 0).toFixed(2)}`);
+    });
+
+    document.getElementById('pos-modify-order-btn')?.addEventListener('click', () => {
+        const ord = selectedRunningOrder();
+        if (!ord) {
+            setFeedback('warning', 'Select a running order to modify.');
+            return;
+        }
+        selectedRunningId = ord.id;
+        setFeedback('info', `Modifying running order #${ord.sale_no ?? ord.id}. Add items and place update.`);
+    });
+
+    document.getElementById('pos-reprint-kot-btn')?.addEventListener('click', async () => {
+        const ord = selectedRunningOrder();
+        if (!ord) {
+            setFeedback('warning', 'Select a running order to re-print.');
+            return;
+        }
+        try {
+            await apiRequest(`/api/v1/pos/sales/${ord.id}/reprint`, {
+                method: 'POST',
+                body: JSON.stringify({ reason: 'POS operator reprint request' }),
+            });
+            setFeedback('success', `Reprint queued for #${ord.sale_no ?? ord.id}.`);
+        } catch (error) {
+            setFeedback('danger', error instanceof Error ? error.message : 'Unable to queue reprint.');
+        }
+    });
+
+    const handleInvoicePreview = async (triggerPrint: boolean): Promise<void> => {
+        const ord = selectedRunningOrder();
+        if (!ord) {
+            setFeedback('warning', 'Select a running order first.');
+            return;
+        }
+        try {
+            const res = await apiRequest<{ data?: { sale_no?: string; total_payable?: string } }>(`/api/v1/pos/sales/${ord.id}/invoice`, {
+                method: 'GET',
+            });
+            setFeedback('success', `Invoice ready: #${res.data?.sale_no ?? ord.sale_no ?? ord.id}`);
+            if (triggerPrint && typeof window !== 'undefined' && typeof window.print === 'function') {
+                window.print();
+            }
+        } catch (error) {
+            setFeedback('danger', error instanceof Error ? error.message : 'Invoice unavailable for running order.');
+        }
+    };
+
+    document.getElementById('pos-invoice-order-btn')?.addEventListener('click', () => void handleInvoicePreview(false));
+    document.getElementById('pos-bill-order-btn')?.addEventListener('click', () => void handleInvoicePreview(true));
+
+    document.getElementById('pos-cancel-order-btn')?.addEventListener('click', async () => {
+        const ord = selectedRunningOrder();
+        if (!ord) {
+            setFeedback('warning', 'Select a running order to cancel.');
+            return;
+        }
+        try {
+            await apiRequest(`${POS_API.kitchenCancel}/${ord.id}/cancel`, {
+                method: 'POST',
+                body: JSON.stringify({ reason: 'Cancelled from POS terminal' }),
+            });
+            selectedRunningId = null;
+            fetchRunningOrders();
+            setFeedback('success', `Order #${ord.sale_no ?? ord.id} cancelled.`);
+        } catch (error) {
+            setFeedback('danger', error instanceof Error ? error.message : 'Unable to cancel order.');
+        }
+    });
 
     let onlineAttempt: { id: string; body: string } | undefined;
     payBtn?.addEventListener('click', async () => {
@@ -488,12 +643,15 @@ function mountPosWorkspace(): void {
         if (items.length === 0 || !feedbackEl || payBtn.disabled) return;
         const payload = {
             order_type: selectedOrderType,
+            waiter_id: waiterSelect?.value ? Number(waiterSelect.value) : null,
             customer_id: customerSelect?.value ? Number(customerSelect.value) : null,
             table_id: tableSelect?.value ? Number(tableSelect.value) : null,
             counter_id: Number(root.dataset.counterId) || undefined,
             items: items.map((item) => ({
                 food_menu_id: item.menu_id,
                 qty: item.qty,
+                menu_discount_value: item.discount_value > 0 ? String(item.discount_value) : undefined,
+                discount_type: item.discount_value > 0 ? (item.discount_type === 'percent' ? 'percentage' : 'fixed') : undefined,
                 menu_note: item.note,
                 modifiers: item.modifiers.map((modifier) => modifier.id),
             })),

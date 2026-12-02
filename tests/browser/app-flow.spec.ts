@@ -1,24 +1,37 @@
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 function assertPostedSale(saleId: unknown): void {
     expect(Number.isSafeInteger(saleId)).toBe(true);
-    const result = execFileSync('mysql', [
-        '--protocol=tcp',
-        '-h', process.env.DB_HOST ?? '127.0.0.1',
-        '-P', process.env.DB_PORT ?? '3306',
-        '-u', process.env.DB_USERNAME ?? 'root',
-        '-D', process.env.DB_DATABASE ?? 'zolo_pos_laravel_test',
-        '--batch', '--skip-column-names',
-        '-e', `SELECT
-          (SELECT COUNT(*) FROM tbl_sales WHERE id=${saleId} AND company_id=1 AND outlet_id=1),
-          (SELECT COUNT(*) FROM tbl_sale_payments WHERE sale_id=${saleId} AND outlet_id=1),
-          (SELECT COUNT(*) FROM tbl_sale_consumptions_of_menus WHERE sales_id=${saleId} AND outlet_id=1);`,
-    ], { encoding: 'utf8', env: { ...process.env, MYSQL_PWD: process.env.DB_PASSWORD ?? '' } });
-    const [sales, payments, stockMovements] = result.trim().split(/\s+/).map(Number);
-    expect(sales).toBe(1);
-    expect(payments).toBe(1);
-    expect(stockMovements).toBeGreaterThan(0);
+    const dir = mkdtempSync(join(tmpdir(), 'zolo-mysql-'));
+    const cnfPath = join(dir, 'client.cnf');
+    const pw = process.env.DB_PASSWORD ?? '';
+    writeFileSync(
+        cnfPath,
+        `[client]\nhost=${process.env.DB_HOST ?? '127.0.0.1'}\nport=${process.env.DB_PORT ?? '3306'}\nuser=${process.env.DB_USERNAME ?? 'root'}\n${pw !== '' ? `password=${pw}\n` : ''}`,
+        { mode: 0o600 },
+    );
+    try {
+        const result = execFileSync('mysql', [
+            `--defaults-extra-file=${cnfPath}`,
+            '--protocol=tcp',
+            '-D', process.env.DB_DATABASE ?? 'zolo_pos_laravel_test',
+            '--batch', '--skip-column-names',
+            '-e', `SELECT
+              (SELECT COUNT(*) FROM tbl_sales WHERE id=${saleId} AND company_id=1 AND outlet_id=1),
+              (SELECT COUNT(*) FROM tbl_sale_payments WHERE sale_id=${saleId} AND outlet_id=1),
+              (SELECT COUNT(*) FROM tbl_sale_consumptions_of_menus WHERE sales_id=${saleId} AND outlet_id=1);`,
+        ], { encoding: 'utf8' });
+        const [sales, payments, stockMovements] = result.trim().split(/\s+/).map(Number);
+        expect(sales).toBe(1);
+        expect(payments).toBe(1);
+        expect(stockMovements).toBeGreaterThan(0);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
 }
 
 test.describe('Zolo POS Pro Live Browser E2E', () => {
