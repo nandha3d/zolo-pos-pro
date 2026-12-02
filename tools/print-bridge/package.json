@@ -1,0 +1,11 @@
+{
+  "name": "@zolo-pos-pro/print-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone local ESC/POS print bridge for Zolo-POS- Pro (no XAMPP/PHP required)",
+  "scripts": {
+    "start": "node --experimental-strip-types src/server.ts",
+    "typecheck": "tsc --noEmit"
+  }
+}
