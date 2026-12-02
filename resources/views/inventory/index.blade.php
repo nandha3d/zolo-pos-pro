@@ -1,5 +1,5 @@
 @props(['ingredients' => collect(), 'alerts' => []])
-<x-layouts.app title="Zolo POS Pro" header="Inventory & Stock Alerts">
+<x-layout.app-shell title="Zolo POS Pro" header="Inventory & Stock Alerts">
     <div class="card shadow-sm">
         <div class="card-header fw-semibold">Ingredients</div>
         <div class="table-responsive">
@@ -22,4 +22,4 @@
             </table>
         </div>
     </div>
-</x-layouts.app>
+</x-layout.app-shell>

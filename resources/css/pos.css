@@ -1,44 +1,237 @@
-/* Zolo-POS- Pro POS Stylesheet (Bootstrap 5.3 + French/RTL Layout Safe) */
+@import './app.css';
 
+/* Zolo-POS- Pro POS Stylesheet (Token-Driven + 10 Responsive Layouts + French/RTL Safe) */
 .pos-header-bar,
 .pos-footer-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--z-space-2);
 }
 
-/* Fix French and long-label button/tab overflow */
 .pos-header-bar .btn,
 .pos-footer-bar .btn,
 .pos-category-tab {
     min-width: 0;
+    min-height: var(--z-control-touch-min);
     max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
+.pos-header-bar .form-select {
+    width: auto;
+    min-height: var(--z-control-touch-min);
+}
+
 .pos-cart-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto auto;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--z-space-2);
 }
 
 .pos-sync-badge {
     cursor: pointer;
     user-select: none;
+    min-height: var(--z-control-touch-min);
 }
 
 .pos-sync-badge[data-status="offline"] {
-    background-color: #dc3545;
-    color: #fff;
+    background-color: var(--z-color-offline);
+    color: var(--z-color-text-inverse);
 }
 
 .pos-sync-badge[data-status="online"] {
-    background-color: #198754;
-    color: #fff;
+    background-color: var(--z-color-success);
+    color: var(--z-color-text-inverse);
+}
+
+.pos-mobile-tabs {
+    display: none;
+    gap: var(--z-space-1);
+    margin-bottom: var(--z-space-2);
+}
+
+.pos-pane--quickkeys {
+    display: none;
+}
+
+/* =========================================================================
+   10 Responsive POS Workspace Layouts (data-pos-layout on #pos-app-root)
+   ========================================================================= */
+.pos-workspace {
+    display: grid;
+    gap: var(--z-space-3);
+    align-items: stretch;
+    min-height: calc(100vh - 4.25rem);
+}
+
+.pos-pane {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.pos-catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: var(--z-space-2);
+}
+
+/* 1. Stitch 3-Column (Default: Running Orders | Cart | Catalog) */
+.pos-workspace[data-pos-layout="stitch-3col"] {
+    grid-template-columns: 240px minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* 2. Classic 2-Column (Cart Left | Catalog Right) */
+.pos-workspace[data-pos-layout="classic-2col"] {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+.pos-workspace[data-pos-layout="classic-2col"] .pos-pane--orders {
+    display: none;
+}
+
+/* 3. Catalog First (Catalog Left | Cart Right) */
+.pos-workspace[data-pos-layout="catalog-first"] {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+.pos-workspace[data-pos-layout="catalog-first"] .pos-pane--orders {
+    display: none;
+}
+.pos-workspace[data-pos-layout="catalog-first"] .pos-pane--catalog {
+    order: 1;
+}
+.pos-workspace[data-pos-layout="catalog-first"] .pos-pane--cart {
+    order: 2;
+}
+
+/* 4. Compact Touch (1024x600 Large Tiles) */
+.pos-workspace[data-pos-layout="compact-touch"] {
+    grid-template-columns: minmax(0, 4.5fr) minmax(0, 7.5fr);
+}
+.pos-workspace[data-pos-layout="compact-touch"] .pos-pane--orders {
+    display: none;
+}
+.pos-workspace[data-pos-layout="compact-touch"] .pos-catalog-grid {
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+}
+
+/* 5. Ultrawide 4-Column (Orders | Cart | Catalog | Quick Keys) */
+.pos-workspace[data-pos-layout="wide-4col"] {
+    grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1.15fr) 210px;
+}
+.pos-workspace[data-pos-layout="wide-4col"] .pos-pane--quickkeys {
+    display: flex;
+}
+
+/* 6. Tablet Portrait (Catalog Top | Cart Bottom Dock) */
+.pos-workspace[data-pos-layout="bottom-dock"] {
+    grid-template-columns: minmax(0, 1fr);
+}
+.pos-workspace[data-pos-layout="bottom-dock"] .pos-pane--orders {
+    display: none;
+}
+.pos-workspace[data-pos-layout="bottom-dock"] .pos-pane--catalog {
+    order: 1;
+}
+.pos-workspace[data-pos-layout="bottom-dock"] .pos-pane--cart {
+    order: 2;
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+}
+
+/* 7. Mobile Tabbed (Single-Pane Switcher) */
+.pos-workspace[data-pos-layout="mobile-tabbed"] {
+    grid-template-columns: minmax(0, 1fr);
+}
+.pos-workspace[data-pos-layout="mobile-tabbed"] .pos-pane[data-mobile-hidden="true"] {
+    display: none;
+}
+.pos-mobile-tabs[data-visible="true"] {
+    display: flex;
+}
+
+/* 8. Quick-Serve Kiosk (Large Grid + Compact Cart) */
+.pos-workspace[data-pos-layout="kiosk-grid"] {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+}
+.pos-workspace[data-pos-layout="kiosk-grid"] .pos-pane--orders {
+    display: none;
+}
+.pos-workspace[data-pos-layout="kiosk-grid"] .pos-pane--catalog {
+    order: 1;
+}
+.pos-workspace[data-pos-layout="kiosk-grid"] .pos-pane--cart {
+    order: 2;
+}
+.pos-workspace[data-pos-layout="kiosk-grid"] .pos-catalog-grid {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+
+/* 9. Supermarket Scan (Full-Width Barcode Cart + Quick Keys) */
+.pos-workspace[data-pos-layout="supermarket-scan"] {
+    grid-template-columns: minmax(0, 6.5fr) minmax(0, 3.5fr) 210px;
+}
+.pos-workspace[data-pos-layout="supermarket-scan"] .pos-pane--orders {
+    display: none;
+}
+.pos-workspace[data-pos-layout="supermarket-scan"] .pos-pane--quickkeys {
+    display: flex;
+}
+
+/* 10. Split Rail (Orders Rail | Catalog | Cart) */
+.pos-workspace[data-pos-layout="split-rail"] {
+    grid-template-columns: 220px minmax(0, 1.1fr) minmax(0, 0.9fr);
+}
+.pos-workspace[data-pos-layout="split-rail"] .pos-pane--catalog {
+    order: 2;
+}
+.pos-workspace[data-pos-layout="split-rail"] .pos-pane--cart {
+    order: 3;
+}
+
+/* Responsive Breakpoint Fallbacks for Every Display Size */
+@media (max-width: 1199.98px) {
+    .pos-workspace[data-pos-layout="stitch-3col"],
+    .pos-workspace[data-pos-layout="wide-4col"],
+    .pos-workspace[data-pos-layout="split-rail"],
+    .pos-workspace[data-pos-layout="supermarket-scan"] {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+    .pos-workspace[data-pos-layout="stitch-3col"] .pos-pane--orders,
+    .pos-workspace[data-pos-layout="wide-4col"] .pos-pane--orders,
+    .pos-workspace[data-pos-layout="split-rail"] .pos-pane--orders {
+        grid-column: 1 / -1;
+    }
+    .pos-workspace[data-pos-layout="wide-4col"] .pos-pane--quickkeys,
+    .pos-workspace[data-pos-layout="supermarket-scan"] .pos-pane--quickkeys {
+        display: none;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .pos-mobile-tabs {
+        display: flex;
+    }
+    .pos-workspace,
+    .pos-workspace[data-pos-layout] {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+    .pos-workspace .pos-pane {
+        order: initial !important;
+    }
+    .pos-workspace[data-pos-layout] .pos-pane--orders {
+        display: flex;
+    }
+    .pos-workspace .pos-pane[data-mobile-hidden="true"] {
+        display: none !important;
+    }
+    .pos-catalog-grid {
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    }
 }
 
 @media print {
@@ -49,17 +242,17 @@
     body {
         margin: 0;
         padding: 0;
-        background: #fff !important;
-        color: #000 !important;
+        background-color: var(--z-color-surface) !important;
+        color: var(--z-color-text-default) !important;
     }
 
     .invoice-thermal-58 {
         width: 58mm;
-        font-size: 11px;
+        font-size: var(--z-typography-size-xs);
     }
 
     .invoice-thermal-80 {
         width: 80mm;
-        font-size: 12px;
+        font-size: var(--z-typography-size-sm);
     }
 }

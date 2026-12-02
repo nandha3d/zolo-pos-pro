@@ -1,0 +1,27 @@
+@props([
+    'id' => null,
+    'columns' => [],
+    'emptyText' => 'No records found.',
+])
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" @if ($id) id="{{ $id }}" @endif>
+        @if (!empty($columns))
+            <thead>
+                <tr>
+                    @foreach ($columns as $col)
+                        <th>{{ $col }}</th>
+                    @endforeach
+                </tr>
+            </thead>
+        @endif
+        <tbody>
+            @if (trim((string) $slot) === '')
+                <tr>
+                    <td colspan="{{ max(1, count($columns)) }}" class="text-center text-muted py-4">{{ $emptyText }}</td>
+                </tr>
+            @else
+                {{ $slot }}
+            @endif
+        </tbody>
+    </table>
+</div>

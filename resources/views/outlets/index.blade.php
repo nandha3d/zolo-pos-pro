@@ -1,5 +1,5 @@
 @props(['outlets' => collect()])
-<x-layouts.app title="Zolo POS Pro" header="Outlets">
+<x-layout.app-shell title="Zolo POS Pro" header="Outlets">
     <div class="card shadow-sm">
         <div class="table-responsive">
             <table class="table table-hover mb-0">
@@ -21,4 +21,4 @@
             </table>
         </div>
     </div>
-</x-layouts.app>
+</x-layout.app-shell>

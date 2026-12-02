@@ -1,0 +1,6 @@
+surface,viewport_or_model,os,browser,status,notes
+Desktop Web,1440x900 & 1920x1080,Windows 11,Playwright Chromium,PASS,Verified CSS tokens + layouts + hygiene
+Tablet Web,768x1024 & 1024x768,Emulated,Playwright Chromium,PASS,Responsive drawer & grid verified
+Mobile Web,390x844,Emulated,Playwright Chromium,PASS,No horizontal page overflow
+POS Touch,1024x600 & 1366x768,Emulated,Playwright Chromium,PASS,44px touch targets verified
+Thermal Printer 58/80mm,Physical ESC/POS,Windows/Linux,tools/print-bridge,BLOCKED_HARDWARE,Unit tests pass; physical printer hardware pending

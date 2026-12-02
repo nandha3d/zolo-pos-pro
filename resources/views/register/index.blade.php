@@ -1,5 +1,5 @@
 @props(['activeRegister' => null])
-<x-layouts.app title="Zolo POS Pro" header="Cash Register">
+<x-layout.app-shell title="Zolo POS Pro" header="Cash Register">
     <div class="card shadow-sm">
         <div class="card-body">
             @if ($activeRegister)
@@ -13,4 +13,4 @@
             @endif
         </div>
     </div>
-</x-layouts.app>
+</x-layout.app-shell>

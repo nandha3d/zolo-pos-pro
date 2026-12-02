@@ -1,0 +1,27 @@
+/* Reusable Pattern Styles (token-driven) */
+.z-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--z-space-3);
+    margin-bottom: var(--z-space-4);
+}
+
+.z-metric-card {
+    background-color: var(--z-color-surface);
+    border: 1px solid var(--z-color-border-divider);
+    border-radius: var(--z-radius-card);
+    padding: var(--z-space-4);
+}
+
+.z-metric-card__label {
+    color: var(--z-color-text-muted);
+    font-size: var(--z-typography-size-sm);
+}
+
+.z-metric-card__value {
+    color: var(--z-color-text-default);
+    font-size: var(--z-typography-size-xl);
+    font-weight: 700;
+}

@@ -1,0 +1,9 @@
+route,method,permission,role_scope,csrf_or_sanctum
+/Authentication/loginCheck,POST,public,all,CSRF
+/waiter-login-check,POST,public,waiter/cashier,CSRF
+/api/v1/pos/catalog,GET,pos.sale,tenant+outlet,Sanctum
+/api/v1/pos/sales,POST,pos.sale,tenant+outlet,Sanctum+Idempotency
+/api/v1/pos/sync/offline-batch,POST,pos.sync,tenant+outlet+device,Sanctum+Idempotency
+/api/v1/kitchen/orders,GET,kds.view,tenant+outlet,Sanctum
+/api/v1/settings,PUT,settings.manage,tenant+admin,Sanctum
+/api/v1/dashboard/summary,GET,dashboard.view,tenant+outlet,Sanctum

@@ -1,5 +1,6 @@
 import './app';
 import { apiRequest } from './lib/http';
+import { renderAlertNode } from './design-system/dom';
 
 export async function pollKitchenOrders(
     endpoint = '/api/v1/kitchen/orders',
@@ -24,7 +25,7 @@ if (typeof document !== 'undefined') {
         if (!grid) {
             return;
         }
-        grid.innerHTML = '<div class="col-12"><div class="alert alert-info mb-0">Loading kitchen orders...</div></div>';
+        renderAlertNode(grid, 'info', 'Loading kitchen orders...', true);
         void pollKitchenOrders()
             .then((res) => {
                 const orders = ((res as { data?: Array<{ sale_no?: string; order_status?: unknown }> })?.data ?? []);
@@ -53,7 +54,7 @@ if (typeof document !== 'undefined') {
                 }
             })
             .catch(() => {
-                grid.innerHTML = '<div class="col-12"><div class="alert alert-danger mb-0">Unable to load kitchen orders.</div></div>';
+                renderAlertNode(grid, 'danger', 'Unable to load kitchen orders.', true);
             });
     });
 }

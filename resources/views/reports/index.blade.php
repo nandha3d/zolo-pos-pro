@@ -1,5 +1,5 @@
 @props(['date' => '', 'daily' => []])
-<x-layouts.app title="Zolo POS Pro" header="Reports">
+<x-layout.app-shell title="Zolo POS Pro" header="Reports">
     <div class="card shadow-sm">
         <div class="card-header fw-semibold">Daily Summary ({{ $date }})</div>
         <div class="card-body">
@@ -13,4 +13,4 @@
             </dl>
         </div>
     </div>
-</x-layouts.app>
+</x-layout.app-shell>

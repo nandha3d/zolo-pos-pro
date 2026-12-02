@@ -1,5 +1,5 @@
 @props(['categories' => collect(), 'menus' => collect()])
-<x-layouts.app title="Zolo POS Pro" header="Menu & Catalog">
+<x-layout.app-shell title="Zolo POS Pro" header="Menu & Catalog">
     <div class="row g-3">
         <div class="col-md-4">
             <div class="card shadow-sm">
@@ -37,4 +37,4 @@
             </div>
         </div>
     </div>
-</x-layouts.app>
+</x-layout.app-shell>

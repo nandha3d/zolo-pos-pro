@@ -3,39 +3,44 @@
     'secondaryLanguage' => 'none',
     'zatcaStatus' => 'unknown',
     'zatcaEnvironment' => 'sandbox',
-    'saveAction' => '/settings',
+    'saveAction' => '/api/v1/settings',
 ])
-<x-layouts.app :title="$siteName" header="System & ZATCA Settings">
-    <form method="POST" action="{{ $saveAction }}" class="card shadow-sm">
+<x-layout.app-shell :title="$siteName" header="System & ZATCA Settings">
+    <x-patterns.page-header title="System & ZATCA Settings" />
+
+    <form method="POST" action="{{ $saveAction }}">
         @csrf
-        <div class="card-body row g-3">
-            <div class="col-md-6">
-                <label for="site_name" class="form-label">White-Label Site Name</label>
-                <input id="site_name" name="site_name" type="text" class="form-control" value="{{ $siteName }}" required>
-            </div>
-
-            <div class="col-md-6">
-                <label for="invoice_secondary_language" class="form-label">Secondary Invoice Language</label>
-                <select id="invoice_secondary_language" name="invoice_secondary_language" class="form-select">
-                    <option value="none" @selected($secondaryLanguage === 'none')>None</option>
-                    <option value="arabic" @selected($secondaryLanguage === 'arabic')>Arabic</option>
-                    <option value="french" @selected($secondaryLanguage === 'french')>French</option>
-                    <option value="spanish" @selected($secondaryLanguage === 'spanish')>Spanish</option>
-                </select>
-            </div>
-
-            <div class="col-12 d-flex align-items-center justify-content-between border rounded p-3 bg-light">
-                <div>
-                    <div class="fw-semibold">ZATCA Phase 2 E-Invoicing</div>
-                    <x-zatca-status-badge :status="$zatcaStatus" :environment="$zatcaEnvironment" />
+        <x-ui.card>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <x-ui.field for="site_name" label="White-Label Site Name" :required="true">
+                        <x-ui.input name="site_name" :value="$siteName" :required="true" />
+                    </x-ui.field>
                 </div>
-                <button type="button" id="zatca-check-status-btn" class="btn btn-outline-primary btn-sm">
-                    Check Real-Time Connection
-                </button>
+
+                <div class="col-md-6">
+                    <x-ui.field for="invoice_secondary_language" label="Secondary Invoice Language">
+                        <x-ui.select
+                            name="invoice_secondary_language"
+                            :selected="$secondaryLanguage"
+                            :options="['none' => 'None', 'arabic' => 'Arabic', 'french' => 'French', 'spanish' => 'Spanish']"
+                        />
+                    </x-ui.field>
+                </div>
+
+                <div class="col-12 d-flex align-items-center justify-content-between border rounded p-3">
+                    <div>
+                        <div class="fw-semibold">ZATCA Phase 2 E-Invoicing</div>
+                        <x-zatca-status-badge :status="$zatcaStatus" :environment="$zatcaEnvironment" />
+                    </div>
+                    <x-ui.button id="zatca-check-status-btn" variant="quiet" size="sm" icon="sync" label="Check Real-Time Connection" />
+                </div>
             </div>
-        </div>
-        <div class="card-footer text-end">
-            <button type="submit" class="btn btn-primary">Save Settings</button>
-        </div>
+            <x-slot:footer>
+                <div class="text-end">
+                    <x-ui.button type="submit" variant="primary" label="Save Settings" />
+                </div>
+            </x-slot:footer>
+        </x-ui.card>
     </form>
-</x-layouts.app>
+</x-layout.app-shell>
