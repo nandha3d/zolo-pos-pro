@@ -45,4 +45,68 @@ document.addEventListener('DOMContentLoaded', () => {
             applyTheme(curTheme, nextMode);
         }
     });
+
+    const sidebar = document.getElementById('zolo-sidebar');
+    const collapseBtn = document.getElementById('zolo-sidebar-collapse');
+    if (sidebar && collapseBtn) {
+        const savedCollapse = typeof localStorage !== 'undefined' && localStorage.getItem('zolo_sidebar_collapsed') === 'true';
+        sidebar.setAttribute('data-collapsed', savedCollapse ? 'true' : 'false');
+        collapseBtn.addEventListener('click', () => {
+            const next = sidebar.getAttribute('data-collapsed') !== 'true';
+            sidebar.setAttribute('data-collapsed', next ? 'true' : 'false');
+            if (typeof localStorage !== 'undefined') {
+                localStorage.setItem('zolo_sidebar_collapsed', next ? 'true' : 'false');
+            }
+        });
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('.z-nav-group-toggle').forEach((toggle) => {
+        toggle.addEventListener('click', () => {
+            const group = toggle.closest('.z-nav-group');
+            const submenuId = toggle.getAttribute('aria-controls');
+            const submenu = submenuId ? document.getElementById(submenuId) : null;
+            if (!group || !submenu) return;
+            const expanded = toggle.getAttribute('aria-expanded') === 'true';
+            const next = !expanded;
+            toggle.setAttribute('aria-expanded', next ? 'true' : 'false');
+            group.setAttribute('data-expanded', next ? 'true' : 'false');
+            submenu.hidden = !next;
+            const plus = toggle.querySelector('.z-nav-plus');
+            if (plus) plus.textContent = next ? '−' : '+';
+        });
+    });
+
+    const sidebarSearch = document.getElementById('zolo-sidebar-search') as HTMLInputElement | null;
+    sidebarSearch?.addEventListener('input', () => {
+        const term = sidebarSearch.value.trim().toLowerCase();
+        document.querySelectorAll<HTMLElement>('.z-nav-section').forEach((section) => {
+            let sectionVisible = 0;
+            section.querySelectorAll<HTMLElement>('.z-nav-group').forEach((group) => {
+                let childMatches = 0;
+                group.querySelectorAll<HTMLElement>('.z-nav-sublink').forEach((link) => {
+                    const label = link.dataset.navLabel ?? '';
+                    const match = !term || label.includes(term);
+                    link.hidden = !match;
+                    if (match) childMatches++;
+                });
+                const toggle = group.querySelector<HTMLButtonElement>('.z-nav-group-toggle');
+                const parentLabel = toggle?.dataset.navLabel ?? '';
+                const showGroup = !term || childMatches > 0 || parentLabel.includes(term);
+                group.hidden = !showGroup;
+                const submenuId = toggle?.getAttribute('aria-controls');
+                const submenu = submenuId ? document.getElementById(submenuId) : null;
+                if (submenu && term && childMatches > 0) {
+                    submenu.hidden = false;
+                    toggle?.setAttribute('aria-expanded', 'true');
+                }
+                if (showGroup) sectionVisible++;
+            });
+            section.querySelectorAll<HTMLElement>(':scope > .d-flex > a.z-nav-link').forEach((link) => {
+                const match = !term || (link.dataset.navLabel ?? '').includes(term);
+                link.hidden = !match;
+                if (match) sectionVisible++;
+            });
+            section.hidden = sectionVisible === 0;
+        });
+    });
 });

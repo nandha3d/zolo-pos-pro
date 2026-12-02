@@ -1,0 +1,100 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\Identity\Models\ZoloUser;
+use App\Domain\Identity\Services\NavigationRegistry;
+use App\Domain\Identity\Services\TenantContext;
+use Illuminate\Support\Facades\DB;
+use Tests\Concerns\UsesBaselineDatabase;
+use Tests\TestCase;
+
+final class ParityNavigationAndSliceTest extends TestCase
+{
+    use UsesBaselineDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->setUpUsesBaselineDatabase();
+    }
+
+    public function test_parity_check_command_passes(): void
+    {
+        $this->artisan('zolo:parity:check')->assertSuccessful();
+    }
+
+    public function test_navigation_registry_renders_grouped_sidebar_and_hides_restricted_items_for_cashier(): void
+    {
+        /** @var ZoloUser $admin */
+        $admin = app(TenantContext::class)->runInSystemScope(static fn () => ZoloUser::query()->findOrFail(2));
+        /** @var ZoloUser $cashier */
+        $cashier = app(TenantContext::class)->runInSystemScope(static fn () => ZoloUser::query()->findOrFail(4));
+
+        $registry = app(NavigationRegistry::class);
+        $adminSections = $registry->forUser($admin);
+        $cashierSections = $registry->forUser($cashier);
+
+        $this->assertNotEmpty($adminSections);
+        $this->actingAs($admin);
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertSee('COMMON USAGES')
+            ->assertSee('PURCHASE / EXPENSE')
+            ->assertSee('Recent Sales');
+
+        $cashierJson = json_encode($cashierSections, JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('"route":"users"', $cashierJson);
+        $this->assertStringNotContainsString('"route":"suppliers.index"', $cashierJson);
+    }
+
+    public function test_vertical_slice_suppliers_purchases_customers_expenses_and_reports_work(): void
+    {
+        /** @var ZoloUser $admin */
+        $admin = app(TenantContext::class)->runInSystemScope(static fn () => ZoloUser::query()->findOrFail(2));
+        $this->actingAs($admin);
+
+        // Supplier list + store
+        $this->get('/suppliers')->assertOk()->assertSee('Supplier List');
+        $this->post('/suppliers', [
+            'name' => 'Test Beverage Vendor',
+            'contact_person' => 'Ali',
+            'phone' => '+15551230001',
+            'email' => 'vendor@example.test',
+        ])->assertRedirect('/suppliers');
+        $this->assertDatabaseHas('tbl_suppliers', ['name' => 'Test Beverage Vendor', 'company_id' => 1]);
+
+        // Purchase list + store
+        $supplierId = (int) DB::table('tbl_suppliers')->where('company_id', 1)->value('id');
+        $ingredientId = (int) DB::table('tbl_ingredients')->where('company_id', 1)->value('id');
+        $this->get('/purchases')->assertOk()->assertSee('Purchase History');
+        $this->post('/purchases', [
+            'supplier_id' => $supplierId,
+            'ingredient_id' => $ingredientId,
+            'quantity_amount' => 5,
+            'unit_price' => 12.50,
+            'paid' => 62.50,
+            'note' => 'Vertical slice intake',
+        ])->assertRedirect('/purchases');
+        $this->assertDatabaseHas('tbl_purchase', ['supplier_id' => $supplierId, 'note' => 'Vertical slice intake']);
+
+        // Customers + Expenses
+        $this->get('/customers')->assertOk()->assertSee('Customer List');
+        $this->get('/expenses')->assertOk()->assertSee('Expense Ledger');
+
+        // 36-Report Explorer routes
+        $this->get('/reports')->assertOk()->assertSee('Select Report (36 Verified Reports)');
+        $this->get('/reports/z-report')->assertOk()->assertSee('Z-Report');
+        $this->get('/reports/profit-loss')->assertOk()->assertSee('Profit & Loss');
+    }
+
+    public function test_cashier_denied_direct_access_to_suppliers_and_purchases(): void
+    {
+        /** @var ZoloUser $cashier */
+        $cashier = app(TenantContext::class)->runInSystemScope(static fn () => ZoloUser::query()->findOrFail(4));
+        $this->actingAs($cashier);
+
+        $this->get('/suppliers')->assertStatus(403);
+        $this->get('/purchases')->assertStatus(403);
+    }
+}

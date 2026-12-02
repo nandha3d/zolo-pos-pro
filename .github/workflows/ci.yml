@@ -5,11 +5,13 @@ on:
     branches:
       - upgrade/laravel13-pos
       - foundation/**
+      - fix/**
       - main
   push:
     branches:
       - upgrade/laravel13-pos
       - foundation/**
+      - fix/**
 
 permissions:
   contents: read
@@ -66,11 +68,23 @@ jobs:
           sed -i 's/DB_PASSWORD=/DB_PASSWORD=ci_ephemeral_root_pw/' .env
           php artisan key:generate
 
-      - name: Lint PHP syntax, Pint & Larastan
+      - name: Lint PHP syntax, Pint, Larastan & Parity Manifest
         run: |
           find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l
           vendor/bin/pint --test
           vendor/bin/phpstan analyse --no-progress
+          php artisan zolo:parity:check
+
+      - name: Setup Node.js & build Vite assets for Blade view tests
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Build frontend manifest
+        run: |
+          npm ci
+          npm run build
 
       - name: Run PHPUnit suite on MySQL 8.4
         env:
@@ -141,9 +155,13 @@ jobs:
           node-version: "24"
           cache: npm
 
-      - name: Install, Typecheck, Test, Audit & Build Frontend
+      - name: Install, Lint UI, Typecheck, Test, Audit & Build Frontend
         run: |
           npm ci
+          npm run lint:ui
+          npm run check:theme
+          npm run check:components
+          npm run check:parity
           npm run typecheck
           npm test
           npm audit

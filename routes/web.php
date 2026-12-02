@@ -52,7 +52,18 @@ Route::middleware(['auth', 'tenant.context', 'demo.guard'])->group(function (): 
     Route::get('/sales', [AppPageController::class, 'sales'])->name('sales');
     Route::get('/catalog', [AppPageController::class, 'catalog'])->name('catalog');
     Route::get('/inventory', [AppPageController::class, 'inventory'])->name('inventory');
+    Route::get('/suppliers', [AppPageController::class, 'suppliers'])->name('suppliers.index');
+    Route::post('/suppliers', [AppPageController::class, 'storeSupplier'])->name('suppliers.store');
+    Route::get('/purchases', [AppPageController::class, 'purchases'])->name('purchases.index');
+    Route::post('/purchases', [AppPageController::class, 'storePurchase'])->name('purchases.store');
+    Route::get('/customers', [AppPageController::class, 'customers'])->name('customers.index');
+    Route::post('/customers', [AppPageController::class, 'storeCustomer'])->name('customers.store');
+    Route::get('/expenses', [AppPageController::class, 'expenses'])->name('expenses.index');
+    Route::post('/expenses', [AppPageController::class, 'storeExpense'])->name('expenses.store');
     Route::get('/reports', [AppPageController::class, 'reports'])->name('reports');
+    Route::get('/reports/{reportKey}', [AppPageController::class, 'reports'])
+        ->where('reportKey', '[a-z0-9-]+')
+        ->name('reports.show');
     Route::get('/outlets', [AppPageController::class, 'outlets'])->name('outlets');
     Route::get('/users', [AppPageController::class, 'users'])->name('users');
     Route::get('/register', [AppPageController::class, 'register'])->name('register');

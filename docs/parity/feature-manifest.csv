@@ -1,0 +1,26 @@
+feature_id,domain,legacy_target,modern_route,modern_api,permission_module,disposition,notes
+FEAT-001,Dashboard,Dashboard/dashboard,dashboard,GET /api/v1/dashboard/summary,-,IMPLEMENTED_VERIFIED,Dashboard KPIs + Chart + Recent Sales live DB table + Profile quick-card
+FEAT-002,POS,Sale/POS,pos,GET /api/v1/pos/catalog|POST /api/v1/pos/sales,73:pos_1,PARTIAL,10 sleek layouts + 20 themes + S/M/L tiles + cart/offline sync wired; full hold/split/merge UI controls pending next slice
+FEAT-003,Sales,Sale/sales,sales,GET /api/v1/pos/sales/{id}/invoice,73:view,PARTIAL,Live tenant-scoped sales table rendered; inline refund/void modal actions pending next slice
+FEAT-004,Kitchen,Kitchen/kitchens,kitchen,GET /api/v1/kitchen/orders,-,PARTIAL,Live kitchen panel wired to API; station mapping CRUD UI pending
+FEAT-005,Bar,Bar/bars,bar,GET /api/v1/kitchen/orders,-,PARTIAL,Live bar panel wired to API
+FEAT-006,Waiter,Waiter/waiters,waiter,POST /api/v1/ir-api/get_notifications,-,PARTIAL,Live waiter panel wired to API
+FEAT-007,Tables,Master/tables,tables,GET /api/v1/tables,-,PARTIAL,Floor tables screen wired; drag-drop designer CRUD save pending
+FEAT-008,Register,Register/openRegister,register,GET /api/v1/register/status,-,PARTIAL,Register status view active; web open/close form pending
+FEAT-009,Catalog,Master/foodMenus,catalog,GET /api/v1/catalog/menus|categories,1:view,PARTIAL,Menus & categories list active; full web create/edit forms + recipes + modifiers + combos + promotions pending
+FEAT-010,Inventory,Inventory/index,inventory,GET /api/v1/inventory,-,PARTIAL,Ingredients & low-stock alerts active; web transfer/waste/adjustment/production forms pending
+FEAT-011,Suppliers,Master/suppliers,suppliers.index,GET /api/v1/finance/suppliers,244:view,IMPLEMENTED_VERIFIED,Live supplier directory & create form with RBAC & audit logging
+FEAT-012,Purchases,Purchase/purchases,purchases.index,POST /api/v1/inventory/purchases,106:view,IMPLEMENTED_VERIFIED,Live purchase history list & atomic stock intake form via InventoryStockService
+FEAT-013,Customers,Master/customers,customers.index,GET|POST /api/v1/finance/customers,249:view,PARTIAL,Live customer master list & create form; customer due-receive & loyalty history web UI pending
+FEAT-014,Expenses,Expense/expenses,expenses.index,POST /api/v1/finance/expenses,142:view,PARTIAL,Live outlet expense list & create form; expense category CRUD UI pending
+FEAT-015,Reports,Report/dailySummaryReport,reports,GET /api/v1/reports/{reportKey},-,IMPLEMENTED_VERIFIED,Interactive explorer for all 36 ReportService keys + date filter + /reports/{reportKey}
+FEAT-016,Outlets,Outlet/outlets,outlets,GET|POST /api/v1/outlets,67:view,PARTIAL,Live outlets table rendered; create/edit web form pending
+FEAT-017,Users,User/users,users,GET|POST /api/v1/users,291:view,PARTIAL,Live staff list rendered; role permissions matrix editor & attendance punch web UI pending
+FEAT-018,Settings,Setting/index,settings,GET|PUT /api/v1/settings,31:view,PARTIAL,White-label & secondary language settings active; SMS/Email/WhatsApp/Payment/Tax sub-tabs pending
+FEAT-019,Subscription,SaaS/subscription,subscription,GET /api/v1/subscription,-,IMPLEMENTED_VERIFIED,Plan & renewal request screen wired
+FEAT-020,Devices,SaaS/devices,devices,GET|POST /api/v1/devices,-,IMPLEMENTED_VERIFIED,Device pairing & print bridge status screen wired
+FEAT-021,PublicOrdering,Website/onlineOrder,online-order,GET /api/v1/public/self-order/{token},-,PARTIAL,Public menu route active; QR table self-order token issuer UI pending
+FEAT-022,CustomerDisplay,Sale/customerDisplay,customer-display,-,-,IMPLEMENTED_VERIFIED,Customer-facing secondary screen wired
+FEAT-023,Updater,Update/index,-,GET /api/v1/system/update-status,-,APPROVED_REPLACEMENT,Legacy runtime web updater replaced by read-only system status API per security rules
+FEAT-024,Attendance,Attendance/attendances,-,POST /api/v1/attendance/punch,310:check_in,MISSING,API endpoint exists; dedicated web attendance page not yet wired
+FEAT-025,Promotions,Promotion/promotions,-,GET|POST /api/v1/catalog/promotions,-,MISSING,API endpoint exists; dedicated web promotion management page not yet wired

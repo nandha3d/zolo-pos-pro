@@ -11,6 +11,7 @@ x-ui.modal,resources/views/components/ui/modal.blade.php,Overlay,Bootstrap 5.3 m
 x-patterns.page-header,resources/views/components/patterns/page-header.blade.php,Layout,title/subtitle/actions,h1 semantic heading
 x-patterns.metric-card,resources/views/components/patterns/metric-card.blade.php,Data,label/value,high contrast value/label
 x-patterns.data-grid,resources/views/components/patterns/data-grid.blade.php,Data,columns/emptyText,semantic table + responsive wrapper
+x-patterns.sidebar-nav,resources/views/components/patterns/sidebar-nav.blade.php,Navigation,sections/accordion groups,aria-expanded accordion + route-resolved links
 x-layout.app-shell,resources/views/components/layout/app-shell.blade.php,Layout,tenant admin shell + RTL + grace banner,skip/nav landmarks + offcanvas mobile drawer
 x-layout.pos-shell,resources/views/components/layout/pos-shell.blade.php,Layout,touch POS workspace + Remaining Sync Modal,44px controls + print-hidden chrome
 x-layout.auth-shell,resources/views/components/layout/auth-shell.blade.php,Layout,centered auth container,landmark main
