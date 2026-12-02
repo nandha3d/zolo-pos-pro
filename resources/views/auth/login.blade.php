@@ -1,8 +1,8 @@
 @props([
     'siteName' => 'Zolo-POS- Pro',
-    'loginAction' => '/login',
-    'pinLoginAction' => '/login/pin',
-    'forgotPasswordUrl' => '/forgot-password',
+    'loginAction' => '/Authentication/loginCheck',
+    'pinLoginAction' => '/waiter-login-check',
+    'forgotPasswordUrl' => '/forgot-password-step-one',
 ])
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">

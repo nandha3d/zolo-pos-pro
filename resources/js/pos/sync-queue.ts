@@ -93,7 +93,7 @@ async function withMultiTabLock<T>(lockName: string, fn: () => Promise<T>): Prom
 
 export async function replayPendingQueue(
     scope: ScopePartition,
-    syncEndpoint: string,
+    syncEndpoint = '/api/v1/pos/sync/offline-batch',
 ): Promise<{ synced: number; conflicts: number; remaining: number }> {
     const lockName = `zolo-sync:${makePartitionKey(scope)}`;
     return withMultiTabLock(lockName, async () => {
@@ -110,12 +110,14 @@ export async function replayPendingQueue(
             try {
                 await apiRequest(syncEndpoint, {
                     method: 'POST',
+                    idempotencyKey: op.operation_id,
+                    deviceId: scope.deviceId,
                     body: JSON.stringify({
-                        operation_id: op.operation_id,
+                        client_operation_id: op.operation_id,
                         payload_hash: op.payload_hash,
                         local_order_id: op.local_order_id,
                         action: op.action,
-                        payload: op.payload,
+                        sales: [op.payload],
                     }),
                 });
                 await deletePendingOperation(op.operation_id);

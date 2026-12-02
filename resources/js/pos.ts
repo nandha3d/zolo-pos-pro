@@ -1,4 +1,5 @@
 import './app';
+import { apiRequest } from './lib/http';
 import { PosCart } from './pos/cart';
 import {
     enqueueOfflineSale,
@@ -8,9 +9,27 @@ import {
 } from './pos/sync-queue';
 import type { ScopePartition } from './pos/offline-db';
 
+export const POS_API = {
+    catalog: '/api/v1/pos/catalog',
+    sales: '/api/v1/pos/sales',
+    runningOrders: '/api/v1/pos/running-orders',
+    holds: '/api/v1/pos/holds',
+    offlineSync: '/api/v1/pos/sync/offline-batch',
+    registerStatus: '/api/v1/register/status',
+    registerOpen: '/api/v1/register/open',
+    registerClose: '/api/v1/register/close',
+} as const;
+
 export { PosCart, enqueueOfflineSale, exportPendingOperationsJson, getRemainingSyncPreview, replayPendingQueue };
 
-export function initPosShell(scope: ScopePartition, syncEndpoint: string): void {
+export async function loadPosCatalog(): Promise<unknown> {
+    return apiRequest(POS_API.catalog, { method: 'GET' });
+}
+
+export function initPosShell(
+    scope: ScopePartition,
+    syncEndpoint: string = POS_API.offlineSync,
+): void {
     const badge = document.getElementById('pos-sync-badge');
     const modalBody = document.getElementById('remaining-sync-table-body');
     if (!badge || !modalBody) {
@@ -49,6 +68,18 @@ export function initPosShell(scope: ScopePartition, syncEndpoint: string): void 
     syncNowBtn?.addEventListener('click', async () => {
         await replayPendingQueue(scope, syncEndpoint);
         await refreshBadge();
+    });
+
+    const exportBtn = document.getElementById('pos-export-sync-btn');
+    exportBtn?.addEventListener('click', async () => {
+        const rows = await getRemainingSyncPreview(scope);
+        const blob = new Blob([exportPendingOperationsJson(rows)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `zolo-pending-sync-${scope.deviceId}.json`;
+        link.click();
+        URL.revokeObjectURL(url);
     });
 
     void refreshBadge();

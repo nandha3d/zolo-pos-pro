@@ -7,6 +7,8 @@ export interface HttpError extends Error {
 export interface RequestOptions extends RequestInit {
     timeoutMs?: number;
     correlationId?: string;
+    idempotencyKey?: string;
+    deviceId?: string;
 }
 
 export function getCsrfToken(): string {
@@ -15,9 +17,31 @@ export function getCsrfToken(): string {
 }
 
 export async function apiRequest<T>(url: string, options: RequestOptions = {}): Promise<T> {
-    const { timeoutMs = 15000, correlationId = crypto.randomUUID(), headers, ...rest } = options;
+    const {
+        timeoutMs = 15000,
+        correlationId = crypto.randomUUID(),
+        idempotencyKey,
+        deviceId,
+        headers,
+        ...rest
+    } = options;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    const requestHeaders: Record<string, string> = {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': getCsrfToken(),
+        'X-Correlation-ID': correlationId,
+        'X-Requested-With': 'XMLHttpRequest',
+    };
+
+    if (idempotencyKey) {
+        requestHeaders['X-Idempotency-Key'] = idempotencyKey;
+    }
+    if (deviceId) {
+        requestHeaders['X-Device-Id'] = deviceId;
+    }
 
     try {
         const response = await fetch(url, {
@@ -25,12 +49,8 @@ export async function apiRequest<T>(url: string, options: RequestOptions = {}): 
             signal: controller.signal,
             credentials: 'same-origin',
             headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': getCsrfToken(),
-                'X-Correlation-ID': correlationId,
-                'X-Requested-With': 'XMLHttpRequest',
-                ...(headers ?? {}),
+                ...requestHeaders,
+                ...(headers as Record<string, string> | undefined),
             },
         });
 
