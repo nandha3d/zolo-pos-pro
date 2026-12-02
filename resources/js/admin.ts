@@ -1,12 +1,14 @@
 import './app';
 import Chart from 'chart.js/auto';
 import { apiRequest } from './lib/http';
+import { bindForecastSelector, fetchSalesForecast } from './dashboard/ai-widgets';
 import { applyZatcaBadgeState, checkZatcaConnection } from './settings/zatca';
 import { formatMultiCurrencyPayment } from './sales/multi-currency';
-import { DESIGN_TOKENS } from './design-system/tokens.generated';
 
 export {
     Chart,
+    bindForecastSelector,
+    fetchSalesForecast,
     applyZatcaBadgeState,
     checkZatcaConnection,
     formatMultiCurrencyPayment,
@@ -35,7 +37,6 @@ if (typeof document !== 'undefined') {
                             {
                                 label: 'Daily Sales',
                                 data: rows.map((r) => Number(r.total ?? 0)),
-                                backgroundColor: DESIGN_TOKENS.chart['series-1'],
                             },
                         ],
                     },

@@ -1,5 +1,3 @@
-import { renderAlertNode, renderMutedText, renderSafeTable } from './design-system/dom';
-
 function csrfHeader(): string {
     return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 }
@@ -21,6 +19,15 @@ async function platformJson<T = Record<string, unknown>>(url: string, init: Requ
         throw new Error(msg);
     }
     return data as T;
+}
+
+function escapeHtml(value: unknown): string {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 function initLogin(): void {
@@ -74,202 +81,151 @@ function initMfa(): void {
     });
 }
 
-function renderOverviewNodes(container: HTMLElement, data: Record<string, any>): void {
-    const row = document.createElement('div');
-    row.className = 'row g-3';
+function renderOverview(data: Record<string, any>): string {
+    const statuses = data.subscriptions_by_status ?? {};
+    const statusBadges = Object.entries(statuses)
+        .map(([k, v]) => `<span class="badge text-bg-secondary me-1">${escapeHtml(k)}: ${escapeHtml(v)}</span>`)
+        .join('') || '<span class="text-muted">No subscriptions yet</span>';
 
-    const metrics: Array<[string, string]> = [
-        ['Total Tenants', String(data.tenants_total ?? 0)],
-        ['Outlets', String(data.outlets_total ?? 0)],
-        ['Active / Revoked Devices', `${data.devices?.active ?? 0} / ${data.devices?.revoked ?? 0}`],
-        ['Pending Approvals', String(data.pending_approvals ?? 0)],
-    ];
+    return `
+        <div class="row g-3">
+            <div class="col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Total Tenants</div><div class="h3 mb-0">${escapeHtml(data.tenants_total)}</div></div></div></div>
+            <div class="col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Outlets</div><div class="h3 mb-0">${escapeHtml(data.outlets_total)}</div></div></div></div>
+            <div class="col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Active / Revoked Devices</div><div class="h3 mb-0">${escapeHtml(data.devices?.active ?? 0)} / ${escapeHtml(data.devices?.revoked ?? 0)}</div></div></div></div>
+            <div class="col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Pending Approvals</div><div class="h3 mb-0">${escapeHtml(data.pending_approvals)}</div></div></div></div>
+            <div class="col-12"><div class="card"><div class="card-body"><div class="fw-semibold mb-2">Subscription Breakdown &amp; Queue Health</div><div>${statusBadges}</div><div class="small text-muted mt-2">Failed SaaS Payments: ${escapeHtml(data.failed_saas_payments)} | Webhook Failures: ${escapeHtml(data.webhook_failures)} | Pending Jobs: ${escapeHtml(data.queue?.pending_jobs ?? 0)} | Failed Jobs: ${escapeHtml(data.queue?.failed_jobs ?? 0)}</div></div></div></div>
+        </div>
+    `;
+}
 
-    for (const [label, value] of metrics) {
-        const col = document.createElement('div');
-        col.className = 'col-md-3';
-        const card = document.createElement('div');
-        card.className = 'z-metric-card';
-        const lbl = document.createElement('div');
-        lbl.className = 'z-metric-card__label';
-        lbl.textContent = label;
-        const val = document.createElement('div');
-        val.className = 'z-metric-card__value';
-        val.textContent = value;
-        card.append(lbl, val);
-        col.appendChild(card);
-        row.appendChild(col);
+function renderTable(headers: string[], rows: string[][], emptyMsg = 'No records found.'): string {
+    if (rows.length === 0) {
+        return `<div class="alert alert-light border">${escapeHtml(emptyMsg)}</div>`;
     }
-
-    const summaryCol = document.createElement('div');
-    summaryCol.className = 'col-12';
-    const summaryCard = document.createElement('div');
-    summaryCard.className = 'card z-card p-3';
-    const title = document.createElement('div');
-    title.className = 'fw-semibold mb-2';
-    title.textContent = 'Subscription Breakdown & Queue Health';
-    const badgesWrap = document.createElement('div');
-    const statuses = Object.entries(data.subscriptions_by_status ?? {});
-    if (statuses.length === 0) {
-        const empty = document.createElement('span');
-        empty.className = 'text-muted';
-        empty.textContent = 'No subscriptions yet';
-        badgesWrap.appendChild(empty);
-    } else {
-        for (const [k, v] of statuses) {
-            const b = document.createElement('span');
-            b.className = 'badge z-badge--info me-1';
-            b.textContent = `${k}: ${String(v)}`;
-            badgesWrap.appendChild(b);
-        }
-    }
-    const meta = document.createElement('div');
-    meta.className = 'small text-muted mt-2';
-    meta.textContent = `Failed SaaS Payments: ${data.failed_saas_payments ?? 0} | Webhook Failures: ${data.webhook_failures ?? 0} | Pending Jobs: ${data.queue?.pending_jobs ?? 0} | Failed Jobs: ${data.queue?.failed_jobs ?? 0}`;
-    summaryCard.append(title, badgesWrap, meta);
-    summaryCol.appendChild(summaryCard);
-    row.appendChild(summaryCol);
-
-    container.replaceChildren(row);
+    const ths = headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('');
+    const trs = rows.map((cols) => `<tr>${cols.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('');
+    return `<div class="table-responsive"><table class="table table-sm table-striped bg-white border"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
 }
 
 async function loadTab(tab: string): Promise<void> {
     const contentEl = document.getElementById('platform-tab-content');
     if (!contentEl) return;
-    renderMutedText(contentEl, 'Loading...');
+    contentEl.innerHTML = '<div class="text-muted">Loading...</div>';
 
     try {
         if (tab === 'overview') {
             const data = await platformJson('/platform/api/v1/dashboard');
-            renderOverviewNodes(contentEl, data);
+            contentEl.innerHTML = renderOverview(data);
         } else if (tab === 'tenants') {
             const res = await platformJson<{ data: any[] }>('/platform/api/v1/tenants');
-            renderSafeTable(
-                contentEl,
+            contentEl.innerHTML = renderTable(
                 ['ID', 'Slug', 'Business Name', 'Subscription', 'Plan', 'Outlets', 'Devices'],
                 (res.data ?? []).map((t) => [
-                    t.id ?? '',
-                    t.slug ?? '',
-                    t.business_name ?? '',
-                    t.subscription_status ?? '',
-                    t.plan_name ?? '-',
-                    t.outlet_count ?? 0,
-                    t.active_device_count ?? 0,
+                    escapeHtml(t.id),
+                    `<code>${escapeHtml(t.slug)}</code>`,
+                    escapeHtml(t.business_name),
+                    `<span class="badge text-bg-info">${escapeHtml(t.subscription_status)}</span>`,
+                    escapeHtml(t.plan_name ?? '-'),
+                    escapeHtml(t.outlet_count),
+                    escapeHtml(t.active_device_count),
                 ]),
             );
         } else if (tab === 'plans') {
             const res = await platformJson<{ data: any[] }>('/platform/api/v1/plans');
-            renderSafeTable(
-                contentEl,
+            contentEl.innerHTML = renderTable(
                 ['Code', 'Name', 'Status', 'Published Version Price'],
                 (res.data ?? []).map((p) => {
                     const latest = (p.versions ?? [])[0];
                     return [
-                        p.code ?? '',
-                        p.name ?? '',
-                        p.status ?? '',
-                        latest ? `${latest.currency_code} ${(Number(latest.price_minor) / 100).toFixed(2)} (${latest.billing_interval})` : '-',
+                        `<code>${escapeHtml(p.code)}</code>`,
+                        escapeHtml(p.name),
+                        escapeHtml(p.status),
+                        latest ? `${escapeHtml(latest.currency_code)} ${(Number(latest.price_minor) / 100).toFixed(2)} (${escapeHtml(latest.billing_interval)})` : '-',
                     ];
                 }),
             );
         } else if (tab === 'billing') {
-            const res = await platformJson<{ invoices: any[] }>('/platform/api/v1/billing');
-            renderSafeTable(
-                contentEl,
+            const res = await platformJson<{ invoices: any[]; subscriptions: any[] }>('/platform/api/v1/billing');
+            contentEl.innerHTML = renderTable(
                 ['Invoice #', 'Tenant', 'Total', 'Paid', 'Status', 'Due At'],
                 (res.invoices ?? []).map((inv) => [
-                    inv.invoice_number ?? '',
-                    inv.slug ?? '',
-                    `${inv.currency_code} ${(Number(inv.total_minor) / 100).toFixed(2)}`,
-                    `${inv.currency_code} ${(Number(inv.paid_minor) / 100).toFixed(2)}`,
-                    inv.status ?? '',
-                    inv.due_at ?? '-',
+                    `<code>${escapeHtml(inv.invoice_number)}</code>`,
+                    escapeHtml(inv.slug),
+                    `${escapeHtml(inv.currency_code)} ${(Number(inv.total_minor) / 100).toFixed(2)}`,
+                    `${escapeHtml(inv.currency_code)} ${(Number(inv.paid_minor) / 100).toFixed(2)}`,
+                    escapeHtml(inv.status),
+                    escapeHtml(inv.due_at ?? '-'),
                 ]),
                 'No SaaS invoices generated yet.',
             );
         } else if (tab === 'devices') {
             const res = await platformJson<{ data: any[] }>('/platform/api/v1/devices');
-            renderSafeTable(
-                contentEl,
+            contentEl.innerHTML = renderTable(
                 ['Device UUID', 'Tenant', 'Outlet', 'Type', 'Name', 'Status'],
                 (res.data ?? []).map((d) => [
-                    d.device_uuid ?? '',
-                    d.company_slug ?? '',
-                    d.outlet_name ?? '',
-                    d.device_type ?? '',
-                    d.device_name ?? '',
-                    d.status ?? '',
+                    `<code>${escapeHtml(d.device_uuid)}</code>`,
+                    escapeHtml(d.company_slug),
+                    escapeHtml(d.outlet_name),
+                    escapeHtml(d.device_type),
+                    escapeHtml(d.device_name),
+                    escapeHtml(d.status),
                 ]),
                 'No POS devices registered yet.',
             );
         } else if (tab === 'integrations') {
             const res = await platformJson<{ partner_portal_enabled: boolean; apps: any[] }>('/platform/api/v1/integrations');
-            const wrap = document.createElement('div');
-            const note = document.createElement('div');
-            note.className = 'mb-2 small';
-            note.textContent = `External Partner Portal Enabled: ${res.partner_portal_enabled ? 'Yes' : 'Disabled by default'}`;
-            const tableBox = document.createElement('div');
-            renderSafeTable(
-                tableBox,
-                ['Slug', 'Name', 'Owner', 'Environment', 'Status'],
-                (res.apps ?? []).map((a) => [a.slug ?? '', a.name ?? '', a.owner_name ?? '', a.environment ?? '', a.status ?? '']),
-                'No external integration apps registered.',
-            );
-            wrap.append(note, tableBox);
-            contentEl.replaceChildren(wrap);
+            contentEl.innerHTML = `<div class="mb-2 small">External Partner Portal Enabled: <strong>${res.partner_portal_enabled ? 'Yes' : 'Disabled by default'}</strong></div>`
+                + renderTable(
+                    ['Slug', 'Name', 'Owner', 'Environment', 'Status'],
+                    (res.apps ?? []).map((a) => [escapeHtml(a.slug), escapeHtml(a.name), escapeHtml(a.owner_name), escapeHtml(a.environment), escapeHtml(a.status)]),
+                    'No external integration apps registered.',
+                );
         } else if (tab === 'support') {
             const res = await platformJson<{ data: any[] }>('/platform/api/v1/support-sessions');
-            renderSafeTable(
-                contentEl,
+            contentEl.innerHTML = renderTable(
                 ['Session UUID', 'Tenant', 'Ticket', 'Consent', 'Expires At', 'Revoked At'],
                 (res.data ?? []).map((s) => [
-                    s.session_uuid ?? '',
-                    s.company_slug ?? '',
-                    s.ticket_reference ?? '',
+                    `<code>${escapeHtml(s.session_uuid)}</code>`,
+                    escapeHtml(s.company_slug),
+                    escapeHtml(s.ticket_reference),
                     s.tenant_consent_granted ? 'Granted' : 'Pending',
-                    s.expires_at ?? '-',
-                    s.revoked_at ?? '-',
+                    escapeHtml(s.expires_at ?? '-'),
+                    escapeHtml(s.revoked_at ?? '-'),
                 ]),
                 'No support sessions recorded.',
             );
         } else if (tab === 'audit') {
             const res = await platformJson<{ data: any[] }>('/platform/api/v1/audit-events');
-            renderSafeTable(
-                contentEl,
+            contentEl.innerHTML = renderTable(
                 ['Time', 'Action', 'Actor ID', 'Company ID', 'Target', 'Correlation'],
                 (res.data ?? []).map((e) => [
-                    e.occurred_at ?? '',
-                    e.action ?? '',
-                    e.actor_platform_user_id ?? '-',
-                    e.company_id ?? '-',
-                    `${e.target_type ?? ''}:${e.target_id ?? ''}`,
-                    e.correlation_id ?? '',
+                    escapeHtml(e.occurred_at),
+                    `<code>${escapeHtml(e.action)}</code>`,
+                    escapeHtml(e.actor_platform_user_id ?? '-'),
+                    escapeHtml(e.company_id ?? '-'),
+                    `${escapeHtml(e.target_type ?? '')}:${escapeHtml(e.target_id ?? '')}`,
+                    `<code>${escapeHtml(e.correlation_id ?? '')}</code>`,
                 ]),
             );
         } else if (tab === 'system') {
             const res = await platformJson<Record<string, any>>('/platform/api/v1/system/status');
-            renderSafeTable(
-                contentEl,
-                ['Environment', 'Version', 'PHP'],
-                [[String(res.environment ?? ''), String(res.version ?? ''), String(res.php_version ?? '')]],
-            );
+            contentEl.innerHTML = `<div class="card"><div class="card-body"><div><strong>Environment:</strong> ${escapeHtml(res.environment)}</div><div><strong>Version:</strong> ${escapeHtml(res.version)}</div><div><strong>PHP:</strong> ${escapeHtml(res.php_version)}</div></div></div>`;
         } else if (tab === 'access') {
             const res = await platformJson<{ users: any[] }>('/platform/api/v1/access/users');
-            renderSafeTable(
-                contentEl,
+            contentEl.innerHTML = renderTable(
                 ['ID', 'Email', 'Full Name', 'Role', 'Status', 'MFA Enforced'],
                 (res.users ?? []).map((u) => [
-                    u.id ?? '',
-                    u.email ?? '',
-                    u.full_name ?? '',
-                    u.role_slug ?? 'none',
-                    u.status ?? '',
+                    escapeHtml(u.id),
+                    escapeHtml(u.email),
+                    escapeHtml(u.full_name),
+                    `<code>${escapeHtml(u.role_slug ?? 'none')}</code>`,
+                    escapeHtml(u.status),
                     u.mfa_enforced ? 'Yes' : 'No',
                 ]),
             );
         }
     } catch (err) {
-        renderAlertNode(contentEl, 'danger', err instanceof Error ? err.message : 'Unable to load section.');
+        contentEl.innerHTML = `<div class="alert alert-danger" role="alert">${escapeHtml(err instanceof Error ? err.message : 'Unable to load section.')}</div>`;
     }
 }
 
@@ -298,16 +254,16 @@ function initShell(): void {
     tabs.forEach((btn) => {
         btn.addEventListener('click', () => {
             tabs.forEach((b) => {
-                b.classList.remove('z-btn--primary');
-                b.classList.add('z-btn--quiet');
+                b.classList.remove('btn-primary');
+                b.classList.add('btn-outline-secondary');
             });
-            btn.classList.remove('z-btn--quiet');
-            btn.classList.add('z-btn--primary');
-            void loadTab(btn.dataset.tab ?? 'overview');
+            btn.classList.remove('btn-outline-secondary');
+            btn.classList.add('btn-primary');
+            loadTab(btn.dataset.tab ?? 'overview');
         });
     });
 
-    void loadTab('overview');
+    loadTab('overview');
 }
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -1,64 +1,68 @@
-<x-layout.public-shell title="Start Your Zolo POS Pro Workspace">
-    <div class="container z-lock-container">
-        <x-ui.card title="Create Merchant Workspace">
-            <p class="small text-muted mb-3">Your account starts in <code>pending_verification</code> until email ownership is confirmed.</p>
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Start Your Zolo POS Pro Workspace</title>
+    @vite(['resources/css/app.css', 'resources/js/saas-ui.ts'])
+</head>
+<body class="bg-light d-flex align-items-center justify-content-center min-vh-100 p-3">
+    <main class="card shadow-sm w-100" style="max-width: 540px;">
+        <div class="card-body p-4">
+            <h1 class="h4 fw-bold mb-1">Create Merchant Workspace</h1>
+            <p class="small text-muted mb-4">Your account starts in <code>pending_verification</code> until email ownership is confirmed.</p>
 
             <div id="signup-feedback" class="alert d-none" role="alert"></div>
 
-            <form id="merchant-signup-form" class="vstack gap-3 mb-4">
-                <x-ui.field for="business_name" label="Business Name" :required="true">
-                    <x-ui.input name="business_name" maxlength="50" :required="true" />
-                </x-ui.field>
+            <form id="merchant-signup-form" class="vstack gap-3">
+                <div>
+                    <label for="business_name" class="form-label">Business Name</label>
+                    <input id="business_name" name="business_name" type="text" class="form-control" required maxlength="50">
+                </div>
                 <div class="row g-2">
                     <div class="col-md-6">
-                        <x-ui.field for="full_name" label="Owner Name" :required="true">
-                            <x-ui.input name="full_name" maxlength="60" :required="true" />
-                        </x-ui.field>
+                        <label for="full_name" class="form-label">Owner Name</label>
+                        <input id="full_name" name="full_name" type="text" class="form-control" required maxlength="60">
                     </div>
                     <div class="col-md-6">
-                        <x-ui.field for="phone" label="Phone" :required="true">
-                            <x-ui.input name="phone" maxlength="50" :required="true" />
-                        </x-ui.field>
+                        <label for="phone" class="form-label">Phone</label>
+                        <input id="phone" name="phone" type="text" class="form-control" required maxlength="50">
                     </div>
                 </div>
-                <x-ui.field for="email_address" label="Owner Email" :required="true">
-                    <x-ui.input name="email_address" type="email" maxlength="191" :required="true" />
-                </x-ui.field>
-                <x-ui.field for="password" label="Password (min 8 chars)" :required="true">
-                    <x-ui.input name="password" type="password" :required="true" />
-                </x-ui.field>
-                <x-ui.field for="saas_plan_id" label="SaaS Plan">
-                    <x-ui.select name="saas_plan_id">
+                <div>
+                    <label for="email_address" class="form-label">Owner Email</label>
+                    <input id="email_address" name="email_address" type="email" class="form-control" required maxlength="191">
+                </div>
+                <div>
+                    <label for="password" class="form-label">Password (min 8 chars)</label>
+                    <input id="password" name="password" type="password" class="form-control" required minlength="8">
+                </div>
+                <div>
+                    <label for="saas_plan_id" class="form-label">SaaS Plan</label>
+                    <select id="saas_plan_id" name="saas_plan_id" class="form-select">
                         @foreach ($plans as $plan)
                             <option value="{{ $plan->id }}">
                                 {{ $plan->name }} — {{ $plan->currency_code }} {{ number_format($plan->price_minor / 100, 2) }}/{{ $plan->billing_interval }} ({{ $plan->trial_days }}d trial)
                             </option>
                         @endforeach
-                    </x-ui.select>
-                </x-ui.field>
-                <x-ui.button type="submit" variant="primary" label="Create Workspace" dataTest="merchant-signup-submit" />
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-100" data-testid="merchant-signup-submit">Create Workspace</button>
             </form>
 
-            <hr class="my-3">
+            <hr class="my-4">
+
             <h2 class="h6 fw-bold">Verify Onboarding Token</h2>
-            <form id="merchant-verify-form" class="d-flex gap-2 mt-2 align-items-end">
-                <div class="flex-grow-1">
-                    <x-ui.field for="verify_token" label="Verification Token" :required="true">
-                        <x-ui.input id="verify_token" name="token" placeholder="Paste verification token" :required="true" />
-                    </x-ui.field>
-                </div>
-                <div class="mb-3">
-                    <x-ui.button type="submit" variant="secondary" size="sm" label="Verify Email" dataTest="merchant-verify-submit" />
-                </div>
+            <form id="merchant-verify-form" class="d-flex gap-2 mt-2">
+                <input id="verify_token" name="token" type="text" class="form-control form-control-sm" placeholder="Paste verification token" required>
+                <button type="submit" class="btn btn-outline-success btn-sm text-nowrap" data-testid="merchant-verify-submit">Verify Email</button>
             </form>
 
-            <div class="mt-2 text-center small">
+            <div class="mt-3 text-center small">
                 <a href="{{ route('login') }}">Already verified? Sign in</a>
             </div>
-        </x-ui.card>
-    </div>
-
-    @push('scripts')
-        @vite(['resources/js/saas-ui.ts'])
-    @endpush
-</x-layout.public-shell>
+        </div>
+    </main>
+</body>
+</html>

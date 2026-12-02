@@ -1,38 +1,47 @@
-<x-layout.platform-shell title="Zolo Platform Control Plane" header="Zolo Platform Control">
-    <div id="platform-shell" data-testid="platform-portal-shell">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Zolo Platform Control Plane</title>
+    @vite(['resources/css/app.css', 'resources/js/platform.ts'])
+</head>
+<body class="bg-light">
+    <div id="platform-shell" class="min-vh-100 d-flex flex-column" data-testid="platform-portal-shell">
+        <header class="bg-dark text-white px-3 py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div class="d-flex align-items-center gap-2">
-                <x-ui.badge variant="warning" id="platform-env-badge">{{ config('app.env') }}</x-ui.badge>
-                <x-ui.badge variant="success" id="platform-mfa-badge">MFA Verified</x-ui.badge>
+                <span class="fw-bold">Zolo Platform Control</span>
+                <span class="badge text-bg-warning text-uppercase" id="platform-env-badge">{{ config('app.env') }}</span>
+                <span class="badge text-bg-success" id="platform-mfa-badge">MFA Verified</span>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <span class="small text-muted" id="platform-operator-summary">Loading operator...</span>
-                <x-ui.button id="platform-logout-btn" variant="quiet" size="sm" label="Sign Out" dataTest="platform-logout-btn" />
+                <span class="small text-light-emphasis" id="platform-operator-summary">Loading operator...</span>
+                <button type="button" id="platform-logout-btn" class="btn btn-outline-light btn-sm" data-testid="platform-logout-btn">Sign Out</button>
             </div>
-        </div>
+        </header>
 
-        <nav class="mb-3 overflow-auto" aria-label="Platform Navigation">
+        <nav class="bg-white border-bottom px-3 py-2 overflow-auto" aria-label="Platform Navigation">
             <div class="d-flex gap-2 flex-nowrap" role="tablist" id="platform-nav-tabs">
-                <x-ui.button variant="primary" size="sm" label="Overview" data-tab="overview" />
-                <x-ui.button variant="quiet" size="sm" label="Tenants" data-tab="tenants" />
-                <x-ui.button variant="quiet" size="sm" label="Plans & Subscriptions" data-tab="plans" />
-                <x-ui.button variant="quiet" size="sm" label="Invoices & Payments" data-tab="billing" />
-                <x-ui.button variant="quiet" size="sm" label="Devices" data-tab="devices" />
-                <x-ui.button variant="quiet" size="sm" label="Integrations" data-tab="integrations" />
-                <x-ui.button variant="quiet" size="sm" label="Support" data-tab="support" />
-                <x-ui.button variant="quiet" size="sm" label="Audit" data-tab="audit" />
-                <x-ui.button variant="quiet" size="sm" label="System Health" data-tab="system" />
-                <x-ui.button variant="quiet" size="sm" label="Access Management" data-tab="access" />
+                <button type="button" class="btn btn-sm btn-primary" data-tab="overview">Overview</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-tab="tenants">Tenants</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-tab="plans">Plans &amp; Subscriptions</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-tab="billing">Invoices &amp; Payments</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-tab="devices">Devices</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-tab="integrations">Integrations</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-tab="support">Support</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-tab="audit">Audit</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-tab="system">System Health</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-tab="access">Access Management</button>
             </div>
         </nav>
 
-        <div id="platform-status-banner" class="alert d-none mb-3" role="status"></div>
-        <div id="platform-tab-content" aria-live="polite">
-            <div class="text-muted">Loading platform control-plane metrics...</div>
-        </div>
+        <main class="container-fluid py-4 flex-grow-1">
+            <div id="platform-status-banner" class="alert d-none mb-3" role="status"></div>
+            <div id="platform-tab-content" aria-live="polite">
+                <div class="text-muted">Loading platform control-plane metrics...</div>
+            </div>
+        </main>
     </div>
-
-    @push('scripts')
-        @vite(['resources/js/platform.ts'])
-    @endpush
-</x-layout.platform-shell>
+</body>
+</html>

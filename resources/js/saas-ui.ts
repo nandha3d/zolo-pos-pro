@@ -1,5 +1,3 @@
-import { renderMutedText } from './design-system/dom';
-
 function csrf(): string {
     return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 }
@@ -22,6 +20,14 @@ async function apiJson<T = Record<string, any>>(url: string, init: RequestInit =
     return data as T;
 }
 
+function esc(v: unknown): string {
+    return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
 function initSignup(): void {
     const signupForm = document.getElementById('merchant-signup-form') as HTMLFormElement | null;
     const verifyForm = document.getElementById('merchant-verify-form') as HTMLFormElement | null;
@@ -37,7 +43,7 @@ function initSignup(): void {
         ev.preventDefault();
         const fd = new FormData(signupForm);
         try {
-            const res = await apiJson<{ data: { slug: string; status: string } }>('/api/v1/saas/singup', {
+            const res = await apiJson<{ data: { slug: string; status: string; verification_token?: string } }>('/api/v1/saas/singup', {
                 method: 'POST',
                 body: JSON.stringify({
                     business_name: fd.get('business_name'),
@@ -92,49 +98,20 @@ async function initSubscription(): Promise<void> {
             const entEl = document.getElementById('sub-entitlements-list');
             if (entEl) {
                 const usage = sub.usage ?? {};
-                const entries = Object.entries(sub.entitlements ?? {});
-                if (entries.length === 0) {
-                    renderMutedText(entEl, 'No entitlements defined.');
-                } else {
-                    const nodes = entries.map(([k, spec]: [string, any]) => {
-                        const row = document.createElement('div');
-                        row.className = 'd-flex justify-content-between border-bottom py-1';
-                        const code = document.createElement('code');
-                        code.textContent = k;
-                        const strong = document.createElement('strong');
-                        strong.textContent =
-                            spec.type === 'boolean'
-                                ? spec.bool
-                                    ? 'Enabled'
-                                    : 'Disabled'
-                                : spec.type === 'unlimited'
-                                    ? 'Unlimited'
-                                    : `${usage[k] ?? 0} / ${spec.limit}`;
-                        row.append(code, strong);
-                        return row;
-                    });
-                    entEl.replaceChildren(...nodes);
-                }
+                const rows = Object.entries(sub.entitlements ?? {}).map(([k, spec]: [string, any]) => {
+                    const val = spec.type === 'boolean' ? (spec.bool ? 'Enabled' : 'Disabled') : spec.type === 'unlimited' ? 'Unlimited' : `${usage[k] ?? 0} / ${spec.limit}`;
+                    return `<div class="d-flex justify-content-between border-bottom py-1"><code>${esc(k)}</code><strong>${esc(val)}</strong></div>`;
+                });
+                entEl.innerHTML = rows.join('') || '<div class="text-muted">No entitlements defined.</div>';
             }
 
             const invEl = document.getElementById('sub-invoices-list');
             if (invEl) {
-                const invoices = data.invoices ?? [];
-                if (invoices.length === 0) {
-                    renderMutedText(invEl, 'No invoices issued yet.');
-                } else {
-                    const nodes = invoices.map((i) => {
-                        const row = document.createElement('div');
-                        row.className = 'd-flex justify-content-between border-bottom py-1';
-                        const code = document.createElement('code');
-                        code.textContent = String(i.invoice_number ?? '');
-                        const span = document.createElement('span');
-                        span.textContent = `${i.currency_code} ${(Number(i.total_minor) / 100).toFixed(2)} — ${i.status}`;
-                        row.append(code, span);
-                        return row;
-                    });
-                    invEl.replaceChildren(...nodes);
-                }
+                invEl.innerHTML = (data.invoices ?? []).length === 0
+                    ? '<div class="text-muted">No invoices issued yet.</div>'
+                    : (data.invoices ?? [])
+                        .map((i) => `<div class="d-flex justify-content-between border-bottom py-1"><code>${esc(i.invoice_number)}</code><span>${esc(i.currency_code)} ${(Number(i.total_minor) / 100).toFixed(2)} — <strong>${esc(i.status)}</strong></span></div>`)
+                        .join('');
             }
         } catch (err) {
             const nameEl = document.getElementById('sub-plan-name');
@@ -159,48 +136,27 @@ async function initDevices(): Promise<void> {
         if (!listEl) return;
         try {
             const res = await apiJson<{ data: any[] }>('/api/v1/devices');
-            const items = res.data ?? [];
-            if (items.length === 0) {
-                renderMutedText(listEl, 'No devices paired for this outlet yet.');
+            if ((res.data ?? []).length === 0) {
+                listEl.innerHTML = '<div class="text-muted">No devices paired for this outlet yet.</div>';
                 return;
             }
-            const nodes = items.map((d) => {
-                const row = document.createElement('div');
-                row.className = 'd-flex justify-content-between align-items-center border-bottom py-2';
-                const left = document.createElement('div');
-                const title = document.createElement('strong');
-                title.textContent = String(d.device_name ?? '');
-                const badge = document.createElement('span');
-                badge.className = 'badge z-badge--info ms-2';
-                badge.textContent = String(d.device_type ?? '');
-                const sub = document.createElement('div');
-                sub.className = 'small text-muted';
-                sub.textContent = `${String(d.device_uuid ?? '')} — ${String(d.status ?? '')}`;
-                left.append(title, badge, sub);
-                row.appendChild(left);
+            listEl.innerHTML = res.data
+                .map((d) => `<div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                    <div><strong>${esc(d.device_name)}</strong> <span class="badge text-bg-secondary">${esc(d.device_type)}</span><div class="small text-muted"><code>${esc(d.device_uuid)}</code> — ${esc(d.status)}</div></div>
+                    ${d.status === 'active' ? `<button type="button" class="btn btn-outline-danger btn-sm btn-revoke-device" data-uuid="${esc(d.device_uuid)}">Revoke</button>` : ''}
+                </div>`)
+                .join('');
 
-                if (d.status === 'active') {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'btn z-btn z-btn--danger btn-sm';
-                    btn.textContent = 'Revoke';
-                    btn.addEventListener('click', async () => {
-                        await apiJson(`/api/v1/devices/${encodeURIComponent(String(d.device_uuid))}/revoke`, {
-                            method: 'POST',
-                            body: '{}',
-                        });
-                        await loadDevices();
-                    });
-                    row.appendChild(btn);
-                }
-                return row;
+            listEl.querySelectorAll<HTMLButtonElement>('.btn-revoke-device').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const uuid = btn.dataset.uuid;
+                    if (!uuid) return;
+                    await apiJson(`/api/v1/devices/${encodeURIComponent(uuid)}/revoke`, { method: 'POST', body: '{}' });
+                    await loadDevices();
+                });
             });
-            listEl.replaceChildren(...nodes);
         } catch (err) {
-            const errDiv = document.createElement('div');
-            errDiv.className = 'text-danger';
-            errDiv.textContent = err instanceof Error ? err.message : 'Failed to load devices.';
-            listEl.replaceChildren(errDiv);
+            listEl.innerHTML = `<div class="text-danger">${esc(err instanceof Error ? err.message : 'Failed to load devices.')}</div>`;
         }
     };
 
@@ -219,7 +175,7 @@ async function initDevices(): Promise<void> {
             });
             if (resultEl) {
                 resultEl.className = 'alert alert-info mt-3';
-                resultEl.textContent = `One-Time Pairing Code: ${res.data.pairing_code} (expires ${res.data.expires_at})`;
+                resultEl.innerHTML = `One-Time Pairing Code: <code>${esc(res.data.pairing_code)}</code> (expires ${esc(res.data.expires_at)})`;
             }
             await loadDevices();
         } catch (err) {

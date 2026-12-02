@@ -70,14 +70,14 @@ final class GetPosCatalogAction
                 ->get(['id', 'name', 'phone', 'email', 'address', 'default_discount', 'same_or_diff_state']);
 
             return [
-                'categories' => $categories,
-                'food_menus' => $menus,
-                'combos' => $combos,
-                'modifiers' => $modifiers,
-                'areas' => $areas,
-                'tables' => $tables,
-                'payment_methods' => $paymentMethods,
-                'customers' => $customers,
+                'categories' => $categories->map(static fn (object $row): array => (array) $row)->values()->all(),
+                'food_menus' => $menus->map(static fn (object $row): array => (array) $row)->values()->all(),
+                'combos' => $combos->map(static fn ($group): array => $group->map(static fn (object $row): array => (array) $row)->values()->all())->all(),
+                'modifiers' => $modifiers->map(static fn (object $row): array => (array) $row)->values()->all(),
+                'areas' => $areas->map(static fn (object $row): array => (array) $row)->values()->all(),
+                'tables' => $tables->map(static fn (object $row): array => (array) $row)->values()->all(),
+                'payment_methods' => $paymentMethods->map(static fn (object $row): array => (array) $row)->values()->all(),
+                'customers' => $customers->map(static fn (object $row): array => (array) $row)->values()->all(),
             ];
         });
     }

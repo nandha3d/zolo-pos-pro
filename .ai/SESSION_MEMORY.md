@@ -11,23 +11,12 @@ This file is committed to the repository so **every developer and AI coding agen
 ## 1. Current Architecture & Branch State
 - **Product:** Standalone **Zolo-POS- Pro** (no `zoloERP`, no Envato/CodeCanyon purchase-code licensing, no AI UI widgets).
 - **Backend:** Laravel 13 (`/api/v1/*` Sanctum + web CSRF routes, Argon2id, `bcmath` authoritative totals, `tbl_companies.id` tenant key, `foundation/saas` control plane).
-- **Frontend:** Laravel Blade (`x-ui.*`, `x-patterns.*`, `x-layout.*`) + Vite + TypeScript + Bootstrap 5.3 + single-source tokens (`resources/design-system/tokens.json` + `themes.json` → `theme.generated.css` + `tokens.generated.ts`).
+- **Frontend:** Restored pre-redesign `origin/foundation/saas` Laravel Blade + Vite + TypeScript + Bootstrap 5.3 UI (`resources/views/layouts/app.blade.php`, `resources/views/layouts/pos.blade.php`). We will evolve POS UI screens incrementally on top of this upgraded Laravel 13 architecture.
 - **Offline & Printing:** Partitioned IndexedDB (`zolo_pos_offline`), `X-Idempotency-Key` + `X-Device-Id` replay to `/api/v1/pos/sync/offline-batch`, Remaining Sync Preview modal, and standalone `tools/print-bridge/` (`127.0.0.1` + `GS v 0` Arabic raster).
 
-## 2. Design System: 20 Themes (Light & Dark) + 10 POS Layouts
-- **Default Theme (`stitch-ember`):** Based on the Google Stitch POS design (`#9B2F00` primary, `#006A63` secondary, `#0051AF` tertiary, `#FFF8F5` warm surface, `#1F1B17` ink; Dark: `#FFB59D` primary, `#17130F` surface, `#EAE1DA` ink; `Sora` / `Spline Sans` / `Spline Sans Mono`).
-- **20 Themes (`resources/design-system/themes.json`):** `stitch-ember`, `royal-indigo`, `ocean-teal`, `forest-emerald`, `slate-graphite`, `saffron-spice`, `ruby-bistro`, `midnight-cobalt`, `espresso-gold`, `mint-fresh`, `terracotta-clay`, `nordic-frost`, `crimson-velvet`, `olive-garden`, `plum-noir`, `amber-harvest`, `cyan-wave`, `bronze-roast`, `steel-blue`, `charcoal-lime` — each supporting `light` and `dark` modes via `[data-theme][data-mode]` and persisted in `localStorage` (`zolo_ui_theme`, `zolo_ui_mode`).
-- **10 POS Layouts (`data-pos-layout` on `#pos-app-root`, persisted in `zolo_pos_layout`):**
-  1. `stitch-3col` (Orders | Cart | Catalog)
-  2. `classic-2col` (Cart Left | Catalog Right)
-  3. `catalog-first` (Catalog Left | Cart Right)
-  4. `compact-touch` (1024x600 Large Tiles)
-  5. `wide-4col` (Orders | Cart | Catalog | Quick Keys)
-  6. `bottom-dock` (Tablet Portrait Catalog + Sticky Cart Dock)
-  7. `mobile-tabbed` (Mobile Single-Pane Switcher)
-  8. `kiosk-grid` (Large Visual Grid + Compact Cart)
-  9. `supermarket-scan` (Barcode Cart + Catalog + Quick Keys)
-  10. `split-rail` (Orders Rail | Catalog | Cart)
+## 2. UI Baseline Note
+- The Stitch Ember design system, 20-theme switcher, and 10-layout POS prototype from `c986f187`–`c1291c86` remain preserved in git history (`c1291c86`) for reference, while active `HEAD` uses the clean `origin/foundation/saas` (`7b8882ba`) Bootstrap UI so all 16+ sidebar routes (`/dashboard`, `/pos`, `/catalog`, `/inventory`, `/reports`, `/outlets`, `/users`, `/register`, etc.) render without missing views.
+- Note on local `zolopospro` database: `tbl_food_menus` and `tbl_food_menu_categories` currently have `0` rows from the clean `db.json` import; add menu items via **Catalog** or SQL/seeder to populate the POS grid.
 
 ## 3. Session Log (Append Chronologically)
 
@@ -39,3 +28,4 @@ This file is committed to the repository so **every developer and AI coding agen
 | 2026-12-02 | `ui/global-design-system` (`069ae8b7`, `9ad061b6`) | Dev 2 + AI | Built global design system (`tokens.json`), canonical `x-ui.*`/`x-patterns.*`/`x-layout.*` library, CI UI gates (`lint:ui`, `check:theme`, `check:components`, `check:parity`), removed AI UI, and merged `origin/foundation/saas`. |
 | 2026-12-02 | `ui/global-design-system` (`c986f187`) | Dev 2 + AI | Adopted Google Stitch POS palette (`stitch-ember`), added 20 Light/Dark themes, 10 responsive POS layouts, and committed `.ai/SESSION_MEMORY.md` for team/agent continuity. |
 | 2026-12-02 | `ui/global-design-system` | Dev 2 + AI | Added mobile-tabbed pane switching, `wide-4col` quick-keys pane, Stitch order-type/waiter/customer controls, collaborator session recording template, and full Chromium verification across all 20 themes & 10 layouts. |
+| 2026-12-02 | `ui/global-design-system` | Owner + AI | Revoked Stitch/global-design-system UI changes back to `origin/foundation/saas` (`7b8882ba`) Laravel 13 UI; fixed `GetPosCatalogAction` plain-array caching and `layouts/pos.blade.php` Vite asset order; verified all 16 live routes (`HTTP 200`, 0 errors) on `https://zolopos.test`. |

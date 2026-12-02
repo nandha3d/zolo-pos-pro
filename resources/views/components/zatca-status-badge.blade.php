@@ -3,12 +3,12 @@
     'environment' => 'sandbox',
 ])
 @php
-    $variant = match ($status) {
-        'connected' => 'success',
-        'error' => 'danger',
-        default => 'info',
+    $badgeClass = match ($status) {
+        'connected' => 'bg-success',
+        'error' => 'bg-danger',
+        default => 'bg-secondary',
     };
 @endphp
-<x-ui.badge :variant="$variant" dataTest="zatca-connection-badge">
+<span class="badge {{ $badgeClass }}" id="zatca-connection-badge" data-environment="{{ $environment }}">
     ZATCA Phase 2 ({{ ucfirst($environment) }}): {{ ucfirst($status) }}
-</x-ui.badge>
+</span>
