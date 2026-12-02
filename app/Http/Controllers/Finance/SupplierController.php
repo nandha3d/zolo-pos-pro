@@ -10,7 +10,8 @@ use App\Http\Requests\SaveSupplierRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 final class SupplierController extends Controller
 {
@@ -19,43 +20,45 @@ final class SupplierController extends Controller
         private readonly TenantResourcePolicy $policy,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): InertiaResponse
     {
         $actor = $this->authorizeAction($request, 'view');
+        $paginator = $this->suppliers->active()->orderBy('name')->orderBy('id')->paginate(25);
 
-        return view('suppliers.index', [
-            'suppliers' => $this->suppliers->active()->orderBy('name')->orderBy('id')->paginate(25),
+        return Inertia::render('Suppliers/Index', [
+            'suppliers' => $paginator->items(),
+            'links' => $paginator->linkCollection()->all(),
             'canAdd' => $this->policy->accessModule($actor, 244, 'add'),
             'canEdit' => $this->policy->accessModule($actor, 244, 'update'),
         ]);
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): InertiaResponse
     {
         $this->authorizeAction($request, 'add');
 
-        return view('suppliers.form', ['supplier' => null]);
+        return Inertia::render('Suppliers/Form', ['supplier' => null]);
     }
 
-    public function show(Request $request, int $supplier): View|JsonResponse
+    public function show(Request $request, int $supplier): InertiaResponse|JsonResponse
     {
         $actor = $this->authorizeAction($request, 'view');
         $record = $this->suppliers->find($supplier);
 
         return $request->is('api/*')
             ? response()->json(['data' => $record])
-            : view('suppliers.show', [
+            : Inertia::render('Suppliers/Show', [
                 'supplier' => $record,
                 'canEdit' => $this->policy->accessModule($actor, 244, 'update'),
                 'canArchive' => $this->policy->accessModule($actor, 244, 'delete'),
             ]);
     }
 
-    public function edit(Request $request, int $supplier): View
+    public function edit(Request $request, int $supplier): InertiaResponse
     {
         $this->authorizeAction($request, 'update');
 
-        return view('suppliers.form', ['supplier' => $this->suppliers->find($supplier)]);
+        return Inertia::render('Suppliers/Form', ['supplier' => $this->suppliers->find($supplier)]);
     }
 
     public function store(SaveSupplierRequest $request): RedirectResponse|JsonResponse

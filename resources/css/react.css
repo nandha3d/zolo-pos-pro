@@ -1,0 +1,99 @@
+@import "tailwindcss";
+@import "./theme.generated.css";
+
+@custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
+
+:root {
+  --background: var(--z-color-canvas);
+  --foreground: var(--z-color-text-default);
+  --card: var(--z-color-surface);
+  --card-foreground: var(--z-color-text-default);
+  --popover: var(--z-color-surface);
+  --popover-foreground: var(--z-color-text-default);
+  --primary: var(--z-color-primary);
+  --primary-foreground: var(--z-color-on-primary);
+  --secondary: var(--z-color-subtle);
+  --secondary-foreground: var(--z-color-text-default);
+  --muted: var(--z-color-raised);
+  --muted-foreground: var(--z-color-text-muted);
+  --accent: var(--z-color-subtle);
+  --accent-foreground: var(--z-color-text-default);
+  --destructive: var(--z-color-danger);
+  --destructive-foreground: var(--z-color-surface);
+  --border: var(--z-color-border-default);
+  --input: var(--z-color-border-default);
+  --ring: var(--z-color-focus-ring);
+  --success: var(--z-color-success);
+  --success-bg: var(--z-color-success-bg);
+  --warning: var(--z-color-warning);
+  --warning-bg: var(--z-color-warning-bg);
+  --info: var(--z-color-info);
+  --info-bg: var(--z-color-info-bg);
+  --sidebar: var(--z-color-surface);
+  --sidebar-foreground: var(--z-color-text-default);
+  --sidebar-primary: var(--z-color-primary);
+  --sidebar-primary-foreground: var(--z-color-on-primary);
+  --sidebar-accent: var(--z-color-subtle);
+  --sidebar-accent-foreground: var(--z-color-text-default);
+  --sidebar-border: var(--z-color-border-divider);
+  --sidebar-ring: var(--z-color-focus-ring);
+  --radius: var(--z-radius-control);
+}
+
+[data-mode="dark"] {
+  --destructive-foreground: var(--z-color-text-default);
+}
+
+@theme inline {
+  --font-sans: var(--z-typography-font-sans);
+  --font-display: var(--z-typography-font-display);
+  --font-mono: var(--z-typography-font-mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: var(--z-radius-sm);
+  --radius-md: var(--z-radius-control);
+  --radius-lg: var(--z-radius-card);
+  --radius-xl: var(--z-radius-lg);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: var(--z-typography-size-base);
+    line-height: var(--z-typography-line-normal);
+  }
+
+  :focus-visible {
+    outline: var(--z-control-focus-width) solid var(--ring);
+    outline-offset: var(--z-control-focus-offset);
+  }
+}

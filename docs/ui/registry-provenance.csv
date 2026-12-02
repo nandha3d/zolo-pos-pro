@@ -1,0 +1,23 @@
+component_key,path,source_registry,license,revision_or_version,owner,test_ids,notes
+ui.button,resources/js/components/ui/button.tsx,@shadcn/button,MIT,shadcn@4.23.1,D2,UI-CORE-01,Audited Radix Slot button bridged to Zolo tokens with touch variants
+ui.button-group,resources/js/components/ui/button-group.tsx,Zolo Pattern (@shadcn/button + radix-ui),MIT,internal-v1,D2,UI-CORE-01,Shared ActionButton/IconButton/DangerButton/ToggleButton/ButtonGroup
+ui.badge,resources/js/components/ui/badge.tsx,@shadcn/badge,MIT,shadcn@4.23.1,D2,UI-CORE-01,Mapped to semantic Zolo tokens
+ui.card,resources/js/components/ui/card.tsx,@shadcn/card,MIT,shadcn@4.23.1,D2,UI-CORE-01,Clean 1px border container card
+ui.input,resources/js/components/ui/input.tsx,@shadcn/input,MIT,shadcn@4.23.1,D2,UI-CORE-01,Accessible input mapped to --input/--ring
+ui.label,resources/js/components/ui/label.tsx,@shadcn/label,MIT,shadcn@4.23.1,D2,UI-CORE-01,Radix label primitive
+ui.select,resources/js/components/ui/select.tsx,@shadcn/select,MIT,shadcn@4.23.1,D2,UI-CORE-01,Radix select primitive
+ui.table,resources/js/components/ui/table.tsx,@shadcn/table,MIT,shadcn@4.23.1,D2,UI-CORE-01,Semantic responsive data table
+ui.dialog,resources/js/components/ui/dialog.tsx,@shadcn/dialog,MIT,shadcn@4.23.1,D2,UI-CORE-01,Radix dialog with focus trap and Esc close
+ui.alert,resources/js/components/ui/alert.tsx,@shadcn/alert,MIT,shadcn@4.23.1,D2,UI-CORE-01,Accessible role=alert status container
+ui.tabs,resources/js/components/ui/tabs.tsx,@shadcn/tabs,MIT,shadcn@4.23.1,D2,UI-CORE-01,Radix keyboard tabs primitive
+ui.sheet,resources/js/components/ui/sheet.tsx,@shadcn/sheet,MIT,shadcn@4.23.1,D2,UI-CORE-01,Radix drawer sheet for mobile sidebar and cart
+ui.textarea,resources/js/components/ui/textarea.tsx,@shadcn/textarea,MIT,shadcn@4.23.1,D2,UI-CORE-01,Accessible textarea
+ui.dropdown-menu,resources/js/components/ui/dropdown-menu.tsx,@shadcn/dropdown-menu,MIT,shadcn@4.23.1,D2,UI-CORE-01,Radix dropdown menu
+ui.separator,resources/js/components/ui/separator.tsx,@shadcn/separator,MIT,shadcn@4.23.1,D2,UI-CORE-01,Radix separator
+ui.checkbox,resources/js/components/ui/checkbox.tsx,@shadcn/checkbox,MIT,shadcn@4.23.1,D2,UI-CORE-01,Radix checkbox
+ui.popover,resources/js/components/ui/popover.tsx,@shadcn/popover,MIT,shadcn@4.23.1,D2,UI-CORE-01,Radix popover
+ui.scroll-area,resources/js/components/ui/scroll-area.tsx,@shadcn/scroll-area,MIT,shadcn@4.23.1,D2,UI-CORE-01,Radix scroll area
+ui.sonner,resources/js/components/ui/sonner.tsx,sonner + Zolo Theme Observer,MIT,sonner@latest,D2,UI-CORE-01,Themed via [data-mode] observer without next-themes
+patterns.zolo-icon,resources/js/components/patterns/ZoloIcon.tsx,lucide-react,ISC,lucide-react@1.86,D2,UI-CORE-02,Single Lucide icon registry
+patterns.merchant-shell,resources/js/components/patterns/MerchantShell.tsx,Zolo Global Shell,MIT,internal-v1,D2,parity.spec.ts,Responsive Inertia shell with server NavigationRegistry and 20 themes
+patterns.page-templates,resources/js/components/patterns/PageTemplates.tsx,Zolo/Origin-inspired Patterns,MIT,internal-v1,D2,parity.spec.ts,Shared DataListPage/FormPage/ConfirmDangerDialog/FormField templates

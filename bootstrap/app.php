@@ -4,6 +4,7 @@ use App\Http\Middleware\CorrelationIdMiddleware;
 use App\Http\Middleware\DemoModeGuardMiddleware;
 use App\Http\Middleware\EnforceEntitlementMiddleware;
 use App\Http\Middleware\EnsurePlatformAuthenticated;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IdempotencyMiddleware;
 use App\Http\Middleware\PlatformSessionCookieMiddleware;
 use App\Http\Middleware\RequirePlatformMfa;
@@ -47,6 +48,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append([
             CorrelationIdMiddleware::class,
             SecurityHeadersMiddleware::class,
+        ]);
+
+        $middleware->web(append: [
+            HandleInertiaRequests::class,
         ]);
 
         $middleware->group('platform', [

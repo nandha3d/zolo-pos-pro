@@ -23,3 +23,24 @@ x-layout.pos-shell,resources/views/components/layout/pos-shell.blade.php,Layout,
 x-layout.auth-shell,resources/views/components/layout/auth-shell.blade.php,Layout,centered auth container,landmark main
 x-layout.public-shell,resources/views/components/layout/public-shell.blade.php,Layout,mobile-first public/online order shell,landmark main
 x-layout.platform-shell,resources/views/components/layout/platform-shell.blade.php,Layout,distinct platform console badge,session-isolated shell
+shadcn.button,resources/js/components/ui/button.tsx,React UI,default|destructive|soft-destructive|outline|secondary|ghost|link; touch|icon-touch,44px touch option + Radix Slot + Zolo token bridge
+shadcn.button-group,resources/js/components/ui/button-group.tsx,React UI,ButtonGroup|ActionButton|IconButton|DangerButton|ToggleButton,shared wrapper around shadcn Button + Lucide icons
+shadcn.badge,resources/js/components/ui/badge.tsx,React UI,default|secondary|destructive|outline|ghost|link,semantic status label badge
+shadcn.card,resources/js/components/ui/card.tsx,React UI,Card/CardHeader/CardTitle/CardContent,minimal SaaS 1px hairline border card
+shadcn.input,resources/js/components/ui/input.tsx,React UI,all standard HTML inputs,mapped to --input and --ring focus ring
+shadcn.label,resources/js/components/ui/label.tsx,React UI,Radix label primitive,accessible form label
+shadcn.select,resources/js/components/ui/select.tsx,React UI,Radix accessible listbox select,mapped to --popover and --accent
+shadcn.table,resources/js/components/ui/table.tsx,React UI,Table/TableHeader/TableBody/TableRow/TableCell,semantic responsive table
+shadcn.dialog,resources/js/components/ui/dialog.tsx,React UI,Radix focus-trapped dialog,Esc close + accessible title/description
+shadcn.alert,resources/js/components/ui/alert.tsx,React UI,default|destructive,role=alert status banner
+shadcn.tabs,resources/js/components/ui/tabs.tsx,React UI,Radix keyboard tabs,aria tabs navigation
+shadcn.sheet,resources/js/components/ui/sheet.tsx,React UI,Radix slide-over sheet,mobile sidebar and drawer container
+shadcn.textarea,resources/js/components/ui/textarea.tsx,React UI,accessible multi-line textarea,mapped to --input
+shadcn.dropdown-menu,resources/js/components/ui/dropdown-menu.tsx,React UI,Radix dropdown menu,keyboard menu navigation
+shadcn.separator,resources/js/components/ui/separator.tsx,React UI,Radix divider separator,hairline divider
+shadcn.checkbox,resources/js/components/ui/checkbox.tsx,React UI,Radix checkbox,accessible check control
+shadcn.popover,resources/js/components/ui/popover.tsx,React UI,Radix floating popover,keyboard dismissible popover
+shadcn.scroll-area,resources/js/components/ui/scroll-area.tsx,React UI,Radix scroll area,accessible scrollable region
+shadcn.sonner,resources/js/components/ui/sonner.tsx,React UI,Zolo mode-synced toaster,observes data-mode without next-themes
+patterns.merchant-shell,resources/js/components/patterns/MerchantShell.tsx,React Patterns,collapsible desktop sidebar + Radix mobile sheet,server NavigationRegistry + 20 themes + dark/light + RTL
+patterns.page-templates,resources/js/components/patterns/PageTemplates.tsx,React Patterns,DataListPage/FormPage/ConfirmDangerDialog/FormField/StatusBadge,standard Inertia CRUD templates

@@ -7,6 +7,7 @@ use App\Domain\Identity\Services\NavigationRegistry;
 use App\Domain\Identity\Services\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\UsesBaselineDatabase;
 use Tests\TestCase;
 
@@ -55,8 +56,19 @@ final class ParityNavigationAndSliceTest extends TestCase
         $admin = app(TenantContext::class)->runInSystemScope(static fn () => ZoloUser::query()->findOrFail(2));
         $this->actingAs($admin);
 
-        // Supplier list + store
-        $this->get('/suppliers')->assertOk()->assertSee('Supplier List');
+        // Supplier list + store (Inertia/React/shadcn pilot)
+        $this->get('/suppliers')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Suppliers/Index')
+                ->where('canAdd', true)
+                ->has('suppliers'))
+            ->assertSee('Fresh Foods Supply');
+        $this->get('/finance/customer-dues')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Finance/CustomerDues')
+                ->where('canAdd', true));
         $this->post('/suppliers', [
             'name' => 'Test Beverage Vendor',
             'contact_person' => 'Ali',

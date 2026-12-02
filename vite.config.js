@@ -1,5 +1,7 @@
+import path from 'node:path';
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
+import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
@@ -7,8 +9,10 @@ export default defineConfig({
         laravel({
             input: [
                 'resources/css/app.css',
+                'resources/css/react.css',
                 'resources/css/pos.css',
                 'resources/js/app.ts',
+                'resources/js/inertia.tsx',
                 'resources/js/pos.ts',
                 'resources/js/kitchen.ts',
                 'resources/js/bar.ts',
@@ -22,8 +26,14 @@ export default defineConfig({
             ],
             refresh: true,
         }),
+        react(),
         tailwindcss(),
     ],
+    resolve: {
+        alias: {
+            '@': path.resolve(process.cwd(), 'resources/js'),
+        },
+    },
     build: {
         sourcemap: false,
     },

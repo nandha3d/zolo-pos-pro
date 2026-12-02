@@ -15,6 +15,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 /**
  * Web screens & mutations for Customers, Customer Due Receives,
@@ -72,7 +74,7 @@ final class FinanceOperationsController extends Controller
         return to_route('customers.index')->with('status', 'Customer saved successfully.');
     }
 
-    public function customerDues(Request $request): View
+    public function customerDues(Request $request): InertiaResponse
     {
         $actor = $this->authorizeModule($request, 151, 'view');
         $companyId = $this->context->requireCompanyId();
@@ -89,11 +91,29 @@ final class FinanceOperationsController extends Controller
             ->limit(100)
             ->get(['cdr.id', 'cdr.reference_no', 'cdr.only_date', 'cdr.amount', 'cdr.note', 'c.name as customer_name']);
 
-        return view('finance.customer-dues', [
-            'dues' => $dues,
-            'customerOptions' => DB::table('tbl_customers')->where('company_id', $companyId)->where('del_status', 'Live')->orderBy('name')->pluck('name', 'id')->all(),
-            'paymentOptions' => $this->paymentMethodOptions($companyId),
+        $customerOptions = DB::table('tbl_customers')
+            ->where('company_id', $companyId)
+            ->where('del_status', 'Live')
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(static fn (object $row): array => ['id' => (string) $row->id, 'name' => (string) $row->name])
+            ->values()
+            ->all();
+
+        $paymentOptions = collect($this->paymentMethodOptions($companyId))
+            ->map(static fn (string $name, int $id): array => ['id' => (string) $id, 'name' => $name])
+            ->values()
+            ->all();
+
+        $currency = (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '$');
+
+        return Inertia::render('Finance/CustomerDues', [
+            'title' => 'Customer Due Receive',
+            'dues' => $dues->values()->all(),
+            'customerOptions' => $customerOptions,
+            'paymentOptions' => $paymentOptions,
             'canAdd' => $this->policy->accessModule($actor, 151, 'add'),
+            'currency' => $currency,
         ]);
     }
 

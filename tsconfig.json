@@ -3,6 +3,11 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["resources/js/*"]
+    },
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
@@ -11,10 +16,11 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["node"]
+    "types": ["node", "vite/client"]
   },
   "include": [
     "resources/js/**/*.ts",
+    "resources/js/**/*.tsx",
     "tests/Unit/**/*.ts",
     "tests/browser/**/*.ts"
   ]
