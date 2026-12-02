@@ -7,10 +7,10 @@
 
 | Component | Target Policy (Production / CI) | Measured Local Dev | Source / Notes |
 |---|---|---|---|
-| PHP | `8.5.13+` (8.5 security release line; 8.6 experimental CI lane only) | `8.5.12` NTS x64 | `composer.json` requires `^8.5`; `docker/php/Dockerfile` pins `php:8.5.13-fpm-bookworm`; `--ignore-platform-reqs` forbidden |
+| PHP | `8.5.13+` (8.5 security release line; 8.6 experimental CI lane only) | `8.5.13` NTS x64 (via EnvKit) | `composer.json` requires `^8.5`; `docker/php/Dockerfile` pins `php:8.5.13-fpm-bookworm`; `--ignore-platform-reqs` forbidden |
 | Composer | `2.10.3` (2.x current stable) | `2.10.3` | Single root `composer.json` & `composer.lock` |
 | Laravel Framework | `v13.44.1` (`^13.0`) | `v13.44.1` | Official Laravel 13 release line |
-| MySQL | `8.4.13 LTS` (CI & Compose) | `8.4.4` Community (`127.0.0.1:3307`) | Strict SQL mode preserved (`ONLY_FULL_GROUP_BY` enabled) |
+| MySQL | `8.4.13 LTS` (CI & Compose) | `8.4.4` Community (`127.0.0.1:3307`, EnvKit) | Strict SQL mode preserved (`ONLY_FULL_GROUP_BY` enabled) |
 | Node.js | `26.x LTS` (CI/Frontend B02) | `v24.22.1` | Owned by Developer 2 in B02 |
 | Nginx | `1.27-alpine` | N/A (CI/Docker) | `docker/nginx/default.conf` |
 | Valkey | `8.1-alpine` (optional queue/cache) | N/A | Database queue/cache supported by default |
