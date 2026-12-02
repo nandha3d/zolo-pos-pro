@@ -1,6 +1,8 @@
 <x-layout.app-shell :header="$report['title']">
     <x-patterns.page-header :title="$report['title']">
-        <x-slot:actions><a href="{{ route('reports') }}">All reports</a></x-slot:actions>
+        <x-slot:actions>
+            <x-ui.link-button :href="route('reports')" variant="outline" size="sm" label="All reports" />
+        </x-slot:actions>
     </x-patterns.page-header>
 
     @if ($filterType !== 'none')
@@ -27,15 +29,17 @@
                         <x-ui.input name="customer_id" inputmode="numeric" :value="old('customer_id', $filters['customer_id'] ?? '')" />
                     </x-ui.field>
                 @endif
-                <x-ui.button type="submit" label="Apply filters" />
+                <x-ui.action-button tone="primary" type="submit" size="sm" icon="sliders" label="Apply filters" />
             </form>
         </x-ui.card>
     @endif
     @if ($canExport)
-        <div class="d-flex gap-3 my-3">
-            @foreach (['csv' => 'CSV', 'xlsx' => 'Excel', 'pdf' => 'PDF'] as $format => $label)
-                <a href="{{ route('reports.export', array_replace($filters, ['reportKey' => $reportKey, 'export' => $format])) }}">Export {{ $label }}</a>
-            @endforeach
+        <div class="my-3">
+            <x-ui.button-group ariaLabel="Export Report">
+                @foreach (['csv' => 'CSV', 'xlsx' => 'Excel', 'pdf' => 'PDF'] as $format => $label)
+                    <x-ui.link-button :href="route('reports.export', array_replace($filters, ['reportKey' => $reportKey, 'export' => $format]))" variant="outline" size="sm" icon="external-link" :label="'Export ' . $label" />
+                @endforeach
+            </x-ui.button-group>
         </div>
     @endif
     <x-ui.card>

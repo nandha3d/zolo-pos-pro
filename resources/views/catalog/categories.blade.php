@@ -2,7 +2,7 @@
 <x-layout.app-shell title="Zolo-POS-Pro" header="Food Menu Categories">
     <x-patterns.page-header title="Food Menu Categories" subtitle="Catalog category grouping & POS display ordering">
         <x-slot:actions>
-            <a href="{{ route('catalog') }}" class="btn z-btn z-btn--quiet btn-sm">Back to Catalog</a>
+            <x-ui.link-button :href="route('catalog')" variant="outline" size="sm" label="Back to Catalog" />
         </x-slot:actions>
     </x-patterns.page-header>
 
@@ -21,7 +21,7 @@
                         <x-ui.field for="order_by" label="Sort Order">
                             <x-ui.input id="order_by" name="order_by" type="number" value="0" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Save Category" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="add" label="Save Category" />
                     </form>
                 </x-ui.card>
             </div>

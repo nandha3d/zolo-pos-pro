@@ -1,4 +1,4 @@
-/* Shell Layout Styles (token-driven Stitch Sidebar + Topbar + Auth) */
+/* Shell Layout Styles (shadcn/Linear-inspired Sidebar + Topbar + Auth) */
 .z-sidebar {
     width: var(--z-control-sidebar-width);
     min-width: var(--z-control-sidebar-width);
@@ -15,7 +15,7 @@
 
 .z-sidebar[data-collapsed="true"] .z-sidebar-brand-text,
 .z-sidebar[data-collapsed="true"] .z-nav-heading,
-.z-sidebar[data-collapsed="true"] .z-nav-plus,
+.z-sidebar[data-collapsed="true"] .z-nav-chevron,
 .z-sidebar[data-collapsed="true"] .z-nav-submenu,
 .z-sidebar[data-collapsed="true"] .z-sidebar-search-wrap,
 .z-sidebar[data-collapsed="true"] .z-nav-link span.text-truncate {
@@ -37,9 +37,9 @@
 }
 
 .z-nav-heading {
-    font-size: var(--z-typography-size-xs);
-    font-weight: 700;
-    letter-spacing: 0.05em;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     color: var(--z-color-text-disabled);
     text-transform: uppercase;
 }
@@ -51,9 +51,9 @@
     justify-content: space-between;
     gap: var(--z-space-2);
     width: 100%;
-    min-height: 2.35rem;
-    padding: 0.45rem 0.75rem;
-    border: 0;
+    min-height: 2.25rem;
+    padding: 0.4rem 0.7rem;
+    border: 1px solid transparent;
     border-radius: var(--z-radius-control);
     background-color: transparent;
     color: var(--z-color-text-muted);
@@ -61,26 +61,31 @@
     font-weight: 500;
     text-decoration: none;
     text-align: start;
-    transition: background-color var(--z-motion-fast) var(--z-motion-easing), color var(--z-motion-fast) var(--z-motion-easing);
+    transition:
+        background-color var(--z-motion-fast) var(--z-motion-easing),
+        border-color var(--z-motion-fast) var(--z-motion-easing),
+        color var(--z-motion-fast) var(--z-motion-easing),
+        box-shadow var(--z-motion-fast) var(--z-motion-easing);
 }
 
 .z-nav-link:hover,
 .z-nav-sublink:hover {
-    background-color: var(--z-color-raised);
+    background-color: var(--z-color-subtle);
     color: var(--z-color-text-default);
 }
 
-.z-nav-link.is-active,
-.z-nav-sublink.is-active,
 .z-nav-link.is-parent-active {
-    background-color: var(--z-color-subtle);
-    color: var(--z-color-primary);
+    color: var(--z-color-text-default);
     font-weight: 600;
 }
 
 .z-nav-link.is-active,
 .z-nav-sublink.is-active {
-    border-inline-start: 3px solid var(--z-color-primary);
+    background-color: var(--z-color-raised);
+    border: 1px solid var(--z-color-border-divider);
+    box-shadow: var(--z-shadow-sm);
+    color: var(--z-color-primary);
+    font-weight: 600;
 }
 
 .z-nav-link__left {
@@ -95,19 +100,22 @@
     flex-direction: column;
     gap: 0.15rem;
     padding-inline-start: var(--z-space-4);
-    margin-top: 0.15rem;
+    margin-top: 0.2rem;
 }
 
 .z-nav-sublink {
     justify-content: flex-start;
-    min-height: 2.1rem;
+    min-height: 2rem;
     font-size: var(--z-typography-size-xs);
 }
 
-.z-nav-plus {
-    font-family: var(--z-typography-font-mono);
-    font-weight: 600;
+.z-nav-chevron {
     color: var(--z-color-text-disabled);
+    transition: transform var(--z-motion-fast) var(--z-motion-easing);
+}
+
+.z-nav-group[data-expanded="true"] .z-nav-chevron {
+    transform: rotate(90deg);
 }
 
 .z-sidebar-scroll {
@@ -120,30 +128,12 @@
     border-bottom: 1px solid var(--z-color-border-divider);
 }
 
-.z-topbar-icon-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: var(--z-control-touch-min);
-    min-height: var(--z-control-touch-min);
-    border-radius: var(--z-radius-control);
-    border: 1px solid var(--z-color-border-divider);
-    background-color: var(--z-color-raised);
-    color: var(--z-color-text-muted);
-    text-decoration: none;
-}
-
-.z-topbar-icon-link:hover {
-    border-color: var(--z-color-primary);
-    color: var(--z-color-primary);
-}
-
 .z-user-avatar {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.15rem;
+    height: 2.15rem;
     border-radius: var(--z-radius-pill);
     background-color: var(--z-color-secondary);
     color: var(--z-color-on-secondary);

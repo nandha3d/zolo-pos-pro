@@ -1,9 +1,9 @@
 <x-layout.app-shell header="Supplier details">
     <x-patterns.page-header :title="$supplier->name">
         <x-slot:actions>
-            <a href="{{ route('suppliers.index') }}">All suppliers</a>
+            <x-ui.link-button :href="route('suppliers.index')" variant="outline" size="sm" label="All suppliers" />
             @if ($canEdit)
-                <a href="{{ route('suppliers.edit', $supplier->id) }}">Edit supplier</a>
+                <x-ui.link-button :href="route('suppliers.edit', $supplier->id)" variant="secondary" size="sm" icon="pencil" label="Edit supplier" />
             @endif
         </x-slot:actions>
     </x-patterns.page-header>
@@ -21,7 +21,7 @@
             <form method="POST" action="{{ route('suppliers.archive', $supplier->id) }}">
                 @csrf
                 @method('DELETE')
-                <x-ui.button type="submit" variant="danger" label="Archive supplier" />
+                <x-ui.danger-button mode="soft" type="submit" size="sm" icon="archive" label="Archive supplier" />
             </form>
         @endif
     </x-ui.card>

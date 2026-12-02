@@ -22,7 +22,7 @@
                     <x-ui.field for="reservation_time" label="Time" :required="true">
                         <x-ui.input id="reservation_time" name="reservation_time" placeholder="19:30" :required="true" />
                     </x-ui.field>
-                    <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Save Reservation" />
+                    <x-ui.action-button tone="primary" type="submit" size="sm" icon="calendar" label="Save Reservation" />
                 </form>
             </x-ui.card>
         </div>

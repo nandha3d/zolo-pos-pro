@@ -2,7 +2,7 @@
 <x-layout.app-shell title="Zolo-POS-Pro" header="Inventory Adjustments">
     <x-patterns.page-header title="Inventory Adjustments" subtitle="Plus / Minus stock reconciliation">
         <x-slot:actions>
-            <a href="{{ route('inventory') }}" class="btn z-btn z-btn--quiet btn-sm">Back to Stock</a>
+            <x-ui.link-button :href="route('inventory')" variant="outline" size="sm" label="Back to Stock" />
         </x-slot:actions>
     </x-patterns.page-header>
 
@@ -24,7 +24,7 @@
                         <x-ui.field for="note" label="Reason / Note">
                             <x-ui.input id="note" name="note" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Save Adjustment" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="check" label="Save Adjustment" />
                     </form>
                 </x-ui.card>
             </div>

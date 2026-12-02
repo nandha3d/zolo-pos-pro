@@ -2,7 +2,7 @@
 <x-layout.app-shell title="Zolo-POS-Pro" header="Stock Transfers">
     <x-patterns.page-header title="Inter-Outlet Transfers" subtitle="Dispatch, accept, or reject stock transfers between outlets">
         <x-slot:actions>
-            <a href="{{ route('inventory') }}" class="btn z-btn z-btn--quiet btn-sm">Back to Stock</a>
+            <x-ui.link-button :href="route('inventory')" variant="outline" size="sm" label="Back to Stock" />
         </x-slot:actions>
     </x-patterns.page-header>
 
@@ -24,7 +24,7 @@
                         <x-ui.field for="note" label="Transfer Note">
                             <x-ui.input id="note" name="note" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Dispatch Transfer" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="truck" label="Dispatch Transfer" />
                     </form>
                 </x-ui.card>
             </div>
@@ -54,12 +54,12 @@
                                         <form method="POST" action="{{ route('inventory.transfers.receive', $tr->id) }}">
                                             @csrf
                                             <x-ui.input name="decision" type="hidden" value="accept" />
-                                            <x-ui.button type="submit" variant="secondary" size="sm" label="Accept" />
+                                            <x-ui.action-button tone="secondary" type="submit" size="xs" icon="check" label="Accept" />
                                         </form>
                                         <form method="POST" action="{{ route('inventory.transfers.receive', $tr->id) }}">
                                             @csrf
                                             <x-ui.input name="decision" type="hidden" value="reject" />
-                                            <x-ui.button type="submit" variant="danger" size="sm" label="Reject" />
+                                            <x-ui.danger-button mode="soft" type="submit" size="xs" icon="trash" label="Reject" />
                                         </form>
                                     </div>
                                 @else

@@ -25,10 +25,10 @@
 
         <ul class="nav nav-pills nav-fill mb-3" role="tablist">
             <li class="nav-item" role="presentation">
-                <x-ui.button variant="quiet" size="sm" label="Username / Email" data-bs-toggle="tab" data-bs-target="#tab-credentials" />
+                <x-ui.button variant="outline" size="sm" label="Username / Email" data-bs-toggle="tab" data-bs-target="#tab-credentials" class="w-100" />
             </li>
             <li class="nav-item" role="presentation">
-                <x-ui.button variant="quiet" size="sm" label="PIN Login" data-bs-toggle="tab" data-bs-target="#tab-pin" />
+                <x-ui.button variant="ghost" size="sm" label="PIN Login" data-bs-toggle="tab" data-bs-target="#tab-pin" class="w-100" />
             </li>
         </ul>
 
@@ -42,7 +42,7 @@
                     <x-ui.field for="password" label="Password" :required="true">
                         <x-ui.input name="password" type="password" autocomplete="current-password" :required="true" />
                     </x-ui.field>
-                    <x-ui.button type="submit" variant="primary" label="Login to Continue" dataTest="login-submit" />
+                    <x-ui.action-button tone="primary" type="submit" size="md" icon="lock" label="Login to Continue" dataTest="login-submit" class="w-100" />
                 </form>
             </div>
 
@@ -52,7 +52,7 @@
                     <x-ui.field for="login_pin" label="Cashier / Waiter PIN" :required="true">
                         <x-ui.input name="login_pin" type="password" maxlength="12" inputmode="numeric" :required="true" />
                     </x-ui.field>
-                    <x-ui.button type="submit" variant="primary" label="Sign In with PIN" dataTest="pin-login-submit" />
+                    <x-ui.action-button tone="primary" type="submit" size="md" icon="key" label="Sign In with PIN" dataTest="pin-login-submit" class="w-100" />
                 </form>
             </div>
         </div>

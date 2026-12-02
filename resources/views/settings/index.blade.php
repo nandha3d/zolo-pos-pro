@@ -56,12 +56,12 @@
                         <div class="fw-semibold">ZATCA Phase 2 E-Invoicing</div>
                         <x-zatca-status-badge :status="$zatcaStatus" :environment="$zatcaEnvironment" />
                     </div>
-                    <x-ui.button id="zatca-check-status-btn" variant="quiet" size="sm" icon="sync" label="Check Real-Time Connection" />
+                    <x-ui.button id="zatca-check-status-btn" variant="outline" size="sm" icon="sync" label="Check Real-Time Connection" />
                 </div>
             </div>
             <x-slot:footer>
                 <div class="text-end">
-                    <x-ui.button type="submit" variant="primary" label="Save Settings" />
+                    <x-ui.action-button tone="primary" type="submit" size="sm" icon="check" label="Save Settings" />
                 </div>
             </x-slot:footer>
         </x-ui.card>

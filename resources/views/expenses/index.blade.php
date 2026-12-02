@@ -25,7 +25,7 @@
                         <x-ui.field for="note" label="Note">
                             <x-ui.input id="note" name="note" :value="old('note')" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Save Expense" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="wallet" label="Save Expense" />
                     </form>
                 </x-ui.card>
 
@@ -38,7 +38,7 @@
                         <x-ui.field for="description" label="Description">
                             <x-ui.input id="description" name="description" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="secondary" size="sm" icon="add" label="Save Category" />
+                        <x-ui.action-button tone="secondary" type="submit" size="sm" icon="add" label="Save Category" />
                     </form>
                 </x-ui.card>
             </div>

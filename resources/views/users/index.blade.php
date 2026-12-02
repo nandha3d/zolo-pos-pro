@@ -28,7 +28,7 @@
                                 <x-ui.select id="role_id" name="role_id" :options="$roles" />
                             </x-ui.field>
                         @endif
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Create Staff" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="user" label="Create Staff" />
                     </form>
                 </x-ui.card>
             </div>

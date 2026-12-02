@@ -2,7 +2,7 @@
     <x-patterns.page-header title="Purchases">
         <x-slot:actions>
             @if ($canAdd)
-                <a href="{{ route('purchases.create') }}">Record purchase</a>
+                <x-ui.link-button :href="route('purchases.create')" variant="primary" size="sm" icon="add" label="Record purchase" />
             @endif
         </x-slot:actions>
     </x-patterns.page-header>

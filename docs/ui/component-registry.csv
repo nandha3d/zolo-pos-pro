@@ -1,6 +1,12 @@
 alias,blade_path,family,variants,accessibility
-x-ui.icon,resources/views/components/ui/icon.blade.php,Actions,allowlisted icon registry,aria-hidden decorative or aria-label when named
-x-ui.button,resources/views/components/ui/button.blade.php,Actions,primary|secondary|quiet|danger; sm|md|lg,44x44 min touch height and focus-visible ring
+x-ui.icon,resources/views/components/ui/icon.blade.php,Actions,Lucide inline stroke SVG icon registry,aria-hidden decorative or aria-label when named
+x-ui.button,resources/views/components/ui/button.blade.php,Actions,default|primary|secondary|outline|quiet|ghost|destructive|danger|soft-danger|link; xs|sm|md|lg|icon,44px touch height on operational controls and focus-visible ring
+x-ui.action-button,resources/views/components/ui/action-button.blade.php,Actions,primary|secondary|outline CTA with icon and optional kbd hint,high contrast form submit and commit action
+x-ui.icon-button,resources/views/components/ui/icon-button.blade.php,Actions,outline|ghost|subtle square icon-only control,mandatory aria-label and focus-visible ring
+x-ui.link-button,resources/views/components/ui/link-button.blade.php,Actions,default|primary|secondary|outline|ghost|link anchor button,semantic link navigation with active state
+x-ui.danger-button,resources/views/components/ui/danger-button.blade.php,Actions,solid|soft|outline|ghost destructive trigger,accessible destructive contrast and optional soft tone
+x-ui.toggle-button,resources/views/components/ui/toggle-button.blade.php,Actions,segment|pill|chip stateful aria-pressed control,explicit aria-pressed toggle without thick left borders
+x-ui.button-group,resources/views/components/ui/button-group.blade.php,Actions,horizontal|vertical connected control container,role=group with collapsed hairline inner borders
 x-ui.input,resources/views/components/ui/input.blade.php,Inputs,text|password|email|number|search|file|tel|date,associated label via x-ui.field
 x-ui.select,resources/views/components/ui/select.blade.php,Inputs,option map or slot,associated label via x-ui.field
 x-ui.field,resources/views/components/ui/field.blade.php,Inputs,label/help/error/required,explicit for/id association

@@ -2,7 +2,7 @@
 <x-layout.app-shell title="Zolo-POS-Pro" header="Ingredients">
     <x-patterns.page-header title="Ingredients" subtitle="Raw materials, unit conversion, and reorder alerts">
         <x-slot:actions>
-            <a href="{{ route('catalog') }}" class="btn z-btn z-btn--quiet btn-sm">Food Menus</a>
+            <x-ui.link-button :href="route('catalog')" variant="outline" size="sm" label="Food Menus" />
         </x-slot:actions>
     </x-patterns.page-header>
 
@@ -32,7 +32,7 @@
                         <x-ui.field for="alert_quantity" label="Alert Qty" :required="true">
                             <x-ui.input id="alert_quantity" name="alert_quantity" type="number" step="0.01" value="5" :required="true" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Save Ingredient" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="add" label="Save Ingredient" />
                     </form>
                 </x-ui.card>
             </div>

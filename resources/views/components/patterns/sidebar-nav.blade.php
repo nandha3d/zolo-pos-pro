@@ -25,7 +25,7 @@
                                     <x-ui.icon :name="$entry['icon'] ?? 'menu'" />
                                     <span class="text-truncate">{{ $entry['label'] ?? '' }}</span>
                                 </span>
-                                <span class="z-nav-plus" aria-hidden="true">{{ $isExpanded ? '−' : '+' }}</span>
+                                <x-ui.icon name="chevron-right" size="14" class="z-nav-chevron" />
                             </button>
                             <div id="{{ $groupId }}" class="z-nav-submenu" @if (! $isExpanded) hidden @endif>
                                 @foreach ($entry['children'] ?? [] as $child)
@@ -34,7 +34,7 @@
                                         class="z-nav-sublink {{ ($child['active'] ?? false) ? 'is-active' : '' }}"
                                         data-nav-label="{{ strtolower((string) ($child['label'] ?? '')) }}"
                                     >
-                                        <x-ui.icon :name="$child['icon'] ?? 'menu'" />
+                                        <x-ui.icon :name="$child['icon'] ?? 'menu'" size="14" />
                                         <span class="text-truncate">{{ $child['label'] ?? '' }}</span>
                                     </a>
                                 @endforeach

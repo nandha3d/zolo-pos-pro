@@ -16,7 +16,7 @@
                     </x-ui.field>
                 </div>
                 <div class="col-md-3 mb-3">
-                    <x-ui.button type="submit" variant="primary" size="sm" label="Generate Pairing Code" dataTest="generate-pairing-code" />
+                    <x-ui.action-button tone="primary" type="submit" size="sm" icon="key" label="Generate Pairing Code" dataTest="generate-pairing-code" />
                 </div>
             </form>
             <div id="pairing-result" class="alert alert-info d-none mt-3" role="status"></div>

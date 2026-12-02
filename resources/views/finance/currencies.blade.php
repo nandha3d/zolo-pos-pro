@@ -14,7 +14,7 @@
                         <x-ui.field for="conversion_rate" label="Conversion Rate" :required="true">
                             <x-ui.input id="conversion_rate" name="conversion_rate" type="number" step="0.0001" value="1.0000" :required="true" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Add Currency" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="add" label="Add Currency" />
                     </form>
                 </x-ui.card>
             </div>

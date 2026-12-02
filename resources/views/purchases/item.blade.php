@@ -18,6 +18,6 @@
         </x-ui.field>
     </div>
     <div class="col-md-auto mb-3" data-purchase-remove>
-        <x-ui.button variant="quiet" label="Remove ingredient" />
+        <x-ui.danger-button mode="ghost" type="button" size="sm" icon="trash" label="Remove ingredient" />
     </div>
 </div>

@@ -14,7 +14,7 @@
                         <x-ui.field for="closing_balance" label="Counted Closing Balance (Optional)">
                             <x-ui.input id="closing_balance" name="closing_balance" type="number" step="0.01" :value="$summary['expected_cash'] ?? $activeRegister->opening_balance" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="danger" size="sm" label="Close Register" />
+                        <x-ui.danger-button mode="soft" type="submit" size="sm" icon="lock" label="Close Register" />
                     </form>
                 </x-ui.card>
             @else
@@ -30,7 +30,7 @@
                         <x-ui.field for="opening_balance" label="Opening Float" :required="true">
                             <x-ui.input id="opening_balance" name="opening_balance" type="number" step="0.01" value="0.00" :required="true" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" label="Open Register" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="wallet" label="Open Register" />
                     </form>
                 </x-ui.card>
             @endif

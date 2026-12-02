@@ -34,6 +34,12 @@ describe('UI Governance, 20 Themes & 10 POS Layouts', () => {
         for (const l of POS_LAYOUTS) {
             expect(posCss).toContain(`[data-pos-layout="${l.id}"]`);
         }
+
+        const layoutCss = fs.readFileSync(path.resolve(process.cwd(), 'resources/css/design-system/layouts.css'), 'utf8');
+        expect(layoutCss).not.toMatch(/border-(inline-start|left):\s*[2-9]px/);
+        for (const tpl of ['button', 'action-button', 'icon-button', 'link-button', 'danger-button', 'toggle-button', 'button-group']) {
+            expect(fs.existsSync(path.resolve(process.cwd(), `resources/views/components/ui/${tpl}.blade.php`))).toBe(true);
+        }
     });
 
     it('rejects intentionally violating Blade, TS, and CSS fixtures', () => {

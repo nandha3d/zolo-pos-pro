@@ -16,18 +16,10 @@
 @endphp
 <x-layout.app-shell :title="$siteName" header="Dashboard">
     <div class="d-flex flex-wrap gap-2 mb-3" role="navigation" aria-label="Operational Quick Screens">
-        <a href="{{ route('dashboard') }}" class="btn z-btn z-btn--primary btn-sm">
-            <x-ui.icon name="dashboard" /> <span>Dashboard</span>
-        </a>
-        <a href="{{ route('pos') }}" class="btn z-btn z-btn--quiet btn-sm">
-            <x-ui.icon name="cart" /> <span>POS Screen</span>
-        </a>
-        <a href="{{ route('waiter') }}" class="btn z-btn z-btn--quiet btn-sm">
-            <x-ui.icon name="user" /> <span>Waiter Screen</span>
-        </a>
-        <a href="{{ route('kitchen') }}" class="btn z-btn z-btn--quiet btn-sm">
-            <x-ui.icon name="kitchen" /> <span>Kitchen Panel</span>
-        </a>
+        <x-ui.link-button :href="route('dashboard')" :active="true" size="sm" icon="dashboard" label="Dashboard" />
+        <x-ui.link-button :href="route('pos')" variant="outline" size="sm" icon="cart" label="POS Screen" />
+        <x-ui.link-button :href="route('waiter')" variant="outline" size="sm" icon="user" label="Waiter Screen" />
+        <x-ui.link-button :href="route('kitchen')" variant="outline" size="sm" icon="kitchen" label="Kitchen Panel" />
     </div>
 
     <x-patterns.page-header title="Dashboard" subtitle="Operational summary from authoritative reports" />
@@ -67,18 +59,12 @@
                     </div>
                 </div>
                 <div class="d-grid gap-2">
-                    <a href="{{ route('settings') }}" class="btn z-btn z-btn--quiet btn-sm text-start">
-                        <x-ui.icon name="sliders" /> <span>Store &amp; Tax Settings</span>
-                    </a>
-                    <a href="{{ route('reports') }}" class="btn z-btn z-btn--quiet btn-sm text-start">
-                        <x-ui.icon name="chart" /> <span>Reports Explorer</span>
-                    </a>
-                    <a href="{{ route('register') }}" class="btn z-btn z-btn--quiet btn-sm text-start">
-                        <x-ui.icon name="wallet" /> <span>Cash Register Status</span>
-                    </a>
+                    <x-ui.link-button :href="route('settings')" variant="ghost" size="sm" align="start" icon="sliders" label="Store & Tax Settings" />
+                    <x-ui.link-button :href="route('reports')" variant="ghost" size="sm" align="start" icon="chart" label="Reports Explorer" />
+                    <x-ui.link-button :href="route('register')" variant="ghost" size="sm" align="start" icon="wallet" label="Cash Register Status" />
                     <form method="POST" action="{{ route('logout') }}" class="d-grid">
                         @csrf
-                        <x-ui.button type="submit" variant="danger" size="sm" icon="logout" label="Logout" />
+                        <x-ui.danger-button mode="soft" type="submit" size="sm" icon="logout" label="Logout" />
                     </form>
                 </div>
             </x-ui.card>

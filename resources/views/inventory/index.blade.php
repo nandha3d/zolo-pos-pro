@@ -2,12 +2,12 @@
 <x-layout.app-shell title="Zolo-POS-Pro" header="Inventory & Stock Alerts">
     <x-patterns.page-header title="Inventory & Stock" subtitle="Outlet live balances, low-stock alerts, adjustments, wastes, transfers & production">
         <x-slot:actions>
-            <div class="d-flex flex-wrap gap-2">
-                <a href="{{ route('inventory.adjustments.index') }}" class="btn z-btn z-btn--quiet btn-sm">Adjustments</a>
-                <a href="{{ route('inventory.wastes.index') }}" class="btn z-btn z-btn--quiet btn-sm">Waste</a>
-                <a href="{{ route('inventory.transfers.index') }}" class="btn z-btn z-btn--quiet btn-sm">Transfers</a>
-                <a href="{{ route('inventory.productions.index') }}" class="btn z-btn z-btn--secondary btn-sm">Production</a>
-            </div>
+            <x-ui.button-group ariaLabel="Inventory Operations">
+                <x-ui.link-button :href="route('inventory.adjustments.index')" variant="outline" size="sm" label="Adjustments" />
+                <x-ui.link-button :href="route('inventory.wastes.index')" variant="outline" size="sm" label="Waste" />
+                <x-ui.link-button :href="route('inventory.transfers.index')" variant="outline" size="sm" label="Transfers" />
+                <x-ui.link-button :href="route('inventory.productions.index')" variant="secondary" size="sm" label="Production" />
+            </x-ui.button-group>
         </x-slot:actions>
     </x-patterns.page-header>
 

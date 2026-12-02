@@ -20,7 +20,7 @@
                         <x-ui.field for="note" label="Note">
                             <x-ui.input id="note" name="note" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Save Payment" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="check" label="Save Payment" />
                     </form>
                 </x-ui.card>
             </div>

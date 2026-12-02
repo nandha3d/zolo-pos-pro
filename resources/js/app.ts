@@ -73,8 +73,6 @@ document.addEventListener('DOMContentLoaded', () => {
             toggle.setAttribute('aria-expanded', next ? 'true' : 'false');
             group.setAttribute('data-expanded', next ? 'true' : 'false');
             submenu.hidden = !next;
-            const plus = toggle.querySelector('.z-nav-plus');
-            if (plus) plus.textContent = next ? '−' : '+';
         });
     });
 

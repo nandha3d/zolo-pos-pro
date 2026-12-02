@@ -2,7 +2,7 @@
 <x-layout.app-shell title="Zolo-POS-Pro" header="Pre-Made Production">
     <x-patterns.page-header title="Pre-Made Food Production" subtitle="Batch preparation & ingredient stock posting">
         <x-slot:actions>
-            <a href="{{ route('inventory') }}" class="btn z-btn z-btn--quiet btn-sm">Back to Stock</a>
+            <x-ui.link-button :href="route('inventory')" variant="outline" size="sm" label="Back to Stock" />
         </x-slot:actions>
     </x-patterns.page-header>
 
@@ -18,7 +18,7 @@
                         <x-ui.field for="quantity_amount" label="Produced Quantity" :required="true">
                             <x-ui.input id="quantity_amount" name="quantity_amount" type="number" step="0.001" value="1" :required="true" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Save Production" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="box" label="Save Production" />
                     </form>
                 </x-ui.card>
             </div>

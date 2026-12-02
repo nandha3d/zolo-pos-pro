@@ -1,9 +1,71 @@
-/* Canonical Component Styles (token-driven) */
+/* Canonical Component Styles (token-driven shadcn/ui Linear-inspired primitives) */
+.z-lucide-icon {
+    display: inline-block;
+    vertical-align: -0.125em;
+    flex-shrink: 0;
+}
+
 .z-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
     min-height: var(--z-control-touch-min);
+    padding: 0.5rem 0.95rem;
     border-radius: var(--z-radius-control);
+    border: 1px solid transparent;
     font-weight: 500;
-    transition: background-color var(--z-motion-fast) var(--z-motion-easing);
+    font-size: var(--z-typography-size-sm);
+    line-height: 1.25;
+    white-space: nowrap;
+    box-shadow: none;
+    transition:
+        background-color var(--z-motion-fast) var(--z-motion-easing),
+        border-color var(--z-motion-fast) var(--z-motion-easing),
+        color var(--z-motion-fast) var(--z-motion-easing),
+        box-shadow var(--z-motion-fast) var(--z-motion-easing);
+}
+
+.z-btn--sm {
+    min-height: 2.15rem;
+    padding: 0.35rem 0.75rem;
+    font-size: var(--z-typography-size-xs);
+    gap: 0.35rem;
+}
+
+.z-btn--xs {
+    min-height: 1.75rem;
+    padding: 0.2rem 0.55rem;
+    font-size: var(--z-typography-size-xs);
+    border-radius: var(--z-radius-sm);
+    gap: 0.3rem;
+}
+
+.z-btn--lg {
+    min-height: 2.85rem;
+    padding: 0.65rem 1.25rem;
+    font-size: var(--z-typography-size-base);
+}
+
+.z-btn--icon {
+    width: var(--z-control-touch-min);
+    height: var(--z-control-touch-min);
+    padding: 0;
+}
+
+.z-btn--icon-sm {
+    width: 2.15rem;
+    height: 2.15rem;
+    min-height: 2.15rem;
+    padding: 0;
+}
+
+.z-btn--icon-xs {
+    width: 1.75rem;
+    height: 1.75rem;
+    min-height: 1.75rem;
+    padding: 0;
+    border-radius: var(--z-radius-sm);
 }
 
 .z-btn--primary {
@@ -13,11 +75,12 @@
     --bs-btn-hover-bg: var(--z-color-primary-hover);
     --bs-btn-hover-color: var(--z-color-on-primary);
     --bs-btn-hover-border-color: var(--z-color-primary-hover);
-    --bs-btn-active-bg: var(--z-color-primary-hover);
+    --bs-btn-active-bg: var(--z-color-primary-pressed);
     --bs-btn-active-color: var(--z-color-on-primary);
     background-color: var(--z-color-primary);
     color: var(--z-color-on-primary);
     border-color: var(--z-color-primary);
+    box-shadow: var(--z-shadow-sm);
 }
 
 .z-btn--primary:hover {
@@ -27,27 +90,59 @@
 }
 
 .z-btn--secondary {
-    --bs-btn-bg: var(--z-color-secondary);
-    --bs-btn-color: var(--z-color-on-secondary);
-    --bs-btn-border-color: var(--z-color-secondary);
-    --bs-btn-hover-bg: var(--z-color-secondary);
-    --bs-btn-hover-color: var(--z-color-on-secondary);
-    --bs-btn-hover-border-color: var(--z-color-secondary);
-    background-color: var(--z-color-secondary);
-    color: var(--z-color-on-secondary);
-    border-color: var(--z-color-secondary);
-}
-
-.z-btn--quiet {
-    --bs-btn-bg: var(--z-color-surface-low);
+    --bs-btn-bg: var(--z-color-subtle);
     --bs-btn-color: var(--z-color-text-default);
-    --bs-btn-border-color: var(--z-color-border-default);
-    --bs-btn-hover-bg: var(--z-color-surface-high);
+    --bs-btn-border-color: var(--z-color-border-divider);
+    --bs-btn-hover-bg: var(--z-color-raised);
     --bs-btn-hover-color: var(--z-color-text-default);
     --bs-btn-hover-border-color: var(--z-color-border-default);
-    background-color: var(--z-color-surface-low);
+    background-color: var(--z-color-subtle);
     color: var(--z-color-text-default);
+    border-color: var(--z-color-border-divider);
+}
+
+.z-btn--secondary:hover {
+    background-color: var(--z-color-raised);
     border-color: var(--z-color-border-default);
+    color: var(--z-color-text-default);
+}
+
+.z-btn--outline,
+.z-btn--quiet {
+    --bs-btn-bg: var(--z-color-surface);
+    --bs-btn-color: var(--z-color-text-default);
+    --bs-btn-border-color: var(--z-color-border-divider);
+    --bs-btn-hover-bg: var(--z-color-raised);
+    --bs-btn-hover-color: var(--z-color-text-default);
+    --bs-btn-hover-border-color: var(--z-color-border-default);
+    background-color: var(--z-color-surface);
+    color: var(--z-color-text-default);
+    border-color: var(--z-color-border-divider);
+    box-shadow: var(--z-shadow-sm);
+}
+
+.z-btn--outline:hover,
+.z-btn--quiet:hover {
+    background-color: var(--z-color-raised);
+    border-color: var(--z-color-border-default);
+    color: var(--z-color-text-default);
+}
+
+.z-btn--ghost {
+    --bs-btn-bg: transparent;
+    --bs-btn-color: var(--z-color-text-muted);
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-bg: var(--z-color-subtle);
+    --bs-btn-hover-color: var(--z-color-text-default);
+    --bs-btn-hover-border-color: transparent;
+    background-color: transparent;
+    color: var(--z-color-text-muted);
+    border-color: transparent;
+}
+
+.z-btn--ghost:hover {
+    background-color: var(--z-color-subtle);
+    color: var(--z-color-text-default);
 }
 
 .z-btn--danger {
@@ -60,6 +155,126 @@
     background-color: var(--z-color-danger);
     color: var(--z-color-text-inverse);
     border-color: var(--z-color-danger);
+    box-shadow: var(--z-shadow-sm);
+}
+
+.z-btn--soft-danger {
+    --bs-btn-bg: var(--z-color-danger-bg);
+    --bs-btn-color: var(--z-color-danger);
+    --bs-btn-border-color: var(--z-color-danger-border);
+    --bs-btn-hover-bg: var(--z-color-danger);
+    --bs-btn-hover-color: var(--z-color-text-inverse);
+    --bs-btn-hover-border-color: var(--z-color-danger);
+    background-color: var(--z-color-danger-bg);
+    color: var(--z-color-danger);
+    border-color: var(--z-color-danger-border);
+}
+
+.z-btn--soft-danger:hover {
+    background-color: var(--z-color-danger);
+    color: var(--z-color-text-inverse);
+    border-color: var(--z-color-danger);
+}
+
+.z-btn--outline-danger {
+    --bs-btn-bg: var(--z-color-surface);
+    --bs-btn-color: var(--z-color-danger);
+    --bs-btn-border-color: var(--z-color-danger-border);
+    --bs-btn-hover-bg: var(--z-color-danger-bg);
+    --bs-btn-hover-color: var(--z-color-danger);
+    background-color: var(--z-color-surface);
+    color: var(--z-color-danger);
+    border-color: var(--z-color-danger-border);
+}
+
+.z-btn--ghost-danger {
+    --bs-btn-bg: transparent;
+    --bs-btn-color: var(--z-color-danger);
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-bg: var(--z-color-danger-bg);
+    --bs-btn-hover-color: var(--z-color-danger);
+    background-color: transparent;
+    color: var(--z-color-danger);
+    border-color: transparent;
+}
+
+.z-btn--link {
+    background-color: transparent;
+    color: var(--z-color-text-link);
+    border-color: transparent;
+    padding-inline: 0.25rem;
+    text-underline-offset: 4px;
+}
+
+.z-btn--link:hover {
+    text-decoration: underline;
+    color: var(--z-color-primary);
+}
+
+.z-toggle-pill {
+    border-radius: var(--z-radius-pill);
+}
+
+.z-toggle-chip {
+    border-radius: var(--z-radius-pill);
+    background-color: var(--z-color-surface);
+    border-color: var(--z-color-border-divider);
+}
+
+.z-toggle-btn[aria-pressed="true"].z-toggle-segment {
+    background-color: var(--z-color-surface);
+    color: var(--z-color-text-default);
+    border-color: var(--z-color-border-divider);
+    box-shadow: var(--z-shadow-sm);
+    font-weight: 600;
+}
+
+.z-btn-group {
+    display: inline-flex;
+    align-items: stretch;
+}
+
+.z-btn-group--vertical {
+    flex-direction: column;
+}
+
+.z-btn-group--horizontal > .btn:not(:first-child) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    border-inline-start-width: 0;
+}
+
+.z-btn-group--horizontal > .btn:not(:last-child) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+
+.z-kbd {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.05rem 0.35rem;
+    font-family: var(--z-typography-font-mono);
+    font-size: 0.7rem;
+    border-radius: var(--z-radius-sm);
+    background-color: var(--z-color-subtle);
+    color: var(--z-color-text-muted);
+    border: 1px solid var(--z-color-border-divider);
+}
+
+.z-input,
+.z-select {
+    background-color: var(--z-color-surface);
+    color: var(--z-color-text-default);
+    border: 1px solid var(--z-color-border-divider);
+    border-radius: var(--z-radius-control);
+    font-size: var(--z-typography-size-sm);
+    transition: border-color var(--z-motion-fast) var(--z-motion-easing), box-shadow var(--z-motion-fast) var(--z-motion-easing);
+}
+
+.z-input:focus,
+.z-select:focus {
+    border-color: var(--z-color-focus-ring);
+    box-shadow: 0 0 0 2px var(--z-color-subtle);
 }
 
 .z-card {
@@ -67,6 +282,65 @@
     border: 1px solid var(--z-color-border-divider);
     border-radius: var(--z-radius-card);
     box-shadow: var(--z-shadow-sm);
+    overflow: hidden;
+}
+
+.z-card .card-header {
+    background-color: transparent;
+    border-bottom: 1px solid var(--z-color-border-divider);
+    padding: 0.9rem 1.25rem;
+    font-weight: 600;
+    font-size: var(--z-typography-size-base);
+    letter-spacing: -0.01em;
+}
+
+.z-card .card-body {
+    padding: 1.25rem;
+}
+
+.z-card .card-footer {
+    background-color: var(--z-color-subtle);
+    border-top: 1px solid var(--z-color-border-divider);
+    padding: 0.75rem 1.25rem;
+}
+
+.z-table-wrap {
+    border: 1px solid var(--z-color-border-divider);
+    border-radius: var(--z-radius-card);
+    background-color: var(--z-color-surface);
+    overflow-x: auto;
+}
+
+.z-table > thead > tr > th {
+    background-color: var(--z-color-subtle);
+    color: var(--z-color-text-muted);
+    font-size: var(--z-typography-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--z-color-border-divider);
+    padding: 0.7rem 0.9rem;
+}
+
+.z-table > tbody > tr > td {
+    border-bottom: 1px solid var(--z-color-border-divider);
+    padding: 0.75rem 0.9rem;
+    font-size: var(--z-typography-size-sm);
+}
+
+.z-table > tbody > tr:last-child > td {
+    border-bottom: 0;
+}
+
+.z-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: var(--z-radius-pill);
+    padding: 0.25rem 0.6rem;
+    font-size: var(--z-typography-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.01em;
 }
 
 .z-badge--success {
@@ -95,4 +369,11 @@
     background-color: var(--z-color-info-bg);
     color: var(--z-color-info);
     border: 1px solid var(--z-color-info-border);
+}
+
+.z-alert {
+    border-radius: var(--z-radius-card);
+    border: 1px solid var(--z-color-border-divider);
+    box-shadow: var(--z-shadow-sm);
+    font-size: var(--z-typography-size-sm);
 }

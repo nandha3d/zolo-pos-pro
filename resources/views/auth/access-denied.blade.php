@@ -5,7 +5,7 @@
     <x-ui.card dataTest="access-denied-card">
         <div class="text-center">
             <x-ui.alert variant="danger">{{ $message }}</x-ui.alert>
-            <a href="{{ route('dashboard') }}" class="btn z-btn z-btn--primary">Return to Dashboard</a>
+            <x-ui.link-button :href="route('dashboard')" variant="primary" size="md" icon="home" label="Return to Dashboard" />
         </div>
     </x-ui.card>
 </x-layout.auth-shell>

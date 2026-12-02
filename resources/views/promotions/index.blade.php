@@ -26,7 +26,7 @@
                         <x-ui.field for="end_date" label="End Date" :required="true">
                             <x-ui.input id="end_date" name="end_date" type="date" :required="true" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Save Promotion" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="tag" label="Save Promotion" />
                     </form>
                 </x-ui.card>
             </div>

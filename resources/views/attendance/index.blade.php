@@ -7,12 +7,12 @@
                     <form method="POST" action="{{ route('attendance.punch') }}">
                         @csrf
                         <x-ui.input name="action" type="hidden" value="check_in" />
-                        <x-ui.button type="submit" variant="primary" size="sm" label="Check In" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="clock" label="Check In" />
                     </form>
                     <form method="POST" action="{{ route('attendance.punch') }}">
                         @csrf
                         <x-ui.input name="action" type="hidden" value="check_out" />
-                        <x-ui.button type="submit" variant="secondary" size="sm" label="Check Out" />
+                        <x-ui.action-button tone="secondary" type="submit" size="sm" icon="logout" label="Check Out" />
                     </form>
                 </div>
             </x-slot:actions>

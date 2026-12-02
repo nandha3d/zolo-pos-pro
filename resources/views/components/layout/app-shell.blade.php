@@ -60,7 +60,7 @@
                     <span class="z-brand-mark" data-testid="sidebar-short-name">{{ substr($shortName, 0, 1) ?: 'Z' }}</span>
                     <span class="fw-bold text-truncate z-sidebar-brand-text">{{ $title }}</span>
                 </div>
-                <x-ui.button id="zolo-sidebar-collapse" variant="quiet" size="sm" icon="sliders" aria-label="Collapse Sidebar" />
+                <x-ui.icon-button id="zolo-sidebar-collapse" variant="ghost" size="sm" icon="sliders" ariaLabel="Collapse Sidebar" title="Collapse Sidebar" />
             </div>
 
             <div class="z-sidebar-search-wrap mb-3">
@@ -78,7 +78,7 @@
             @auth
                 <form method="POST" action="{{ route('logout') }}" class="mt-3 pt-3 border-top d-grid">
                     @csrf
-                    <x-ui.button type="submit" variant="danger" size="sm" icon="logout" label="Sign Out" dataTest="logout-btn" />
+                    <x-ui.danger-button mode="soft" type="submit" size="sm" icon="logout" label="Sign Out" dataTest="logout-btn" />
                 </form>
             @endauth
         </aside>
@@ -87,21 +87,21 @@
             <header class="z-topbar px-3 py-2 d-flex align-items-center justify-content-between gap-2 flex-wrap">
                 <div class="d-flex align-items-center gap-2 min-w-0">
                     <div class="d-lg-none">
-                        <x-ui.button variant="quiet" size="sm" icon="menu" aria-label="Toggle Menu" data-bs-toggle="offcanvas" data-bs-target="#zoloMobileSidebar" />
+                        <x-ui.icon-button variant="outline" size="sm" icon="menu" ariaLabel="Toggle Menu" data-bs-toggle="offcanvas" data-bs-target="#zoloMobileSidebar" />
                     </div>
                     <div class="d-none d-md-flex align-items-center gap-1" aria-label="Quick Screen Shortcuts">
-                        <a href="{{ route('pos') }}" class="z-topbar-icon-link" title="POS Terminal" aria-label="POS Terminal"><x-ui.icon name="cart" /></a>
-                        <a href="{{ route('register') }}" class="z-topbar-icon-link" title="Cash Register" aria-label="Cash Register"><x-ui.icon name="wallet" /></a>
-                        <a href="{{ route('kitchen') }}" class="z-topbar-icon-link" title="Kitchen Display" aria-label="Kitchen Display"><x-ui.icon name="kitchen" /></a>
-                        <a href="{{ route('waiter') }}" class="z-topbar-icon-link" title="Waiter Panel" aria-label="Waiter Panel"><x-ui.icon name="user" /></a>
-                        <a href="{{ route('tables') }}" class="z-topbar-icon-link" title="Tables & Areas" aria-label="Tables & Areas"><x-ui.icon name="table" /></a>
+                        <x-ui.icon-button :href="route('pos')" variant="outline" size="sm" icon="cart" ariaLabel="POS Terminal" title="POS Terminal" />
+                        <x-ui.icon-button :href="route('register')" variant="outline" size="sm" icon="wallet" ariaLabel="Cash Register" title="Cash Register" />
+                        <x-ui.icon-button :href="route('kitchen')" variant="outline" size="sm" icon="kitchen" ariaLabel="Kitchen Display" title="Kitchen Display" />
+                        <x-ui.icon-button :href="route('waiter')" variant="outline" size="sm" icon="user" ariaLabel="Waiter Panel" title="Waiter Panel" />
+                        <x-ui.icon-button :href="route('tables')" variant="outline" size="sm" icon="table" ariaLabel="Tables & Areas" title="Tables & Areas" />
                     </div>
                     <div class="fw-semibold text-truncate ms-1">{{ $header ?? $title }}</div>
                 </div>
 
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     <x-ui.select id="zolo-theme-select" name="zolo_theme" :options="$themeOptions" selected="stitch-ember" aria-label="Select Theme" />
-                    <x-ui.button id="zolo-mode-toggle" variant="quiet" size="sm" label="Dark / Light" aria-label="Toggle Dark Mode" />
+                    <x-ui.toggle-button id="zolo-mode-toggle" shape="pill" size="sm" icon="moon" label="Dark / Light" aria-label="Toggle Dark Mode" />
                     {{ $headerActions ?? '' }}
                     @auth
                         <div class="d-flex align-items-center gap-2 ps-2 border-start">
@@ -135,7 +135,7 @@
                 <span class="z-brand-mark">{{ substr($shortName, 0, 1) ?: 'Z' }}</span>
                 <h5 class="offcanvas-title mb-0">{{ $title }}</h5>
             </div>
-            <x-ui.button variant="quiet" size="sm" label="Close" data-bs-dismiss="offcanvas" aria-label="Close" />
+            <x-ui.button variant="ghost" size="sm" label="Close" data-bs-dismiss="offcanvas" aria-label="Close" />
         </div>
         <div class="offcanvas-body d-flex flex-column gap-3">
             @if (isset($sidebar) && trim((string) $sidebar) !== '')
@@ -148,7 +148,7 @@
             @auth
                 <form method="POST" action="{{ route('logout') }}" class="pt-3 border-top d-grid">
                     @csrf
-                    <x-ui.button type="submit" variant="danger" size="sm" icon="logout" label="Sign Out" />
+                    <x-ui.danger-button mode="soft" type="submit" size="sm" icon="logout" label="Sign Out" />
                 </form>
             @endauth
         </div>

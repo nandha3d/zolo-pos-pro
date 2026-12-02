@@ -2,7 +2,7 @@
 <x-layout.app-shell title="Zolo-POS-Pro" header="Tables & Floor Layout">
     <x-patterns.page-header title="Table Floor Plan & QR Self-Order" subtitle="Manage dining tables and issue signed customer self-order QR URLs">
         <x-slot:actions>
-            <x-ui.button id="save-table-layout-btn" variant="primary" size="sm" icon="check" label="Save Layout" />
+            <x-ui.action-button id="save-table-layout-btn" tone="primary" type="button" size="sm" icon="check" label="Save Layout" />
         </x-slot:actions>
     </x-patterns.page-header>
 
@@ -28,7 +28,7 @@
                             <x-ui.select id="area" name="area" :options="$areas" />
                         </x-ui.field>
                     @endif
-                    <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Add Table" />
+                    <x-ui.action-button tone="primary" type="submit" size="sm" icon="add" label="Add Table" />
                 </form>
             </x-ui.card>
         </div>
@@ -44,7 +44,7 @@
                             <td>
                                 <form method="POST" action="{{ route('tables.qr.issue', $tbl->id) }}">
                                     @csrf
-                                    <x-ui.button type="submit" variant="secondary" size="sm" label="Issue QR Token" />
+                                    <x-ui.button type="submit" variant="secondary" size="xs" icon="external-link" label="Issue QR Token" />
                                 </form>
                             </td>
                         </tr>

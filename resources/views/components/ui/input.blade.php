@@ -21,7 +21,7 @@
     id="{{ $inputId }}"
     name="{{ $name }}"
     type="{{ $safeType }}"
-    class="form-control"
+    class="form-control z-input"
     @if ($safeType !== 'file' && $safeType !== 'password') value="{{ $value }}" @endif
     @if ($placeholder !== '') placeholder="{{ $placeholder }}" @endif
     @if ($autocomplete) autocomplete="{{ $autocomplete }}" @endif
@@ -31,4 +31,5 @@
     @if ($required) required @endif
     @if ($readonly) readonly @endif
     @if ($disabled) disabled @endif
+    {{ $attributes->only(['aria-label', 'step', 'min', 'max']) }}
 >

@@ -62,8 +62,8 @@
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <x-ui.select id="pos-layout-select" name="pos_layout" :options="$layoutOptions" selected="stitch-3col" aria-label="POS Layout" />
             <x-ui.select id="zolo-theme-select" name="zolo_theme" :options="$themeOptions" selected="stitch-ember" aria-label="Theme" />
-            <x-ui.button id="zolo-mode-toggle" variant="quiet" size="sm" label="Dark / Light" aria-label="Toggle Dark Mode" />
-            <x-ui.button id="pos-fullscreen-btn" variant="quiet" size="sm" label="Fullscreen" aria-label="Toggle Fullscreen" />
+            <x-ui.toggle-button id="zolo-mode-toggle" shape="pill" size="sm" icon="moon" label="Dark / Light" aria-label="Toggle Dark Mode" />
+            <x-ui.button id="pos-fullscreen-btn" variant="outline" size="sm" icon="maximize" label="Fullscreen" aria-label="Toggle Fullscreen" />
             <x-ui.button
                 id="pos-sync-badge"
                 variant="secondary"
@@ -88,8 +88,8 @@
         <x-patterns.data-grid id="remaining-sync-table" bodyId="remaining-sync-table-body"
             :columns="['Order ID', 'Customer', 'Type', 'Total', 'Status', 'Error']" />
         <x-slot:footer>
-            <x-ui.button id="pos-export-sync-btn" variant="quiet" size="sm" label="Export JSON" />
-            <x-ui.button id="pos-sync-now-btn" variant="primary" size="sm" icon="sync" label="Sync Now" />
+            <x-ui.button id="pos-export-sync-btn" variant="outline" size="sm" label="Export JSON" />
+            <x-ui.action-button id="pos-sync-now-btn" tone="primary" type="button" size="sm" icon="sync" label="Sync Now" />
         </x-slot:footer>
     </x-ui.modal>
 

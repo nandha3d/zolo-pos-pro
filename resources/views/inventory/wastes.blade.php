@@ -2,7 +2,7 @@
 <x-layout.app-shell title="Zolo-POS-Pro" header="Stock Waste">
     <x-patterns.page-header title="Stock Waste & Spoilage" subtitle="Outlet wastage tracking & cost loss">
         <x-slot:actions>
-            <a href="{{ route('inventory') }}" class="btn z-btn z-btn--quiet btn-sm">Back to Stock</a>
+            <x-ui.link-button :href="route('inventory')" variant="outline" size="sm" label="Back to Stock" />
         </x-slot:actions>
     </x-patterns.page-header>
 
@@ -21,7 +21,7 @@
                         <x-ui.field for="note" label="Reason / Note">
                             <x-ui.input id="note" name="note" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Record Waste" />
+                        <x-ui.danger-button mode="soft" type="submit" size="sm" icon="trash" label="Record Waste" />
                     </form>
                 </x-ui.card>
             </div>

@@ -30,7 +30,7 @@
                         <x-ui.field for="area_name" label="Area Name" :required="true">
                             <x-ui.input id="area_name" name="area_name" :required="true" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Add Area" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="add" label="Add Area" />
                     </form>
                 @endif
                 <x-patterns.data-grid :columns="['Area']" emptyText="No areas defined.">
@@ -49,7 +49,7 @@
                         <x-ui.field for="name" label="Counter Name" :required="true">
                             <x-ui.input id="name" name="name" :required="true" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Add Counter" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="add" label="Add Counter" />
                     </form>
                 @endif
                 <x-patterns.data-grid :columns="['Counter']" emptyText="No counters defined.">
@@ -74,7 +74,7 @@
                         <x-ui.field for="printer_ip_address" label="IP Address">
                             <x-ui.input id="printer_ip_address" name="printer_ip_address" placeholder="192.168.1.50" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Add Printer" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="print" label="Add Printer" />
                     </form>
                 @endif
                 <x-patterns.data-grid :columns="['Printer', 'Type', 'IP']" emptyText="No printers configured.">

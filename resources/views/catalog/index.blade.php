@@ -8,13 +8,13 @@
 <x-layout.app-shell title="Zolo-POS-Pro" header="Menu & Catalog">
     <x-patterns.page-header title="Food Menus & Catalog" subtitle="Categories, menu items, pricing, modifiers, and promotions">
         <x-slot:actions>
-            <div class="d-flex flex-wrap gap-2">
-                <a href="{{ route('catalog.categories.index') }}" class="btn z-btn z-btn--quiet btn-sm">Categories</a>
-                <a href="{{ route('catalog.ingredients.index') }}" class="btn z-btn z-btn--quiet btn-sm">Ingredients</a>
-                <a href="{{ route('catalog.units.index') }}" class="btn z-btn z-btn--quiet btn-sm">Units</a>
-                <a href="{{ route('catalog.modifiers.index') }}" class="btn z-btn z-btn--quiet btn-sm">Modifiers</a>
-                <a href="{{ route('promotions.index') }}" class="btn z-btn z-btn--secondary btn-sm">Promotions</a>
-            </div>
+            <x-ui.button-group ariaLabel="Catalog Sections">
+                <x-ui.link-button :href="route('catalog.categories.index')" variant="outline" size="sm" label="Categories" />
+                <x-ui.link-button :href="route('catalog.ingredients.index')" variant="outline" size="sm" label="Ingredients" />
+                <x-ui.link-button :href="route('catalog.units.index')" variant="outline" size="sm" label="Units" />
+                <x-ui.link-button :href="route('catalog.modifiers.index')" variant="outline" size="sm" label="Modifiers" />
+                <x-ui.link-button :href="route('promotions.index')" variant="secondary" size="sm" label="Promotions" />
+            </x-ui.button-group>
         </x-slot:actions>
     </x-patterns.page-header>
 
@@ -45,7 +45,7 @@
                         <x-ui.field for="beverage_item" label="Beverage">
                             <x-ui.select id="beverage_item" name="beverage_item" :options="['Beverage No' => 'No', 'Beverage Yes' => 'Yes']" selected="Beverage No" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Save Menu Item" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="add" label="Save Menu Item" />
                     </form>
                 </x-ui.card>
             </div>
@@ -76,7 +76,7 @@
                                     <form method="POST" action="{{ route('catalog.menus.archive', $menu->id) }}">
                                         @csrf
                                         @method('DELETE')
-                                        <x-ui.button type="submit" variant="danger" size="sm" label="Archive" />
+                                        <x-ui.danger-button mode="soft" type="submit" size="xs" icon="archive" label="Archive" />
                                     </form>
                                 @else
                                     <span class="text-muted small">View Only</span>

@@ -9,7 +9,7 @@
                 <x-ui.badge variant="info" id="sub-status-badge">-</x-ui.badge>
             </div>
             <div id="sub-restriction-alert" class="alert alert-warning d-none mt-2" role="alert"></div>
-            <x-ui.button id="btn-request-renewal" variant="quiet" size="sm" label="Generate Renewal Invoice" />
+            <x-ui.button id="btn-request-renewal" variant="outline" size="sm" icon="sales" label="Generate Renewal Invoice" />
         </x-ui.card>
 
         <x-ui.card title="Entitlement Quotas & Usage">

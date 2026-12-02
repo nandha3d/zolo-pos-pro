@@ -12,7 +12,7 @@
 <select
     id="{{ $selectId }}"
     name="{{ $name }}"
-    class="form-select"
+    class="form-select z-select"
     @if ($required) required @endif
     @if ($disabled) disabled @endif
     {{ $attributes->only(['aria-label']) }}

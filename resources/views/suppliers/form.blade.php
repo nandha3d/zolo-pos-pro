@@ -19,7 +19,7 @@
                         :value="old($key, $supplier->{$key} ?? '')" />
                 </x-ui.field>
             @endforeach
-            <x-ui.button type="submit" label="Save supplier" />
+            <x-ui.action-button tone="primary" type="submit" size="sm" icon="check" label="Save supplier" />
         </form>
     </x-ui.card>
 </x-layout.app-shell>

@@ -26,7 +26,7 @@
             <template id="purchase-item-template">
                 @include('purchases.item', ['index' => '__index__', 'item' => []])
             </template>
-            <x-ui.button id="purchase-add-item" variant="secondary" label="Add ingredient" />
+            <x-ui.button id="purchase-add-item" variant="outline" size="sm" icon="add" label="Add ingredient" />
 
             <div class="mt-3">
                 <x-ui.field for="other" label="Other charges">
@@ -42,7 +42,7 @@
                     <x-ui.input name="note" :value="old('note')" maxlength="200" />
                 </x-ui.field>
             </div>
-            <x-ui.button type="submit" label="Save purchase" />
+            <x-ui.action-button tone="primary" type="submit" size="sm" icon="check" label="Save purchase" />
         </form>
     </x-ui.card>
 </x-layout.app-shell>

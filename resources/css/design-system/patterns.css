@@ -1,27 +1,35 @@
-/* Reusable Pattern Styles (token-driven) */
+/* Reusable Pattern Styles (token-driven Linear/Vercel/Stripe minimal hierarchy) */
 .z-page-header {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
     gap: var(--z-space-3);
+    padding-bottom: var(--z-space-3);
     margin-bottom: var(--z-space-4);
+    border-bottom: 1px solid var(--z-color-border-divider);
 }
 
 .z-metric-card {
     background-color: var(--z-color-surface);
     border: 1px solid var(--z-color-border-divider);
     border-radius: var(--z-radius-card);
-    padding: var(--z-space-4);
+    padding: var(--z-space-4) var(--z-space-5);
+    box-shadow: var(--z-shadow-sm);
 }
 
 .z-metric-card__label {
     color: var(--z-color-text-muted);
-    font-size: var(--z-typography-size-sm);
+    font-size: var(--z-typography-size-xs);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    margin-bottom: 0.25rem;
 }
 
 .z-metric-card__value {
     color: var(--z-color-text-default);
+    font-family: var(--z-typography-font-display);
     font-size: var(--z-typography-size-xl);
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
 }

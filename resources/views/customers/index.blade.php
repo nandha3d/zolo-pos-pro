@@ -20,7 +20,7 @@
                     <x-ui.field for="address" label="Address">
                         <x-ui.input id="address" name="address" :value="old('address')" />
                     </x-ui.field>
-                    <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Save Customer" />
+                    <x-ui.action-button tone="primary" type="submit" size="sm" icon="user" label="Save Customer" />
                 </form>
             </x-ui.card>
         </div>

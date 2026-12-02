@@ -2,7 +2,7 @@
 <x-layout.app-shell title="Zolo-POS-Pro" header="Modifiers">
     <x-patterns.page-header title="Menu Modifiers" subtitle="Add-ons, toppings, and extra charges">
         <x-slot:actions>
-            <a href="{{ route('catalog') }}" class="btn z-btn z-btn--quiet btn-sm">Food Menus</a>
+            <x-ui.link-button :href="route('catalog')" variant="outline" size="sm" label="Food Menus" />
         </x-slot:actions>
     </x-patterns.page-header>
 
@@ -21,7 +21,7 @@
                         <x-ui.field for="description" label="Description">
                             <x-ui.input id="description" name="description" />
                         </x-ui.field>
-                        <x-ui.button type="submit" variant="primary" size="sm" icon="add" label="Save Modifier" />
+                        <x-ui.action-button tone="primary" type="submit" size="sm" icon="add" label="Save Modifier" />
                     </form>
                 </x-ui.card>
             </div>

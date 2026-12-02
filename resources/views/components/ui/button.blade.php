@@ -1,5 +1,5 @@
 @props([
-    'variant' => 'primary',
+    'variant' => 'default',
     'type' => 'button',
     'size' => 'md',
     'icon' => null,
@@ -10,21 +10,35 @@
 ])
 @php
     $variants = [
+        'default' => 'btn z-btn z-btn--primary',
         'primary' => 'btn z-btn z-btn--primary',
         'secondary' => 'btn z-btn z-btn--secondary',
-        'quiet' => 'btn z-btn z-btn--quiet',
+        'outline' => 'btn z-btn z-btn--outline z-btn--quiet',
+        'quiet' => 'btn z-btn z-btn--outline z-btn--quiet',
+        'ghost' => 'btn z-btn z-btn--ghost',
+        'destructive' => 'btn z-btn z-btn--danger',
         'danger' => 'btn z-btn z-btn--danger',
+        'soft-danger' => 'btn z-btn z-btn--soft-danger',
+        'link' => 'btn z-btn z-btn--link',
     ];
     $sizes = [
-        'sm' => 'btn-sm',
+        'xs' => 'z-btn--xs',
+        'sm' => 'btn-sm z-btn--sm',
         'md' => '',
-        'lg' => 'btn-lg',
+        'default' => '',
+        'lg' => 'btn-lg z-btn--lg',
+        'icon' => 'z-btn--icon',
+        'icon-sm' => 'z-btn--icon-sm',
+        'icon-xs' => 'z-btn--icon-xs',
     ];
     $extraClass = trim((string) ($attributes->get('class') ?? ''));
-    $classes = trim(($variants[$variant] ?? $variants['primary']) . ' ' . ($sizes[$size] ?? '') . ($extraClass !== '' ? ' ' . $extraClass : ''));
+    $classes = trim(($variants[$variant] ?? $variants['default']) . ' ' . ($sizes[$size] ?? '') . ($extraClass !== '' ? ' ' . $extraClass : ''));
 @endphp
 <button
     type="{{ in_array($type, ['button', 'submit', 'reset'], true) ? $type : 'button' }}"
+    data-slot="button"
+    data-variant="{{ $variant }}"
+    data-size="{{ $size }}"
     class="{{ $classes }}"
     @if ($id) id="{{ $id }}" @endif
     @if ($dataTest) data-testid="{{ $dataTest }}" @endif

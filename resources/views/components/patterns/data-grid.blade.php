@@ -4,8 +4,8 @@
     'bodyId' => null,
     'emptyText' => 'No records found.',
 ])
-<div class="table-responsive">
-    <table class="table table-hover align-middle mb-0" @if ($id) id="{{ $id }}" @endif>
+<div class="z-table-wrap">
+    <table class="table table-hover align-middle mb-0 z-table" @if ($id) id="{{ $id }}" @endif>
         @if (!empty($columns))
             <thead>
                 <tr>

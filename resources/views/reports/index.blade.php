@@ -5,7 +5,7 @@
             <x-ui.field for="report_key" label="Report" required>
                 <x-ui.select name="report_key" :options="$reportOptions" required />
             </x-ui.field>
-            <x-ui.button type="submit" label="Open report" />
+            <x-ui.action-button tone="primary" type="submit" size="sm" icon="chart" label="Open report" />
         </form>
     </x-ui.card>
 </x-layout.app-shell>
