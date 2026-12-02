@@ -1,27 +1,28 @@
 @props([
-    'expectedSales' => '$0.00',
-    'expectedCustomers' => 0,
-    'peakHour' => '—',
-    'recommendations' => [],
+    'todaySales' => '0.00',
+    'todayOrders' => 0,
+    'activeOutlets' => 1,
 ])
-<x-layouts.app title="Zolo-POS- Pro" header="Dashboard">
+<x-layout.app-shell title="Zolo-POS- Pro" header="Dashboard">
+    <x-patterns.page-header title="Dashboard" subtitle="Operational summary from authoritative reports" />
+
     <div class="row g-3 mb-3">
-        <div class="col-12 col-xl-6">
-            <x-ai-forecast-card :expectedSales="$expectedSales" :expectedCustomers="$expectedCustomers" :peakHour="$peakHour" />
+        <div class="col-12 col-md-4">
+            <x-patterns.metric-card label="Today Sales" :value="$todaySales" dataTest="kpi-today-sales" />
         </div>
-        <div class="col-12 col-xl-6">
-            <x-ai-purchase-card :recommendations="$recommendations" />
+        <div class="col-12 col-md-4">
+            <x-patterns.metric-card label="Orders" :value="$todayOrders" dataTest="kpi-today-orders" />
+        </div>
+        <div class="col-12 col-md-4">
+            <x-patterns.metric-card label="Active Outlets" :value="$activeOutlets" dataTest="kpi-active-outlets" />
         </div>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-header fw-semibold">Sales Overview</div>
-        <div class="card-body">
-            <canvas id="dashboard-sales-chart" height="100"></canvas>
-        </div>
-    </div>
+    <x-ui.card title="Sales Overview">
+        <canvas id="dashboard-sales-chart" height="100"></canvas>
+    </x-ui.card>
 
     @push('scripts')
         @vite(['resources/js/admin.ts'])
     @endpush
-</x-layouts.app>
+</x-layout.app-shell>

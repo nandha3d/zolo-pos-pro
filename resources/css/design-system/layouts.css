@@ -1,0 +1,24 @@
+/* Shell Layout Styles (token-driven) */
+.z-sidebar {
+    width: var(--z-control-sidebar-width);
+    background-color: var(--z-color-inverse);
+    color: var(--z-color-text-inverse);
+}
+
+.z-topbar {
+    background-color: var(--z-color-surface);
+    border-bottom: 1px solid var(--z-color-border-divider);
+}
+
+.z-auth-container {
+    max-width: 27.5rem;
+}
+
+.z-lock-container {
+    max-width: 40rem;
+}
+
+.z-designer-canvas {
+    min-height: 30rem;
+    position: relative;
+}

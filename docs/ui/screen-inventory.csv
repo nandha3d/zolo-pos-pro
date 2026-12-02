@@ -1,0 +1,13 @@
+screen,legacy_view,current_blade_view,shell,components_used,permission,status
+Login & PIN,application/views/authentication/login.php,resources/views/auth/login.blade.php,x-layout.auth-shell,"x-ui.card,x-ui.badge,x-ui.button,x-ui.field,x-ui.input",public,MIGRATED
+Dashboard,application/views/dashboard/dashboard.php,resources/views/dashboard/index.blade.php,x-layout.app-shell,"x-patterns.page-header,x-patterns.metric-card,x-ui.card",dashboard.view,MIGRATED_NO_AI
+POS Main Screen,application/views/sale/POS/main_screen.php,resources/views/pos/index.blade.php,x-layout.pos-shell,"x-ui.card,x-ui.button,x-ui.field,x-ui.input,x-ui.modal,x-patterns.data-grid",pos.sale,MIGRATED
+Sale List,application/views/sale/sales.php,resources/views/sales/index.blade.php,x-layout.app-shell,"x-patterns.page-header,x-ui.card,x-patterns.data-grid",sales.view,MIGRATED
+Settings & ZATCA,application/views/master/setting/,resources/views/settings/index.blade.php,x-layout.app-shell,"x-patterns.page-header,x-ui.card,x-ui.field,x-ui.input,x-ui.select,x-ui.button",settings.manage,MIGRATED
+Kitchen Panel,application/views/kitchen/panel.php,resources/views/kitchen/panel.blade.php,x-layout.app-shell,x-patterns.page-header,kds.kitchen,MIGRATED
+Bar Panel,application/views/bar/panel.php,resources/views/bar/panel.blade.php,x-layout.app-shell,x-patterns.page-header,kds.bar,MIGRATED
+Waiter Panel,application/views/waiter/panel.php,resources/views/waiter/panel.blade.php,x-layout.app-shell,x-patterns.page-header,waiter.panel,MIGRATED
+Table Designer,application/views/master/table/,resources/views/tables/designer.blade.php,x-layout.app-shell,"x-patterns.page-header,x-ui.card,x-ui.button",tables.manage,MIGRATED
+Online Order,application/views/frontend_text/,resources/views/online-order/index.blade.php,x-layout.public-shell,x-patterns.page-header,public,MIGRATED
+Subscription Lock,N/A (replaces license),resources/views/subscription/locked.blade.php,x-layout.app-shell,"x-ui.card,x-ui.alert,x-ui.field,x-ui.input,x-ui.button",tenant.admin,MIGRATED
+Component Gallery,N/A (dev/test only),resources/views/gallery/index.blade.php,x-layout.app-shell,"x-patterns.page-header,x-ui.card,x-ui.button,x-ui.badge,x-ui.alert",local/testing,MIGRATED

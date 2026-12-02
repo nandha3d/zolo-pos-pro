@@ -1,18 +1,19 @@
-/* Zolo-POS- Pro POS Stylesheet (Bootstrap 5.3 + French/RTL Layout Safe) */
+@import './app.css';
 
+/* Zolo-POS- Pro POS Stylesheet (Token-Driven + French/RTL Layout Safe) */
 .pos-header-bar,
 .pos-footer-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--z-space-2);
 }
 
-/* Fix French and long-label button/tab overflow */
 .pos-header-bar .btn,
 .pos-footer-bar .btn,
 .pos-category-tab {
     min-width: 0;
+    min-height: var(--z-control-touch-min);
     max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
@@ -23,22 +24,23 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto auto;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--z-space-2);
 }
 
 .pos-sync-badge {
     cursor: pointer;
     user-select: none;
+    min-height: var(--z-control-touch-min);
 }
 
 .pos-sync-badge[data-status="offline"] {
-    background-color: #dc3545;
-    color: #fff;
+    background-color: var(--z-color-offline);
+    color: var(--z-color-text-inverse);
 }
 
 .pos-sync-badge[data-status="online"] {
-    background-color: #198754;
-    color: #fff;
+    background-color: var(--z-color-success);
+    color: var(--z-color-text-inverse);
 }
 
 @media print {
@@ -49,17 +51,17 @@
     body {
         margin: 0;
         padding: 0;
-        background: #fff !important;
-        color: #000 !important;
+        background-color: var(--z-color-surface) !important;
+        color: var(--z-color-text-default) !important;
     }
 
     .invoice-thermal-58 {
         width: 58mm;
-        font-size: 11px;
+        font-size: var(--z-typography-size-xs);
     }
 
     .invoice-thermal-80 {
         width: 80mm;
-        font-size: 12px;
+        font-size: var(--z-typography-size-sm);
     }
 }

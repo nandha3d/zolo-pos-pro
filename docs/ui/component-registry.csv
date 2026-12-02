@@ -1,0 +1,18 @@
+alias,blade_path,family,variants,accessibility
+x-ui.icon,resources/views/components/ui/icon.blade.php,Actions,allowlisted icon registry,aria-hidden decorative or aria-label when named
+x-ui.button,resources/views/components/ui/button.blade.php,Actions,primary|secondary|quiet|danger; sm|md|lg,44x44 min touch height and focus-visible ring
+x-ui.input,resources/views/components/ui/input.blade.php,Inputs,text|password|email|number|search|file|tel|date,associated label via x-ui.field
+x-ui.select,resources/views/components/ui/select.blade.php,Inputs,option map or slot,associated label via x-ui.field
+x-ui.field,resources/views/components/ui/field.blade.php,Inputs,label/help/error/required,explicit for/id association
+x-ui.badge,resources/views/components/ui/badge.blade.php,Feedback,success|warning|danger|info,non-color text label required
+x-ui.alert,resources/views/components/ui/alert.blade.php,Feedback,success|warning|danger|info,role=alert
+x-ui.card,resources/views/components/ui/card.blade.php,Data,optional title and footer slot,semantic heading/container
+x-ui.modal,resources/views/components/ui/modal.blade.php,Overlay,Bootstrap 5.3 modal + focus restore,aria-labelledby and Escape close
+x-patterns.page-header,resources/views/components/patterns/page-header.blade.php,Layout,title/subtitle/actions,h1 semantic heading
+x-patterns.metric-card,resources/views/components/patterns/metric-card.blade.php,Data,label/value,high contrast value/label
+x-patterns.data-grid,resources/views/components/patterns/data-grid.blade.php,Data,columns/emptyText,semantic table + responsive wrapper
+x-layout.app-shell,resources/views/components/layout/app-shell.blade.php,Layout,tenant admin shell + RTL + grace banner,skip/nav landmarks + offcanvas mobile drawer
+x-layout.pos-shell,resources/views/components/layout/pos-shell.blade.php,Layout,touch POS workspace + Remaining Sync Modal,44px controls + print-hidden chrome
+x-layout.auth-shell,resources/views/components/layout/auth-shell.blade.php,Layout,centered auth container,landmark main
+x-layout.public-shell,resources/views/components/layout/public-shell.blade.php,Layout,mobile-first public/online order shell,landmark main
+x-layout.platform-shell,resources/views/components/layout/platform-shell.blade.php,Layout,distinct platform console badge,session-isolated shell

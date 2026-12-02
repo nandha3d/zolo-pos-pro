@@ -26,7 +26,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 //generate custom base url depend on browser url.
 $base_url=(isset($_SERVER["HTTPS"]) ? "https://" : "http://").$_SERVER["HTTP_HOST"];
 $base_url.=(str_replace(basename($_SERVER["SCRIPT_NAME"]), "", $_SERVER["SCRIPT_NAME"]));
-$config["base_url"] = "$base_url";
+$config["base_url"] = $base_url;
 
 
 /*
@@ -68,7 +68,7 @@ $config['uri_protocol']	= 'AUTO';
 |
 | https://codeigniter.com/user_guide/general/urls.html
 */
-$config['url_suffix'] = '';
+$config['url_suffix'] = '.html';
 
 /*
 |--------------------------------------------------------------------------
@@ -329,7 +329,7 @@ $config['cache_query_string'] = FALSE;
 | https://codeigniter.com/user_guide/libraries/encryption.html
 |
 */
-$config['encryption_key'] = 'YQJsuB';
+$config['encryption_key'] = 'qRomHz';
 
 /*
 |--------------------------------------------------------------------------
@@ -526,10 +526,3 @@ $config['rewrite_short_tags'] = FALSE;
 | Array:		array('10.0.1.200', '192.168.5.0/24')
 */
 $config['proxy_ips'] = '';
-
-$config['http_response_bad_request']='400';
-$config['http_response_invalid']='403';
-$config['http_response_unauthorized']='401';
-$config['http_response_not_found']='404';
-$config['http_response_ok']='200';
-$config['http_response_ok_no_content']='204';

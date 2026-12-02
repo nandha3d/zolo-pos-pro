@@ -1,0 +1,97 @@
+/* AUTO-GENERATED FROM resources/design-system/tokens.json — DO NOT EDIT MANUALLY */
+:root {
+  --z-color-primary: #6d3be0;
+  --z-color-primary-hover: #5b2bc9;
+  --z-color-primary-pressed: #4a21ad;
+  --z-color-on-primary: #ffffff;
+  --z-color-secondary: #475569;
+  --z-color-on-secondary: #ffffff;
+  --z-color-accent: #7c3aed;
+  --z-color-canvas: #f8fafc;
+  --z-color-surface: #ffffff;
+  --z-color-raised: #ffffff;
+  --z-color-subtle: #f1f5f9;
+  --z-color-overlay: rgba(15, 23, 42, 0.55);
+  --z-color-inverse: #0f172a;
+  --z-color-text-default: #0f172a;
+  --z-color-text-muted: #475569;
+  --z-color-text-inverse: #ffffff;
+  --z-color-text-disabled: #64748b;
+  --z-color-text-link: #5b2bc9;
+  --z-color-border-default: #cbd5e1;
+  --z-color-border-strong: #64748b;
+  --z-color-border-divider: #e2e8f0;
+  --z-color-focus-ring: #5b2bc9;
+  --z-color-success: #15803d;
+  --z-color-success-bg: #dcfce7;
+  --z-color-success-border: #86efac;
+  --z-color-warning: #b45309;
+  --z-color-warning-bg: #fef3c7;
+  --z-color-warning-border: #fcd34d;
+  --z-color-danger: #b91c1c;
+  --z-color-danger-bg: #fee2e2;
+  --z-color-danger-border: #fca5a5;
+  --z-color-info: #1d4ed8;
+  --z-color-info-bg: #dbeafe;
+  --z-color-info-border: #93c5fd;
+  --z-color-order-new: #1d4ed8;
+  --z-color-order-preparing: #b45309;
+  --z-color-order-ready: #15803d;
+  --z-color-order-completed: #475569;
+  --z-color-order-cancelled: #b91c1c;
+  --z-color-offline: #b91c1c;
+  --z-color-sync-conflict: #b45309;
+  --z-chart-series-1: #6d3be0;
+  --z-chart-series-2: #15803d;
+  --z-chart-series-3: #1d4ed8;
+  --z-chart-series-4: #b45309;
+  --z-chart-grid: #e2e8f0;
+  --z-chart-axis: #64748b;
+  --z-space-1: 0.25rem;
+  --z-space-2: 0.5rem;
+  --z-space-3: 0.75rem;
+  --z-space-4: 1rem;
+  --z-space-5: 1.25rem;
+  --z-space-6: 1.5rem;
+  --z-space-8: 2rem;
+  --z-radius-sm: 0.25rem;
+  --z-radius-control: 0.375rem;
+  --z-radius-card: 0.5rem;
+  --z-radius-lg: 0.75rem;
+  --z-radius-pill: 9999px;
+  --z-typography-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --z-typography-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --z-typography-size-xs: 0.75rem;
+  --z-typography-size-sm: 0.875rem;
+  --z-typography-size-base: 1rem;
+  --z-typography-size-lg: 1.125rem;
+  --z-typography-size-xl: 1.25rem;
+  --z-typography-line-normal: 1.5;
+  --z-typography-line-tight: 1.25;
+  --z-control-touch-min: 2.75rem;
+  --z-control-focus-width: 2px;
+  --z-control-focus-offset: 2px;
+  --z-control-sidebar-width: 15.625rem;
+  --z-shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.06);
+  --z-shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.1);
+  --z-motion-fast: 120ms;
+  --z-motion-normal: 200ms;
+  --z-motion-easing: cubic-bezier(0.2, 0, 0, 1);
+  --bs-primary: var(--z-color-primary);
+  --bs-secondary: var(--z-color-secondary);
+  --bs-success: var(--z-color-success);
+  --bs-warning: var(--z-color-warning);
+  --bs-danger: var(--z-color-danger);
+  --bs-info: var(--z-color-info);
+  --bs-body-bg: var(--z-color-canvas);
+  --bs-body-color: var(--z-color-text-default);
+  --bs-border-color: var(--z-color-border-default);
+  --bs-link-color: var(--z-color-text-link);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --z-motion-fast: 0ms;
+    --z-motion-normal: 0ms;
+  }
+}

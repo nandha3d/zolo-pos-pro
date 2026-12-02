@@ -1,6 +1,7 @@
 @props([
     'title' => 'Zolo-POS- Pro',
     'shortName' => 'ZP',
+    'header' => null,
     'subscriptionStatus' => 'active',
     'graceDaysLeft' => null,
     'rtl' => false,
@@ -15,30 +16,28 @@
     @vite(['resources/css/app.css', 'resources/js/app.ts'])
     @stack('styles')
 </head>
-<body class="bg-light">
+<body>
     @if ($subscriptionStatus === 'grace')
-        <div class="alert alert-warning rounded-0 mb-0 py-2 text-center" role="alert" data-testid="subscription-grace-banner">
+        <x-ui.alert variant="warning" dataTest="subscription-grace-banner">
             <strong>Subscription Expiring:</strong>
             Your offline subscription grace period has {{ $graceDaysLeft ?? 0 }} day(s) remaining. Please renew or upload a <code>.zolosub</code> key.
-        </div>
+        </x-ui.alert>
     @endif
 
     <div class="d-flex min-vh-100">
-        <aside id="zolo-sidebar" class="bg-dark text-white p-3 d-none d-lg-flex flex-column" style="width: 250px;">
+        <aside id="zolo-sidebar" class="z-sidebar p-3 d-none d-lg-flex flex-column">
             <div class="d-flex align-items-center gap-2 mb-4">
-                <span class="badge bg-primary fs-6" data-bs-toggle="tooltip" title="{{ $title }}">{{ $shortName }}</span>
+                <x-ui.badge variant="info" dataTest="sidebar-short-name">{{ $shortName }}</x-ui.badge>
                 <span class="fw-semibold text-truncate">{{ $title }}</span>
             </div>
-            <nav class="nav flex-column gap-1">
+            <nav class="nav flex-column gap-1" aria-label="Main Navigation">
                 {{ $sidebar ?? '' }}
             </nav>
         </aside>
 
         <div class="flex-grow-1 d-flex flex-column min-w-0">
-            <header class="bg-white border-bottom px-3 py-2 d-flex align-items-center justify-content-between">
-                <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#zoloMobileSidebar" aria-label="Toggle Menu">
-                    <i class="bi bi-list"></i>
-                </button>
+            <header class="z-topbar px-3 py-2 d-flex align-items-center justify-content-between">
+                <x-ui.button variant="quiet" size="sm" icon="menu" aria-label="Toggle Menu" data-bs-toggle="offcanvas" data-bs-target="#zoloMobileSidebar" />
                 <div class="fw-semibold text-truncate">{{ $header ?? $title }}</div>
                 <div>{{ $headerActions ?? '' }}</div>
             </header>
@@ -49,13 +48,13 @@
         </div>
     </div>
 
-    <div class="offcanvas offcanvas-start bg-dark text-white" tabindex="-1" id="zoloMobileSidebar">
+    <div class="offcanvas offcanvas-start z-sidebar" tabindex="-1" id="zoloMobileSidebar">
         <div class="offcanvas-header">
             <h5 class="offcanvas-title">{{ $title }}</h5>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
         </div>
         <div class="offcanvas-body">
-            <nav class="nav flex-column gap-1">
+            <nav class="nav flex-column gap-1" aria-label="Mobile Navigation">
                 {{ $sidebar ?? '' }}
             </nav>
         </div>
