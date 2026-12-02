@@ -250,6 +250,7 @@ final class NavigationRegistry
                             ['id' => 'catalog_ingredients', 'label' => 'Ingredients', 'icon' => 'box', 'route' => 'catalog.ingredients.index', 'module_id' => 217, 'action' => 'view'],
                             ['id' => 'catalog_units', 'label' => 'Units', 'icon' => 'sliders', 'route' => 'catalog.units.index', 'module_id' => 212, 'action' => 'view'],
                             ['id' => 'catalog_modifiers', 'label' => 'Modifiers', 'icon' => 'tag', 'route' => 'catalog.modifiers.index', 'module_id' => 223, 'action' => 'view'],
+                            ['id' => 'catalog_premade', 'label' => 'Pre-Made Foods', 'icon' => 'box', 'route' => 'catalog.pre-made-foods.index', 'module_id' => 325, 'action' => 'view'],
                             ['id' => 'promotions_list', 'label' => 'Promotions', 'icon' => 'tag', 'route' => 'promotions.index', 'module_id' => 118, 'action' => 'view'],
                         ],
                     ],

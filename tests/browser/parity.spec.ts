@@ -98,6 +98,7 @@ test('all recovered catalog, inventory, finance, workspace, and station routes r
         '/catalog/ingredients',
         '/catalog/units',
         '/catalog/modifiers',
+        '/catalog/pre-made-foods',
         '/promotions',
         '/inventory',
         '/inventory/adjustments',

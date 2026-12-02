@@ -2,6 +2,7 @@
 
 namespace App\Domain\Catalog\Services;
 
+use App\Domain\Finance\Support\Money;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -64,6 +65,88 @@ final class ExcelImportService
                     'purchase_unit_id' => 3,
                     'conversion_rate' => 1.0,
                     'consumption_unit_cost' => (float) $price,
+                    'user_id' => $userId,
+                    'company_id' => $companyId,
+                    'del_status' => 'Live',
+                ]);
+                $imported++;
+            }
+
+            return ['imported' => $imported, 'errors' => $errors];
+        });
+    }
+
+    /**
+     * Imports Food Menu items from CSV/XLSX (Code, Name, Sale Price, Category Name) scoped to company.
+     *
+     * @return array{imported: int, errors: array<int, string>}
+     */
+    public function importFoodMenus(UploadedFile $file, int $companyId, int $userId): array
+    {
+        $rows = $this->readValidatedRows($file);
+
+        return DB::transaction(function () use ($rows, $companyId, $userId): array {
+            $defaultCatId = (int) (DB::table('tbl_food_menu_categories')
+                ->where('company_id', $companyId)
+                ->where('del_status', 'Live')
+                ->orderBy('id')
+                ->value('id') ?? 0);
+
+            if ($defaultCatId <= 0) {
+                $defaultCatId = (int) DB::table('tbl_food_menu_categories')->insertGetId([
+                    'category_name' => 'General',
+                    'description' => 'Imported category',
+                    'order_by' => 0,
+                    'user_id' => $userId,
+                    'company_id' => $companyId,
+                    'del_status' => 'Live',
+                ]);
+            }
+
+            $categoriesByName = DB::table('tbl_food_menu_categories')
+                ->where('company_id', $companyId)
+                ->where('del_status', 'Live')
+                ->pluck('id', 'category_name')
+                ->all();
+
+            $imported = 0;
+            $errors = [];
+
+            foreach ($rows as $idx => $row) {
+                if ($idx === 0) {
+                    continue;
+                }
+                $code = trim((string) ($row[0] ?? ''));
+                $name = trim((string) ($row[1] ?? ''));
+                $priceRaw = $row[2] ?? '0';
+                $categoryName = trim((string) ($row[3] ?? ''));
+
+                if ($name === '') {
+                    $errors[] = "Row {$idx}: missing menu name.";
+
+                    continue;
+                }
+                if (! is_numeric($priceRaw) || (float) $priceRaw < 0) {
+                    $errors[] = "Row {$idx}: invalid price.";
+
+                    continue;
+                }
+
+                $price = Money::normalize((string) $priceRaw, 2);
+                $catId = ($categoryName !== '' && isset($categoriesByName[$categoryName]))
+                    ? (int) $categoriesByName[$categoryName]
+                    : $defaultCatId;
+
+                DB::table('tbl_food_menus')->insert([
+                    'code' => $code !== '' ? substr($code, 0, 50) : 'MNU-IMP-'.$idx,
+                    'name' => substr($name, 0, 250),
+                    'category_id' => $catId,
+                    'sale_price' => $price,
+                    'sale_price_take_away' => $price,
+                    'sale_price_delivery' => $price,
+                    'product_type' => 1,
+                    'veg_item' => 'Veg No',
+                    'beverage_item' => 'Beverage No',
                     'user_id' => $userId,
                     'company_id' => $companyId,
                     'del_status' => 'Live',

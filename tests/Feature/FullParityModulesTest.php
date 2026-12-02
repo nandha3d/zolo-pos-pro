@@ -29,6 +29,7 @@ final class FullParityModulesTest extends TestCase
             '/catalog/ingredients' => 'Ingredients',
             '/catalog/units' => 'Units',
             '/catalog/modifiers' => 'Modifiers',
+            '/catalog/pre-made-foods' => 'Pre-Made Foods',
             '/promotions' => 'Promotions',
         ] as $uri => $text) {
             $this->get($uri)->assertOk()->assertSee($text);
@@ -44,6 +45,12 @@ final class FullParityModulesTest extends TestCase
             ->value('id');
         $this->assertGreaterThan(0, $catId);
 
+        $this->put("/catalog/categories/{$catId}", [
+            'category_name' => 'Craft Burgers',
+            'order_by' => 2,
+        ])->assertRedirect(route('catalog.categories.index'));
+        $this->assertDatabaseHas('tbl_food_menu_categories', ['id' => $catId, 'category_name' => 'Craft Burgers']);
+
         $this->post('/catalog/units', [
             'unit_name' => 'Box',
             'description' => 'Packaged box unit',
@@ -54,27 +61,57 @@ final class FullParityModulesTest extends TestCase
             ->value('id');
         $this->assertGreaterThan(0, $unitId);
 
+        $this->post('/catalog/ingredient-categories', [
+            'category_name' => 'Artisan Bakery',
+            'description' => 'Buns and bread',
+        ])->assertRedirect(route('catalog.ingredients.index'));
+        $ingCatId = (int) DB::table('tbl_ingredient_categories')
+            ->where('company_id', 1)
+            ->where('category_name', 'Artisan Bakery')
+            ->value('id');
+        $this->assertGreaterThan(0, $ingCatId);
+
         $this->post('/catalog/ingredients', [
             'code' => 'ING-901',
             'name' => 'Brioche Bun',
+            'category_id' => $ingCatId,
             'unit_id' => $unitId,
             'purchase_price' => 1.50,
             'alert_quantity' => 10,
             'conversion_rate' => 1,
         ])->assertRedirect(route('catalog.ingredients.index'));
-        $this->assertDatabaseHas('tbl_ingredients', ['company_id' => 1, 'code' => 'ING-901']);
+        $ingId = (int) DB::table('tbl_ingredients')->where('company_id', 1)->where('code', 'ING-901')->value('id');
+        $this->assertGreaterThan(0, $ingId);
+
+        $this->post('/catalog/pre-made-foods', [
+            'code' => 'PM-901',
+            'name' => 'House Burger Sauce',
+            'category_id' => $ingCatId,
+            'unit_id' => $unitId,
+            'purchase_price' => 4.25,
+            'alert_quantity' => 3,
+            'recipe' => [
+                ['ingredient_id' => $ingId, 'consumption' => 0.25],
+            ],
+        ])->assertRedirect(route('catalog.pre-made-foods.index'));
+        $pmId = (int) DB::table('tbl_ingredients')->where('company_id', 1)->where('code', 'PM-901')->value('id');
+        $this->assertDatabaseHas('tbl_ingredients', ['id' => $pmId, 'ing_type' => 'Pre-made']);
+        $this->assertDatabaseHas('tbl_premade_ingredients', ['pre_made_id' => $pmId, 'ingredient_id' => $ingId]);
 
         $this->post('/catalog/modifiers', [
             'name' => 'Truffle Sauce',
             'price' => 2.25,
         ])->assertRedirect(route('catalog.modifiers.index'));
-        $this->assertDatabaseHas('tbl_modifiers', ['company_id' => 1, 'name' => 'Truffle Sauce']);
+        $modId = (int) DB::table('tbl_modifiers')->where('company_id', 1)->where('name', 'Truffle Sauce')->value('id');
+        $this->assertGreaterThan(0, $modId);
 
         $this->post('/catalog/menus', [
             'code' => 'FM-901',
             'name' => 'Wagyu Zinger',
             'category_id' => $catId,
             'sale_price' => 14.50,
+            'sale_price_take_away' => 15.00,
+            'sale_price_delivery' => 16.50,
             'product_type' => 1,
             'veg_item' => 'Veg No',
             'beverage_item' => 'Beverage No',
@@ -86,6 +123,24 @@ final class FullParityModulesTest extends TestCase
             ->value('id');
         $this->assertGreaterThan(0, $menuId);
 
+        $this->put("/catalog/menus/{$menuId}", [
+            'code' => 'FM-901',
+            'name' => 'Wagyu Zinger Deluxe',
+            'category_id' => $catId,
+            'sale_price' => 15.25,
+            'sale_price_take_away' => 15.75,
+            'sale_price_delivery' => 17.25,
+            'product_type' => 1,
+            'veg_item' => 'Veg No',
+            'beverage_item' => 'Beverage No',
+        ])->assertRedirect(route('catalog'));
+        $this->assertDatabaseHas('tbl_food_menus', ['id' => $menuId, 'name' => 'Wagyu Zinger Deluxe']);
+
+        $this->post("/catalog/menus/{$menuId}/modifiers", [
+            'modifier_ids' => [$modId],
+        ])->assertRedirect(route('catalog'));
+        $this->assertDatabaseHas('tbl_food_menus_modifiers', ['food_menu_id' => $menuId, 'modifier_id' => $modId]);
+
         $this->delete("/catalog/menus/{$menuId}")->assertRedirect(route('catalog'));
         $this->assertDatabaseHas('tbl_food_menus', ['id' => $menuId, 'del_status' => 'Deleted']);
 
@@ -96,7 +151,13 @@ final class FullParityModulesTest extends TestCase
             'type' => 1,
             'discount' => '15%',
         ])->assertRedirect(route('promotions.index'));
-        $this->assertDatabaseHas('tbl_promotions', ['company_id' => 1, 'title' => 'Weekend Combo Deal']);
+        $promoId = (int) DB::table('tbl_promotions')->where('company_id', 1)->where('title', 'Weekend Combo Deal')->value('id');
+        $this->assertGreaterThan(0, $promoId);
+
+        $this->post("/promotions/{$promoId}/toggle")->assertRedirect(route('promotions.index'));
+        $this->assertDatabaseHas('tbl_promotions', ['id' => $promoId, 'status' => 2]);
+        $this->delete("/promotions/{$promoId}")->assertRedirect(route('promotions.index'));
+        $this->assertDatabaseHas('tbl_promotions', ['id' => $promoId, 'del_status' => 'Deleted']);
     }
 
     public function test_inventory_operations_web_workflows(): void
