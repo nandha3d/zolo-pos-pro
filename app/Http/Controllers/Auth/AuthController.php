@@ -2,19 +2,24 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domain\Billing\Services\TenantOnboardingService;
 use App\Domain\Identity\Models\Company;
 use App\Domain\Identity\Models\ZoloUser;
+use App\Domain\Identity\Repositories\AuthIdentityRepository;
 use App\Domain\Identity\Services\LegacyPasswordAdapter;
 use App\Domain\Identity\Services\RbacService;
+use App\Domain\Identity\Services\TenantContext;
 use App\Domain\Settings\Models\PricingPlan;
 use App\Domain\Settings\Services\TenantSettingsResolver;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 final class AuthController extends Controller
 {
@@ -22,6 +27,9 @@ final class AuthController extends Controller
         private readonly LegacyPasswordAdapter $passwords,
         private readonly RbacService $rbac,
         private readonly TenantSettingsResolver $settingsResolver,
+        private readonly AuthIdentityRepository $identities,
+        private readonly TenantContext $tenantContext,
+        private readonly TenantOnboardingService $onboarding,
     ) {}
 
     public function login(Request $request): JsonResponse
@@ -49,70 +57,67 @@ final class AuthController extends Controller
 
         /** @var ZoloUser|null $user */
         $user = null;
-        $authenticated = false;
 
         if ($loginType === 1) {
             $email = (string) ($validated['email_address'] ?? '');
             $plain = (string) ($validated['password'] ?? '');
             if ($email !== '' && $plain !== '') {
-                /** @var ZoloUser|null $user */
-                $user = ZoloUser::query()
-                    ->withoutGlobalScope('tenant_company')
-                    ->where('email_address', $email)
-                    ->where('del_status', 'Live')
-                    ->first();
-
-                if ($user !== null) {
-                    $authenticated = $this->passwords->verifyAndUpgradePassword($user, $plain);
+                $candidate = $this->identities->findActiveByEmail($email);
+                if ($candidate !== null && $this->tenantContext->runInSystemScope(
+                    fn (): bool => $this->passwords->verifyAndUpgradePassword($candidate, $plain)
+                )) {
+                    $user = $candidate;
                 }
             }
         } else {
             $pin = (string) ($validated['login_pin'] ?? '');
             if ($pin !== '') {
-                $candidates = ZoloUser::query()
-                    ->withoutGlobalScope('tenant_company')
-                    ->where('del_status', 'Live')
-                    ->where(function ($q) use ($pin): void {
-                        $q->whereNotNull('login_pin_hash')
-                            ->orWhere('login_pin', $pin);
-                    })
-                    ->get();
-
-                foreach ($candidates as $candidate) {
-                    /** @var ZoloUser $candidate */
-                    if ($this->passwords->verifyAndUpgradePin($candidate, $pin)) {
-                        $user = $candidate;
-                        $authenticated = true;
-                        break;
-                    }
-                }
+                $user = $this->tenantContext->runInSystemScope(
+                    fn (): ?ZoloUser => $this->identities->findActiveByPin($pin, $this->passwords)
+                );
             }
         }
 
-        if (! $authenticated || $user === null) {
+        if ($user === null) {
             RateLimiter::hit($throttleKey, 60);
 
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
-        if ($user->active_status !== 'Active' || $user->will_login !== 'Yes') {
+        if ($user->active_status !== 'Active' || $user->will_login !== 'Yes' || $user->company_id === null) {
             RateLimiter::hit($throttleKey, 60);
 
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
-        if (! $user->isSuperAdmin() && $user->company_id !== null) {
-            /** @var Company|null $company */
-            $company = Company::query()->live()->find($user->company_id);
-            if ($company === null || $company->is_active !== 1 || $company->is_block_all_user === 'Yes') {
-                return response()->json(['message' => 'Company account is inactive or suspended.'], 403);
-            }
+        $membershipActive = DB::table('tenant_memberships')
+            ->where('company_id', (int) $user->company_id)
+            ->where('user_id', $user->id)
+            ->where('state', 'active')
+            ->whereNull('revoked_at')
+            ->exists();
+
+        if (! $membershipActive) {
+            RateLimiter::hit($throttleKey, 60);
+
+            return response()->json(['message' => 'Account access is suspended or requires review.'], 403);
+        }
+
+        /** @var Company|null $company */
+        $company = Company::query()->live()->find($user->company_id);
+        $lifecycle = (string) ($company->lifecycle_status ?? 'active');
+        if ($company === null
+            || $company->is_active !== 1
+            || $company->is_block_all_user === 'Yes'
+            || in_array($lifecycle, ['suspended', 'archived', 'pending_verification', 'provisioning'], true)
+        ) {
+            return response()->json(['message' => 'Company account is inactive or suspended.'], 403);
         }
 
         RateLimiter::clear($throttleKey);
 
         $user->last_login = now()->format('Y-m-d H:i:s');
-        $user->save();
+        $this->identities->saveCredentialsInSystemScope($user);
 
         if ($request->hasSession()) {
             Auth::login($user);
@@ -124,10 +129,6 @@ final class AuthController extends Controller
         $token = null;
         if (isset($validated['device_name']) || $request->is('api/*')) {
             $token = $user->createToken($validated['device_name'] ?? 'pos-client', ['*'])->plainTextToken;
-        }
-
-        if ($user->isSuperAdmin()) {
-            $this->rbac->recordAudit($user->id, 'SuperAdmin Login', 'Super Admin signed in.', $user->outlet_id);
         }
 
         return response()->json([
@@ -144,7 +145,7 @@ final class AuthController extends Controller
                 'assigned_outlets' => $user->assignedOutletIds(),
                 'language' => $user->language ?? 'english',
             ],
-            'settings' => $user->company_id ? $this->settingsResolver->resolve($user->company_id, $user->outlet_id) : [],
+            'settings' => $this->settingsResolver->resolve((int) $user->company_id, $user->outlet_id),
         ]);
     }
 
@@ -153,6 +154,31 @@ final class AuthController extends Controller
         $request->merge(['login_type' => $request->filled('login_pin') ? 2 : 1]);
 
         return $this->login($request);
+    }
+
+    public function webLogin(Request $request): RedirectResponse
+    {
+        if ($request->filled('login_pin') && ! $request->filled('login_type')) {
+            $request->merge(['login_type' => 2]);
+        }
+
+        $response = $this->login($request);
+        if ($response->getStatusCode() !== 200) {
+            $data = json_decode((string) $response->getContent(), true);
+
+            return redirect()->route('login')
+                ->withInput($request->only('email_address'))
+                ->withErrors(['auth' => (string) ($data['message'] ?? 'Invalid credentials.')]);
+        }
+
+        return redirect()->intended(route('dashboard'));
+    }
+
+    public function webLogout(Request $request): RedirectResponse
+    {
+        $this->logout($request);
+
+        return redirect()->route('login')->with('status', 'Signed out successfully.');
     }
 
     public function logout(Request $request): JsonResponse
@@ -167,6 +193,8 @@ final class AuthController extends Controller
             $request->session()->invalidate();
             $request->session()->regenerateToken();
         }
+
+        Auth::forgetGuards();
 
         return response()->json(['message' => 'Logged out.']);
     }
@@ -275,12 +303,7 @@ final class AuthController extends Controller
         }
         RateLimiter::hit($throttleKey, 300);
 
-        /** @var ZoloUser|null $user */
-        $user = ZoloUser::query()
-            ->withoutGlobalScope('tenant_company')
-            ->where('email_address', $validated['email_address'])
-            ->where('del_status', 'Live')
-            ->first();
+        $user = $this->identities->findActiveByEmail($validated['email_address']);
 
         if ($user !== null) {
             $token = Str::random(40);
@@ -315,13 +338,7 @@ final class AuthController extends Controller
             return response()->json(['message' => 'Invalid or expired reset token.'], 422);
         }
 
-        /** @var ZoloUser|null $user */
-        $user = ZoloUser::query()
-            ->withoutGlobalScope('tenant_company')
-            ->where('email_address', $validated['email_address'])
-            ->where('del_status', 'Live')
-            ->first();
-
+        $user = $this->identities->findActiveByEmail($validated['email_address']);
         if ($user === null) {
             return response()->json(['message' => 'Invalid or expired reset token.'], 422);
         }
@@ -330,7 +347,7 @@ final class AuthController extends Controller
         $user->password_algo = 'argon2id';
         $user->password_rehashed_at = now()->toDateTimeString();
         $user->must_reset_password = false;
-        $user->save();
+        $this->identities->saveCredentialsInSystemScope($user);
 
         DB::table('password_reset_tokens')->where('email', $validated['email_address'])->delete();
 
@@ -350,68 +367,21 @@ final class AuthController extends Controller
 
         $validated = $request->validate([
             'business_name' => ['required', 'string', 'max:50'],
-            'full_name' => ['required', 'string', 'max:25'],
-            'email_address' => ['required', 'email', 'max:50'],
+            'full_name' => ['required', 'string', 'max:60'],
+            'email_address' => ['required', 'email', 'max:191'],
             'phone' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string', 'min:8', 'max:255'],
-            'plan_id' => ['required', 'integer', 'exists:tbl_pricing_plans,id'],
+            'plan_id' => ['nullable', 'integer', 'exists:tbl_pricing_plans,id'],
+            'saas_plan_id' => ['nullable', 'integer'],
         ]);
 
-        $exists = ZoloUser::query()
-            ->withoutGlobalScope('tenant_company')
-            ->where('email_address', $validated['email_address'])
-            ->where('del_status', 'Live')
-            ->exists();
-
-        if ($exists) {
-            return response()->json(['message' => 'Email address is already registered.'], 422);
+        try {
+            $result = $this->onboarding->registerPendingTenant($validated, false);
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        /** @var PricingPlan $plan */
-        $plan = PricingPlan::query()->live()->findOrFail((int) $validated['plan_id']);
-
-        $result = DB::transaction(function () use ($validated, $plan): array {
-            $companyId = (int) DB::table('tbl_companies')->insertGetId([
-                'business_name' => $validated['business_name'],
-                'short_name' => strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $validated['business_name']) ?: 'ZP', 0, 2)),
-                'phone' => $validated['phone'],
-                'plan_id' => $plan->id,
-                'monthly_cost' => $plan->monthly_cost,
-                'is_active' => 1,
-                'del_status' => 'Live',
-                'created_date' => now(),
-            ]);
-
-            $outletId = (int) DB::table('tbl_outlets')->insertGetId([
-                'outlet_name' => $validated['business_name'].' Main',
-                'outlet_code' => 'OUT-'.$companyId,
-                'phone' => $validated['phone'],
-                'email' => $validated['email_address'],
-                'company_id' => $companyId,
-                'active_status' => 'active',
-                'del_status' => 'Live',
-            ]);
-
-            $userId = (int) DB::table('tbl_users')->insertGetId([
-                'full_name' => $validated['full_name'],
-                'phone' => $validated['phone'],
-                'email_address' => $validated['email_address'],
-                'password' => $this->passwords->hashPassword($validated['password']),
-                'password_algo' => 'argon2id',
-                'designation' => 'Admin',
-                'will_login' => 'Yes',
-                'role' => 'Admin',
-                'outlet_id' => $outletId,
-                'outlets' => (string) $outletId,
-                'company_id' => $companyId,
-                'active_status' => 'Active',
-                'del_status' => 'Live',
-            ]);
-
-            return ['company_id' => $companyId, 'outlet_id' => $outletId, 'user_id' => $userId];
-        });
-
-        return response()->json(['message' => 'Tenant registered.', 'data' => $result], 201);
+        return response()->json(['message' => 'Tenant registered and pending email verification.', 'data' => $result], 201);
     }
 
     public function accessDenied(): JsonResponse

@@ -1,0 +1,11 @@
+entitlement_key,value_type,starter,growth,enterprise,enforcement_point,behavior_under_downgrade_or_restriction
+outlets,limit,2,10,unlimited,"OutletController::store (runWithQuotaSlot)",Blocks new outlet creation; existing outlets stay active
+users,limit,15,100,unlimited,"UserController::store (runWithQuotaSlot)",Blocks new user creation; existing staff preserved
+registers,limit,4,25,unlimited,"CounterController::store (runWithQuotaSlot)",Blocks new register/counter creation
+devices,limit,4,25,unlimited,"DeviceLicensingService::createPairingCode / completePairing",Blocks new device pairing; paired devices stay active
+kds,boolean,true,true,true,"EntitlementService::hasFeature",Read-only view if disabled
+export_reporting,boolean,true,true,true,"GET /api/v1/reports/* + /exports/qr (entitled middleware)",Preserved under billing restriction for lawful financial export
+online_ordering,boolean,true,true,true,"EntitlementService::hasFeature",Disabled when plan lacks online ordering
+api_access,boolean,false,true,true,"EntitlementService::hasFeature",Blocks external API key provisioning on Starter
+integrations,boolean,false,true,true,"EntitlementService::hasFeature",Blocks external app installation on Starter
+storage_mb,limit,2048,10240,unlimited,"SecureUploadService",Blocks new uploads once quota reached; downloads preserved

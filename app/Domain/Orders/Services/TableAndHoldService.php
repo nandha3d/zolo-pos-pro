@@ -3,8 +3,10 @@
 namespace App\Domain\Orders\Services;
 
 use App\Domain\Identity\Services\RbacService;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use stdClass;
 
 /**
  * Manages POS holds, table moves/merges/splits, and restaurant reservations.
@@ -277,5 +279,63 @@ final class TableAndHoldService
 
             return $newOrderId;
         });
+    }
+
+    /**
+     * @return Collection<int, stdClass>
+     */
+    public function listReservations(int $companyId, int $outletId): Collection
+    {
+        return DB::table('tbl_reservations')
+            ->where('company_id', $companyId)
+            ->where('outlet_id', $outletId)
+            ->where('del_status', 'Live')
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    /**
+     * @return Collection<int, stdClass>
+     */
+    public function getPublicOrderStatus(int $companyId, int $outletId): Collection
+    {
+        return DB::table('tbl_kitchen_sales')
+            ->where('company_id', $companyId)
+            ->where('outlet_id', $outletId)
+            ->where('del_status', 'Live')
+            ->orderByDesc('id')
+            ->limit(30)
+            ->get(['sale_no', 'token_number', 'status', 'order_status', 'order_type']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    public function createPublicReservation(int $companyId, int $outletId, array $validated): ?int
+    {
+        $outletValid = DB::table('tbl_outlets')
+            ->where('id', $outletId)
+            ->where('company_id', $companyId)
+            ->where('del_status', 'Live')
+            ->where('active_status', 'active')
+            ->exists();
+
+        if (! $outletValid) {
+            return null;
+        }
+
+        return (int) DB::table('tbl_reservations')->insertGetId([
+            'company_id' => $companyId,
+            'outlet_id' => $outletId,
+            'name' => $validated['name'],
+            'phone' => $validated['phone'],
+            'email' => $validated['email'] ?? null,
+            'number_of_guest' => (int) $validated['number_of_guest'],
+            'reservation_date' => $validated['reservation_date'],
+            'reservation_time' => $validated['reservation_time'],
+            'notes' => $validated['notes'] ?? null,
+            'status' => 'Pending',
+            'del_status' => 'Live',
+        ]);
     }
 }

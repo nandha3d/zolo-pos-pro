@@ -27,7 +27,7 @@ final class PrinterController extends Controller
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        $query = Printer::query()->forCompany((int) $this->tenantContext->companyId())->live();
+        $query = Printer::query()->live();
         if ($this->tenantContext->outletId() !== null) {
             $query->where('outlet_id', $this->tenantContext->outletId());
         }
@@ -71,7 +71,7 @@ final class PrinterController extends Controller
         /** @var ZoloUser $actor */
         $actor = $request->user();
         /** @var Printer|null $printer */
-        $printer = Printer::query()->withoutGlobalScope('tenant_company')->live()->find($id);
+        $printer = Printer::query()->live()->find($id);
         if ($printer === null) {
             return response()->json(['message' => 'Printer not found.'], 404);
         }

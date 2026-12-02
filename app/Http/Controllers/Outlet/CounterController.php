@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Outlet;
 
+use App\Domain\Billing\Services\EntitlementService;
 use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Policies\TenantResourcePolicy;
 use App\Domain\Identity\Services\RbacService;
@@ -10,6 +11,7 @@ use App\Domain\Outlet\Models\Counter;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use RuntimeException;
 
 final class CounterController extends Controller
 {
@@ -17,6 +19,7 @@ final class CounterController extends Controller
         private readonly TenantResourcePolicy $policy,
         private readonly TenantContext $tenantContext,
         private readonly RbacService $rbac,
+        private readonly EntitlementService $entitlements,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -27,7 +30,7 @@ final class CounterController extends Controller
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        $query = Counter::query()->forCompany((int) $this->tenantContext->companyId())->live();
+        $query = Counter::query()->live();
         if ($this->tenantContext->outletId() !== null) {
             $query->where('outlet_id', (string) $this->tenantContext->outletId());
         }
@@ -55,17 +58,25 @@ final class CounterController extends Controller
             return response()->json(['message' => 'Outlet access denied.'], 403);
         }
 
-        $counter = Counter::query()->create([
-            'name' => $validated['name'],
-            'outlet_id' => (string) $validated['outlet_id'],
-            'invoice_printer_id' => (int) ($validated['invoice_printer_id'] ?? 0),
-            'bill_printer_id' => (int) ($validated['bill_printer_id'] ?? 0),
-            'description' => $validated['description'] ?? null,
-            'added_date' => now()->format('Y-m-d'),
-            'user_id' => $actor->id,
-            'company_id' => (int) $this->tenantContext->companyId(),
-            'del_status' => 'Live',
-        ]);
+        $companyId = $this->tenantContext->requireCompanyId();
+
+        try {
+            $counter = $this->entitlements->runWithQuotaSlot($companyId, 'registers', fn (): Counter => Counter::query()->create([
+                'name' => $validated['name'],
+                'outlet_id' => (string) $validated['outlet_id'],
+                'invoice_printer_id' => (int) ($validated['invoice_printer_id'] ?? 0),
+                'bill_printer_id' => (int) ($validated['bill_printer_id'] ?? 0),
+                'description' => $validated['description'] ?? null,
+                'added_date' => now()->format('Y-m-d'),
+                'user_id' => $actor->id,
+                'company_id' => $companyId,
+                'del_status' => 'Live',
+            ]));
+        } catch (RuntimeException $e) {
+            $code = in_array((int) $e->getCode(), [402, 403], true) ? (int) $e->getCode() : 402;
+
+            return response()->json(['message' => $e->getMessage()], $code);
+        }
 
         return response()->json(['data' => $counter], 201);
     }
@@ -75,7 +86,7 @@ final class CounterController extends Controller
         /** @var ZoloUser $actor */
         $actor = $request->user();
         /** @var Counter|null $counter */
-        $counter = Counter::query()->withoutGlobalScope('tenant_company')->live()->find($id);
+        $counter = Counter::query()->live()->find($id);
         if ($counter === null) {
             return response()->json(['message' => 'Counter not found.'], 404);
         }

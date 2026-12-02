@@ -1,5 +1,5 @@
 @props([
-    'siteName' => 'Zolo-POS- Pro',
+    'siteName' => 'Zolo POS Pro',
     'secondaryLanguage' => 'none',
     'zatcaStatus' => 'unknown',
     'zatcaEnvironment' => 'sandbox',
@@ -13,8 +13,8 @@
         <x-ui.card>
             <div class="row g-3">
                 <div class="col-md-6">
-                    <x-ui.field for="site_name" label="White-Label Site Name">
-                        <x-ui.input name="site_name" :value="$siteName" />
+                    <x-ui.field for="site_name" label="White-Label Site Name" :required="true">
+                        <x-ui.input name="site_name" :value="$siteName" :required="true" />
                     </x-ui.field>
                 </div>
 

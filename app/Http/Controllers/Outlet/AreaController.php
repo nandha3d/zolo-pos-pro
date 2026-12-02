@@ -27,7 +27,7 @@ final class AreaController extends Controller
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        $query = Area::query()->forCompany((int) $this->tenantContext->companyId())->live();
+        $query = Area::query()->live();
         if ($this->tenantContext->outletId() !== null) {
             $query->where('outlet_id', $this->tenantContext->outletId());
         }
@@ -66,7 +66,7 @@ final class AreaController extends Controller
         /** @var ZoloUser $actor */
         $actor = $request->user();
         /** @var Area|null $area */
-        $area = Area::query()->withoutGlobalScope('tenant_company')->live()->find($id);
+        $area = Area::query()->live()->find($id);
         if ($area === null) {
             return response()->json(['message' => 'Area not found.'], 404);
         }

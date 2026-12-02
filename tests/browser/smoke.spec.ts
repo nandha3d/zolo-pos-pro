@@ -19,6 +19,8 @@ test('Vite production manifest contains all required B02 entrypoints', () => {
         'resources/js/online-order.ts',
         'resources/js/admin.ts',
         'resources/js/table-designer.ts',
+        'resources/js/platform.ts',
+        'resources/js/saas-ui.ts',
     ];
 
     for (const entry of required) {

@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Domain\Messaging\Services\MessagingService;
+use App\Jobs\Middleware\EstablishTenantContextMiddleware;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -23,7 +24,16 @@ final class SendSmsNotificationJob implements ShouldQueue
         public readonly int $userId,
         public readonly string $recipient,
         public readonly string $message,
+        public readonly ?string $correlationId = null,
     ) {}
+
+    /**
+     * @return array<int, object>
+     */
+    public function middleware(): array
+    {
+        return [new EstablishTenantContextMiddleware];
+    }
 
     public function handle(MessagingService $messaging): void
     {

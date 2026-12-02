@@ -1,5 +1,6 @@
 @props([
     'variant' => 'info',
+    'id' => null,
     'dataTest' => null,
 ])
 @php
@@ -11,6 +12,6 @@
     ];
     $cls = $variants[$variant] ?? $variants['info'];
 @endphp
-<span class="badge {{ $cls }}" @if ($dataTest) data-testid="{{ $dataTest }}" @endif>
+<span class="badge {{ $cls }}" @if ($id) id="{{ $id }}" @endif @if ($dataTest) data-testid="{{ $dataTest }}" @endif>
     {{ $slot }}
 </span>

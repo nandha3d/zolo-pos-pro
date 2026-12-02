@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Billing\Services\SaasPlanBackfillService;
 use App\Domain\Identity\Services\LegacyPasswordAdapter;
+use App\Domain\Identity\Services\TenantBackfillService;
 use App\Domain\Settings\Services\TenantSettingsResolver;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +34,7 @@ class SanitizedBaselineSeeder extends Seeder
         $this->seedInfrastructureAndCatalog();
         $this->seedCustomersSuppliersAndPayments();
         $this->seedBaselineTransactions();
+        app(TenantBackfillService::class)->backfill();
     }
 
     private function seedCompanies(TenantSettingsResolver $settingsResolver): void
@@ -488,5 +491,7 @@ class SanitizedBaselineSeeder extends Seeder
             ['id' => 1, 'ingredient_id' => 1, 'consumption' => 1.00, 'sale_consumption_id' => 1, 'sales_id' => 1, 'order_status' => 3, 'food_menu_id' => 1, 'user_id' => 4, 'outlet_id' => 1, 'del_status' => 'Live', 'cost' => 2.50, 'status' => 1],
             ['id' => 2, 'ingredient_id' => 2, 'consumption' => 1.00, 'sale_consumption_id' => 1, 'sales_id' => 1, 'order_status' => 3, 'food_menu_id' => 1, 'user_id' => 4, 'outlet_id' => 1, 'del_status' => 'Live', 'cost' => 0.50, 'status' => 1],
         ]);
+
+        app(SaasPlanBackfillService::class)->syncPlansAndSubscriptions();
     }
 }

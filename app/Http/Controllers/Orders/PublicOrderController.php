@@ -6,14 +6,14 @@ use App\Domain\Identity\Services\QrTokenService;
 use App\Domain\Orders\Actions\GetPosCatalogAction;
 use App\Domain\Orders\Actions\SaveRunningOrderAction;
 use App\Domain\Orders\Services\PrintJobService;
+use App\Domain\Orders\Services\TableAndHoldService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Handles scoped QR self-order, online-order, invoice lookup, reservations,
- * and customer order-status screen with zero PII leakage.
+ * Handles purpose-bound QR self-order, online-order, invoice lookup, reservations,
+ * and customer order-status screen with zero PII leakage and zero raw ID enumeration.
  */
 final class PublicOrderController extends Controller
 {
@@ -22,6 +22,7 @@ final class PublicOrderController extends Controller
         private readonly GetPosCatalogAction $catalog,
         private readonly SaveRunningOrderAction $saveRunningOrder,
         private readonly PrintJobService $printJobs,
+        private readonly TableAndHoldService $tableHold,
     ) {}
 
     public function selfOrderEntry(string $token): JsonResponse
@@ -98,17 +99,18 @@ final class PublicOrderController extends Controller
     public function orderStatusScreenData(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'company_id' => ['required', 'integer'],
-            'outlet_id' => ['required', 'integer'],
+            'token' => ['required', 'string', 'min:16', 'max:128'],
         ]);
 
-        $orders = DB::table('tbl_kitchen_sales')
-            ->where('company_id', (int) $validated['company_id'])
-            ->where('outlet_id', (int) $validated['outlet_id'])
-            ->where('del_status', 'Live')
-            ->orderByDesc('id')
-            ->limit(30)
-            ->get(['sale_no', 'token_number', 'status', 'order_status', 'order_type']);
+        $qr = $this->qrTokens->resolve((string) $validated['token'], 'display');
+        if ($qr === null) {
+            return response()->json(['message' => 'Invalid or expired display token.'], 403);
+        }
+
+        $orders = $this->tableHold->getPublicOrderStatus(
+            (int) data_get($qr, 'company_id'),
+            (int) data_get($qr, 'outlet_id')
+        );
 
         return response()->json(['data' => $orders]);
     }
@@ -116,8 +118,7 @@ final class PublicOrderController extends Controller
     public function createReservation(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'company_id' => ['required', 'integer', 'exists:tbl_companies,id'],
-            'outlet_id' => ['required', 'integer', 'exists:tbl_outlets,id'],
+            'token' => ['required', 'string', 'min:16', 'max:128'],
             'name' => ['required', 'string', 'max:250'],
             'phone' => ['required', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:100'],
@@ -127,29 +128,20 @@ final class PublicOrderController extends Controller
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $outletValid = DB::table('tbl_outlets')
-            ->where('id', (int) $validated['outlet_id'])
-            ->where('company_id', (int) $validated['company_id'])
-            ->where('del_status', 'Live')
-            ->exists();
-
-        if (! $outletValid) {
-            return response()->json(['message' => 'Outlet does not belong to company.'], 422);
+        $qr = $this->qrTokens->resolve((string) $validated['token'], 'reservation');
+        if ($qr === null) {
+            return response()->json(['message' => 'Invalid or expired reservation token.'], 403);
         }
 
-        $id = (int) DB::table('tbl_reservations')->insertGetId([
-            'company_id' => (int) $validated['company_id'],
-            'outlet_id' => (int) $validated['outlet_id'],
-            'name' => $validated['name'],
-            'phone' => $validated['phone'],
-            'email' => $validated['email'] ?? null,
-            'number_of_guest' => (int) $validated['number_of_guest'],
-            'reservation_date' => $validated['reservation_date'],
-            'reservation_time' => $validated['reservation_time'],
-            'notes' => $validated['notes'] ?? null,
-            'status' => 'Pending',
-            'del_status' => 'Live',
-        ]);
+        $id = $this->tableHold->createPublicReservation(
+            (int) data_get($qr, 'company_id'),
+            (int) data_get($qr, 'outlet_id'),
+            $validated
+        );
+
+        if ($id === null) {
+            return response()->json(['message' => 'Outlet is inactive or unavailable.'], 422);
+        }
 
         return response()->json(['data' => ['reservation_id' => $id]], 201);
     }

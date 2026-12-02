@@ -3,9 +3,7 @@
 namespace App\Domain\Settings\Services;
 
 use App\Domain\Identity\Models\Company;
-use App\Domain\Outlet\Models\Outlet;
-use App\Domain\Settings\Models\Plugin;
-use App\Domain\Settings\Models\Setting;
+use App\Domain\Identity\Support\TenantQuery;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 
@@ -20,24 +18,31 @@ final class TenantSettingsResolver
      */
     public function resolve(int $companyId, ?int $outletId = null): array
     {
+        if ($companyId <= 0) {
+            return [];
+        }
+
         /** @var Company|null $company */
         $company = Company::query()->live()->find($companyId);
         if ($company === null) {
             return [];
         }
 
-        /** @var Setting|null $setting */
-        $setting = Setting::query()->forCompany($companyId)->live()->first();
-        /** @var Outlet|null $outlet */
+        $setting = TenantQuery::table('tbl_settings', $companyId)
+            ->where('del_status', 'Live')
+            ->first();
+
         $outlet = $outletId !== null
-            ? Outlet::query()->forCompany($companyId)->live()->find($outletId)
+            ? TenantQuery::table('tbl_outlets', $companyId)
+                ->where('del_status', 'Live')
+                ->where('id', $outletId)
+                ->first(['id', 'outlet_name', 'outlet_code', 'has_kitchen', 'is_zatca_enable'])
             : null;
 
         $whiteLabel = $this->decodeJson($company->white_label);
         $taxRates = $this->decodeJson($company->tax_setting);
-        $activePlugins = Plugin::query()
-            ->forCompany($companyId)
-            ->live()
+        $activePlugins = TenantQuery::table('tbl_plugins', $companyId)
+            ->where('del_status', 'Live')
             ->where('active_status', 'Active')
             ->pluck('name')
             ->all();
@@ -70,7 +75,7 @@ final class TenantSettingsResolver
                 'footer' => $footer ?? ($whiteLabel['footer'] ?? $company->business_name),
                 'system_logo' => $systemLogo ?? ($whiteLabel['system_logo'] ?? null),
             ],
-            'outlet' => $outlet?->only(['id', 'outlet_name', 'outlet_code', 'has_kitchen', 'is_zatca_enable']),
+            'outlet' => $outlet !== null ? (array) $outlet : null,
             'active_plugins' => $activePlugins,
             'saas_enabled' => $this->isSaasEnabled($company, $activePlugins),
         ];

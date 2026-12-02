@@ -2,6 +2,7 @@ export interface ScopePartition {
     tenantId: number | string;
     outletId: number | string;
     deviceId: string;
+    userId?: number | string;
 }
 
 export interface PendingOperation {
@@ -15,7 +16,7 @@ export interface PendingOperation {
     payload_hash: string;
     created_at: string;
     attempts: number;
-    status: 'pending' | 'syncing' | 'conflict' | 'failed';
+    status: 'pending' | 'syncing' | 'conflict' | 'failed' | 'synced';
     last_error: string | null;
 }
 
@@ -27,11 +28,12 @@ export interface CatalogSnapshot {
 }
 
 const DB_NAME = 'zolo_pos_offline';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const LEGACY_DB_NAME = 'irestora_plus';
 
 export function makePartitionKey(scope: ScopePartition): string {
-    return `${scope.tenantId}:${scope.outletId}:${scope.deviceId}`;
+    const userPart = scope.userId !== undefined && scope.userId !== '' ? String(scope.userId) : 'anon';
+    return `${scope.tenantId}:${scope.outletId}:${scope.deviceId}:${userPart}`;
 }
 
 export function openOfflineDb(): Promise<IDBDatabase> {
@@ -77,9 +79,9 @@ export async function listPendingOperations(scope: ScopePartition): Promise<Pend
         const index = tx.objectStore('operations').index('by_partition');
         const req = index.getAll(IDBKeyRange.only(partitionKey));
         req.onsuccess = () => {
-            const rows = (req.result as PendingOperation[]).sort((a, b) =>
-                a.created_at.localeCompare(b.created_at),
-            );
+            const rows = (req.result as PendingOperation[])
+                .filter((row) => row.status !== 'synced')
+                .sort((a, b) => a.created_at.localeCompare(b.created_at));
             db.close();
             resolve(rows);
         };
@@ -90,11 +92,72 @@ export async function listPendingOperations(scope: ScopePartition): Promise<Pend
     });
 }
 
-export async function deletePendingOperation(operationId: string): Promise<void> {
+/**
+ * Removes an operation only after verifying partition ownership and reconciled status.
+ * Unsynced pending operations are never silently deleted.
+ */
+export async function deletePendingOperation(
+    operationId: string,
+    scope?: ScopePartition,
+): Promise<void> {
     const db = await openOfflineDb();
+    const expectedPartition = scope ? makePartitionKey(scope) : null;
+
     return new Promise((resolve, reject) => {
         const tx = db.transaction(['operations'], 'readwrite');
-        tx.objectStore('operations').delete(operationId);
+        const store = tx.objectStore('operations');
+        const getReq = store.get(operationId);
+
+        getReq.onsuccess = () => {
+            const existing = getReq.result as PendingOperation | undefined;
+            if (!existing) {
+                return;
+            }
+            if (expectedPartition !== null && existing.partition_key !== expectedPartition) {
+                tx.abort();
+                reject(new Error('OFFLINE_PARTITION_OWNERSHIP_DENIED'));
+                return;
+            }
+            if (existing.status !== 'synced') {
+                tx.abort();
+                reject(new Error('CANNOT_DELETE_UNSYNCED_OPERATION'));
+                return;
+            }
+            store.delete(operationId);
+        };
+        tx.oncomplete = () => {
+            db.close();
+            resolve();
+        };
+        tx.onerror = () => {
+            db.close();
+            reject(tx.error);
+        };
+    });
+}
+
+export async function markOperationSynced(operationId: string, scope: ScopePartition): Promise<void> {
+    const db = await openOfflineDb();
+    const expectedPartition = makePartitionKey(scope);
+
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(['operations'], 'readwrite');
+        const store = tx.objectStore('operations');
+        const getReq = store.get(operationId);
+
+        getReq.onsuccess = () => {
+            const existing = getReq.result as PendingOperation | undefined;
+            if (!existing) {
+                return;
+            }
+            if (existing.partition_key !== expectedPartition) {
+                tx.abort();
+                reject(new Error('OFFLINE_PARTITION_OWNERSHIP_DENIED'));
+                return;
+            }
+            existing.status = 'synced';
+            store.put(existing);
+        };
         tx.oncomplete = () => {
             db.close();
             resolve();
@@ -120,6 +183,20 @@ export async function saveCatalogSnapshot(snapshot: CatalogSnapshot): Promise<vo
             reject(tx.error);
         };
     });
+}
+
+/**
+ * Clears in-memory/DOM session indicators when switching users or locking terminal,
+ * while preserving all unsynchronised IndexedDB operations safely under their original partition.
+ */
+export function lockOfflineUiOnUserSwitch(): void {
+    if (typeof document === 'undefined') {
+        return;
+    }
+    const modalBody = document.getElementById('remaining-sync-table-body');
+    modalBody?.replaceChildren();
+    const cartItems = document.getElementById('pos-cart-items');
+    cartItems?.replaceChildren();
 }
 
 /**

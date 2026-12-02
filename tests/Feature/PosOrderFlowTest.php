@@ -40,7 +40,7 @@ final class PosOrderFlowTest extends TestCase
         $token = $this->loginCashier();
 
         // Tampered client_total_payable must fail 422
-        $this->withToken($token)->postJson('/api/v1/pos/sales', [
+        $this->withToken($token)->withHeader('X-Idempotency-Key', 'sale-tamper-001')->postJson('/api/v1/pos/sales', [
             'order_type' => 1,
             'client_total_payable' => 1.00,
             'items' => [
@@ -122,7 +122,7 @@ final class PosOrderFlowTest extends TestCase
     {
         $token = $this->loginAs('admin@zolo.test');
 
-        $o1 = $this->withToken($token)->postJson('/api/v1/pos/running-orders', [
+        $o1 = $this->withToken($token)->withHeader('X-Idempotency-Key', 'ro-create-001')->postJson('/api/v1/pos/running-orders', [
             'order_type' => 1,
             'table_id' => 1,
             'items' => [['food_menu_id' => 1, 'qty' => 1]],
@@ -130,7 +130,7 @@ final class PosOrderFlowTest extends TestCase
         $ks1 = (int) $o1->json('data.kitchen_sale_id');
 
         // Stale revision 0 rejected with 409
-        $this->withToken($token)->postJson('/api/v1/pos/running-orders', [
+        $this->withToken($token)->withHeader('X-Idempotency-Key', 'ro-update-001')->postJson('/api/v1/pos/running-orders', [
             'kitchen_sale_id' => $ks1,
             'expected_revision' => 99,
             'order_type' => 1,
@@ -144,7 +144,7 @@ final class PosOrderFlowTest extends TestCase
         ])->assertOk();
 
         // Create second order and merge into first, then split
-        $o2 = $this->withToken($token)->postJson('/api/v1/pos/running-orders', [
+        $o2 = $this->withToken($token)->withHeader('X-Idempotency-Key', 'ro-create-002')->postJson('/api/v1/pos/running-orders', [
             'order_type' => 1,
             'table_id' => 2,
             'items' => [['food_menu_id' => 2, 'qty' => 1]],
@@ -163,21 +163,21 @@ final class PosOrderFlowTest extends TestCase
         $this->assertGreaterThan(0, (int) $split->json('data.new_kitchen_sale_id'));
 
         // Hold order
-        $hold = $this->withToken($token)->postJson('/api/v1/pos/holds', [
+        $hold = $this->withToken($token)->withHeader('X-Idempotency-Key', 'hold-create-001')->postJson('/api/v1/pos/holds', [
             'order_type' => 1,
             'items' => [['food_menu_id' => 1, 'qty' => 1]],
         ])->assertStatus(201);
         $this->assertStringStartsWith('H-', (string) $hold->json('data.sale_no'));
 
         // Finalize sale & partial refund
-        $sale = $this->withToken($token)->postJson('/api/v1/pos/sales', [
+        $sale = $this->withToken($token)->withHeader('X-Idempotency-Key', 'sale-final-002')->postJson('/api/v1/pos/sales', [
             'order_type' => 1,
             'items' => [['food_menu_id' => 1, 'qty' => 2]],
         ])->assertStatus(201);
         $saleId = (int) $sale->json('data.sale_id');
         $saleDetailId = (int) DB::table('tbl_sales_details')->where('sales_id', $saleId)->value('id');
 
-        $refund = $this->withToken($token)->postJson("/api/v1/pos/sales/{$saleId}/refund", [
+        $refund = $this->withToken($token)->withHeader('X-Idempotency-Key', 'refund-op-001')->postJson("/api/v1/pos/sales/{$saleId}/refund", [
             'payment_method_id' => 1,
             'reason' => 'Customer changed mind on 1 burger',
             'items' => [['sale_detail_id' => $saleDetailId, 'qty' => 1]],

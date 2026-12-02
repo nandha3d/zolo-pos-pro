@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Billing\SubscriptionController;
 use App\Http\Controllers\Catalog\CatalogController;
 use App\Http\Controllers\Finance\OperationsFinanceController;
 use App\Http\Controllers\HealthController;
@@ -35,18 +36,26 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/forgot-password/request', [AuthController::class, 'forgotPasswordStepOne'])->name('api.auth.forgot.request');
     Route::post('/auth/forgot-password/complete', [AuthController::class, 'forgotPasswordStepDone'])->name('api.auth.forgot.complete');
     Route::match(['GET', 'POST'], '/saas/singup', [AuthController::class, 'singup'])->name('api.saas.singup');
+    Route::post('/saas/verify-email', [SubscriptionController::class, 'verifyEmail'])
+        ->middleware('throttle:10,1')
+        ->name('api.saas.verify-email');
+    Route::post('/devices/complete-pairing', [SubscriptionController::class, 'completePairing'])
+        ->middleware('throttle:10,1')
+        ->name('api.devices.complete-pairing');
     Route::get('/saas/plans', [PaymentController::class, 'saasPlans'])->name('api.saas.plans');
 
     // Legacy IR_api waiter login entrypoints (authenticated endpoints live under Sanctum below)
     Route::post('/ir-api/waiter_login_check', [WaiterApiController::class, 'loginCheck']);
     Route::post('/ir-api/waiter_login_pin_check', [WaiterApiController::class, 'loginCheck']);
 
-    // Scoped QR public entrypoints & order status screen (no PII)
-    Route::get('/public/self-order/{token}', [PublicOrderController::class, 'selfOrderEntry']);
-    Route::post('/public/self-order/{token}', [PublicOrderController::class, 'placeSelfOrder'])->middleware('idempotent');
-    Route::get('/public/invoice/{token}', [PublicOrderController::class, 'qrInvoice']);
-    Route::get('/public/order-status', [PublicOrderController::class, 'orderStatusScreenData']);
-    Route::post('/public/reservations', [PublicOrderController::class, 'createReservation']);
+    // Scoped QR public entrypoints & order status screen (rate-limited, zero PII)
+    Route::middleware('throttle:60,1')->group(function (): void {
+        Route::get('/public/self-order/{token}', [PublicOrderController::class, 'selfOrderEntry']);
+        Route::post('/public/self-order/{token}', [PublicOrderController::class, 'placeSelfOrder'])->middleware('idempotent');
+        Route::get('/public/invoice/{token}', [PublicOrderController::class, 'qrInvoice']);
+        Route::get('/public/order-status', [PublicOrderController::class, 'orderStatusScreenData']);
+        Route::post('/public/reservations', [PublicOrderController::class, 'createReservation']);
+    });
 
     // Authenticated tenant-scoped routes
     // Signed private download endpoint (verifies signature without exposing filesystem paths)
@@ -104,27 +113,41 @@ Route::prefix('v1')->group(function (): void {
         Route::put('/settings/white-label', [SettingsController::class, 'updateWhiteLabel']);
         Route::get('/plugins', [SettingsController::class, 'plugins']);
 
-        // POS & Order Engine (A04)
-        Route::get('/pos/catalog', [PosController::class, 'catalog']);
-        Route::post('/pos/running-orders', [PosController::class, 'saveRunningOrder'])->middleware('idempotent');
-        Route::post('/pos/sales', [PosController::class, 'finalizeSale'])->middleware('idempotent');
-        Route::post('/pos/sales/{saleId}/refund', [PosController::class, 'refund'])->middleware('idempotent');
-        Route::delete('/pos/sales/{saleId}', [PosController::class, 'voidSale']);
-        Route::post('/pos/holds', [PosController::class, 'createHold'])->middleware('idempotent');
-        Route::post('/pos/tables/move', [PosController::class, 'moveTable']);
-        Route::post('/pos/orders/merge', [PosController::class, 'mergeOrders']);
-        Route::post('/pos/orders/{sourceOrderId}/split', [PosController::class, 'splitOrder']);
-        Route::get('/pos/sales/{saleId}/invoice', [PosController::class, 'invoice']);
-        Route::post('/pos/sales/{saleId}/reprint', [PosController::class, 'reprint']);
-        Route::post('/pos/sales/{saleId}/zatca', [PosController::class, 'submitZatca']);
-        Route::get('/pos/sync/running-orders', [PosController::class, 'pullRunningOrders']);
-        Route::post('/pos/sync/offline-batch', [PosController::class, 'offlineSyncBatch']);
-        Route::get('/pos/reservations', [PosController::class, 'listReservations']);
+        // POS & Order Engine (A04 + SaaS Entitlements)
+        Route::get('/pos/catalog', [PosController::class, 'catalog'])->middleware('entitled:read');
+        Route::post('/pos/running-orders', [PosController::class, 'saveRunningOrder'])->middleware(['idempotent', 'entitled:new_sale']);
+        Route::post('/pos/sales', [PosController::class, 'finalizeSale'])->middleware(['idempotent', 'entitled:new_sale']);
+        Route::post('/pos/sales/{saleId}/refund', [PosController::class, 'refund'])->middleware(['idempotent', 'entitled:in_flight_fulfillment']);
+        Route::delete('/pos/sales/{saleId}', [PosController::class, 'voidSale'])->middleware('entitled:in_flight_fulfillment');
+        Route::post('/pos/holds', [PosController::class, 'createHold'])->middleware(['idempotent', 'entitled:new_sale']);
+        Route::post('/pos/tables/move', [PosController::class, 'moveTable'])->middleware('entitled:in_flight_fulfillment');
+        Route::post('/pos/orders/merge', [PosController::class, 'mergeOrders'])->middleware('entitled:in_flight_fulfillment');
+        Route::post('/pos/orders/{sourceOrderId}/split', [PosController::class, 'splitOrder'])->middleware('entitled:in_flight_fulfillment');
+        Route::get('/pos/sales/{saleId}/invoice', [PosController::class, 'invoice'])->middleware('entitled:read');
+        Route::post('/pos/sales/{saleId}/reprint', [PosController::class, 'reprint'])->middleware('entitled:in_flight_fulfillment');
+        Route::post('/pos/sales/{saleId}/zatca', [PosController::class, 'submitZatca'])->middleware('entitled:in_flight_fulfillment');
+        Route::post('/pos/print-jobs/sign', [SubscriptionController::class, 'signPrintJob'])->middleware('entitled:in_flight_fulfillment');
+        Route::get('/pos/sync/running-orders', [PosController::class, 'pullRunningOrders'])->middleware('entitled:read');
+        Route::post('/pos/sync/offline-batch', [PosController::class, 'offlineSyncBatch'])->middleware('entitled:in_flight_fulfillment');
+        Route::get('/pos/reservations', [PosController::class, 'listReservations'])->middleware('entitled:read');
+        Route::post('/pos/qr-tokens', [PosController::class, 'issueQrToken'])->middleware('idempotent');
+        Route::delete('/pos/qr-tokens', [PosController::class, 'revokeQrToken']);
 
         // Register
-        Route::get('/register/status', [RegisterController::class, 'status']);
-        Route::post('/register/open', [RegisterController::class, 'open'])->middleware('idempotent');
-        Route::post('/register/close', [RegisterController::class, 'close']);
+        Route::get('/register/status', [RegisterController::class, 'status'])->middleware('entitled:read');
+        Route::post('/register/open', [RegisterController::class, 'open'])->middleware(['idempotent', 'entitled:new_sale']);
+        Route::post('/register/close', [RegisterController::class, 'close'])->middleware('entitled:in_flight_fulfillment');
+
+        // SaaS Subscription, Devices, Offline Leases & Support Consent
+        Route::get('/subscription', [SubscriptionController::class, 'subscriptionSummary']);
+        Route::post('/subscription/invoices/renewal', [SubscriptionController::class, 'requestRenewalInvoice']);
+        Route::get('/devices', [SubscriptionController::class, 'listDevices']);
+        Route::post('/devices/pair', [SubscriptionController::class, 'createPairingCode']);
+        Route::post('/devices/{deviceUuid}/revoke', [SubscriptionController::class, 'revokeDevice']);
+        Route::post('/devices/offline-leases', [SubscriptionController::class, 'issueOfflineLease']);
+        Route::post('/devices/offline-leases/verify', [SubscriptionController::class, 'verifyOfflineReconnect']);
+        Route::post('/support-sessions/{sessionUuid}/consent', [SubscriptionController::class, 'grantSupportConsent']);
+        Route::post('/support-sessions/{sessionUuid}/revoke', [SubscriptionController::class, 'revokeSupportConsent']);
 
         // Kitchen & Bar
         Route::get('/kitchen/orders', [KitchenController::class, 'orders']);
@@ -175,11 +198,11 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/payments/refund', [PaymentController::class, 'refund']);
         Route::get('/saas/payment-history', [PaymentController::class, 'saasHistory']);
 
-        // Reports, Dashboard, PDF Receipts & QR Exports (A06)
-        Route::get('/dashboard/summary', [DashboardController::class, 'summary']);
-        Route::get('/reports/sales/{saleId}/pdf', [ReportController::class, 'invoicePdf']);
-        Route::get('/reports/{reportKey}', [ReportController::class, 'show']);
-        Route::get('/exports/qr', [ReportController::class, 'generateQr']);
+        // Reports, Dashboard, PDF Receipts & QR Exports (A06 + Export Entitlements)
+        Route::get('/dashboard/summary', [DashboardController::class, 'summary'])->middleware('entitled:read');
+        Route::get('/reports/sales/{saleId}/pdf', [ReportController::class, 'invoicePdf'])->middleware('entitled:export_reporting,export_reporting');
+        Route::get('/reports/{reportKey}', [ReportController::class, 'show'])->middleware('entitled:export_reporting,export_reporting');
+        Route::get('/exports/qr', [ReportController::class, 'generateQr'])->middleware('entitled:export_reporting,export_reporting');
 
         // SMS & Email Notifications (A06)
         Route::post('/messaging/sms', [MessagingController::class, 'sendSms']);

@@ -28,7 +28,7 @@
     @if ($id) id="{{ $id }}" @endif
     @if ($dataTest) data-testid="{{ $dataTest }}" @endif
     @if ($disabled) disabled @endif
-    {{ $attributes->only(['aria-label', 'data-bs-toggle', 'data-bs-target', 'data-bs-dismiss']) }}
+    {{ $attributes->only(['aria-label', 'data-bs-toggle', 'data-bs-target', 'data-bs-dismiss', 'data-category-id', 'data-status', 'data-pending-count', 'data-tab']) }}
 >
     @if ($icon)
         <x-ui.icon :name="$icon" />

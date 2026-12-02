@@ -64,13 +64,9 @@ final class PaymentsReportsInstallerTest extends TestCase
             @unlink($badManifest);
         }
 
-        // Only Super Admin may inspect read-only update status
+        // Tenant routes must deny system update-status regardless of legacy role strings (moved to /platform/api/v1)
         $adminToken = $this->loginAs('admin@zolo.test');
         $this->withToken($adminToken)->getJson('/api/v1/system/update-status')->assertStatus(403);
-
-        $superToken = $this->loginAs('superadmin@zolo.test');
-        $status = $this->withToken($superToken)->getJson('/api/v1/system/update-status')->assertOk();
-        $this->assertFalse($status->json('data.remote_auto_update_enabled'));
     }
 
     public function test_stripe_paypal_razorpay_webhooks_signature_replay_mismatch_redirect_and_saas(): void

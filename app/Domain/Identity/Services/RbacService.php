@@ -2,95 +2,124 @@
 
 namespace App\Domain\Identity\Services;
 
-use App\Domain\Identity\Models\AccessPermission;
 use App\Domain\Identity\Models\AuditLog;
-use App\Domain\Identity\Models\RoleAccess;
 use App\Domain\Identity\Models\ZoloUser;
-use App\Domain\Outlet\Models\Outlet;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Evaluates role-based permissions against legacy tbl_roles / tbl_role_access / tbl_access
- * and enforces company + outlet membership boundaries.
+ * Evaluates deny-by-default company/outlet membership and normalized role permissions.
  */
 final class RbacService
 {
     public function hasPermission(ZoloUser $user, int|string $moduleOrId, string $functionName): bool
     {
-        if ($user->del_status !== 'Live' || $user->active_status !== 'Active') {
+        if ($user->del_status !== 'Live' || $user->active_status !== 'Active' || $user->company_id === null) {
             return false;
         }
 
-        if ($user->isAdmin()) {
-            return true;
-        }
+        $membership = DB::table('tenant_memberships')
+            ->where('company_id', (int) $user->company_id)
+            ->where('user_id', $user->id)
+            ->where('state', 'active')
+            ->whereNull('revoked_at')
+            ->first(['id', 'role_id']);
 
-        if ($user->role_id === null || $user->role_id <= 0) {
+        if ($membership === null || $membership->role_id === null) {
             return false;
         }
 
-        $parentId = is_int($moduleOrId)
-            ? $moduleOrId
-            : (int) (AccessPermission::query()
-                ->where('module_name', $moduleOrId)
-                ->where('parent_id', 0)
-                ->where('del_status', 'Live')
-                ->value('id') ?? 0);
+        $roleId = (int) $membership->role_id;
 
-        if ($parentId <= 0) {
-            return false;
+        $query = DB::table('tenant_role_permissions as trp')
+            ->join('tenant_permissions as tp', 'tp.id', '=', 'trp.permission_id')
+            ->where('trp.company_id', (int) $user->company_id)
+            ->where('trp.role_id', $roleId);
+
+        if (is_int($moduleOrId)) {
+            return $query
+                ->where('tp.legacy_parent_id', $moduleOrId)
+                ->where('tp.action_name', $functionName)
+                ->exists();
         }
 
-        $childId = (int) (AccessPermission::query()
-            ->where('parent_id', $parentId)
-            ->where('function_name', $functionName)
-            ->where('del_status', 'Live')
-            ->value('id') ?? 0);
-
-        if ($childId <= 0) {
-            return false;
-        }
-
-        return RoleAccess::query()
-            ->where('role_id', $user->role_id)
-            ->where('access_parent_id', $parentId)
-            ->where('access_child_id', $childId)
-            ->where('del_status', 'Live')
+        return $query
+            ->where(function ($q) use ($moduleOrId, $functionName): void {
+                $q->where('tp.permission_key', $moduleOrId)
+                    ->orWhere(function ($sub) use ($moduleOrId, $functionName): void {
+                        $sub->where('tp.module_name', $moduleOrId)
+                            ->where('tp.action_name', $functionName);
+                    });
+            })
             ->exists();
     }
 
     public function canAccessCompany(ZoloUser $user, int $companyId): bool
     {
-        if ($user->isSuperAdmin()) {
-            return true;
+        if ((int) $user->company_id !== $companyId) {
+            return false;
         }
 
-        return (int) $user->company_id === $companyId;
+        return DB::table('tenant_memberships')
+            ->where('company_id', $companyId)
+            ->where('user_id', $user->id)
+            ->where('state', 'active')
+            ->whereNull('revoked_at')
+            ->exists();
     }
 
     public function canAccessOutlet(ZoloUser $user, int $outletId): bool
     {
-        /** @var Outlet|null $outlet */
-        $outlet = Outlet::query()
-            ->withoutGlobalScope('tenant_company')
-            ->where('id', $outletId)
-            ->where('del_status', 'Live')
-            ->first();
-
-        if ($outlet === null) {
+        if ($user->company_id === null || $user->company_id <= 0) {
             return false;
         }
 
-        if (! $this->canAccessCompany($user, (int) $outlet->company_id)) {
-            return false;
+        return DB::table('tenant_membership_outlets as tmo')
+            ->join('tenant_memberships as tm', function ($join): void {
+                $join->on('tm.id', '=', 'tmo.membership_id')
+                    ->on('tm.company_id', '=', 'tmo.company_id');
+            })
+            ->join('tbl_outlets as o', function ($join): void {
+                $join->on('o.id', '=', 'tmo.outlet_id')
+                    ->on('o.company_id', '=', 'tmo.company_id');
+            })
+            ->where('tm.company_id', (int) $user->company_id)
+            ->where('tm.user_id', $user->id)
+            ->where('tm.state', 'active')
+            ->whereNull('tm.revoked_at')
+            ->where('tmo.outlet_id', $outletId)
+            ->where('o.del_status', 'Live')
+            ->where('o.active_status', 'active')
+            ->exists();
+    }
+
+    /**
+     * Returns all permission IDs held by the given user within their company.
+     *
+     * @return array<int, int>
+     */
+    public function userPermissionIds(ZoloUser $user): array
+    {
+        if ($user->company_id === null) {
+            return [];
         }
 
-        if ($user->isAdmin()) {
-            return true;
+        $roleId = DB::table('tenant_memberships')
+            ->where('company_id', (int) $user->company_id)
+            ->where('user_id', $user->id)
+            ->where('state', 'active')
+            ->whereNull('revoked_at')
+            ->value('role_id');
+
+        if ($roleId === null) {
+            return [];
         }
 
-        $assigned = $user->assignedOutletIds();
-
-        return $assigned !== [] && in_array($outletId, $assigned, true);
+        return DB::table('tenant_role_permissions')
+            ->where('company_id', (int) $user->company_id)
+            ->where('role_id', (int) $roleId)
+            ->pluck('permission_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
     }
 
     public function recordAudit(int $userId, string $eventTitle, string $details, ?int $outletId = null): void

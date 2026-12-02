@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Outlet;
 
+use App\Domain\Billing\Services\EntitlementService;
 use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Policies\TenantResourcePolicy;
 use App\Domain\Identity\Services\RbacService;
@@ -10,6 +11,9 @@ use App\Domain\Outlet\Models\Outlet;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use RuntimeException;
 
 final class OutletController extends Controller
 {
@@ -17,6 +21,7 @@ final class OutletController extends Controller
         private readonly TenantResourcePolicy $policy,
         private readonly TenantContext $tenantContext,
         private readonly RbacService $rbac,
+        private readonly EntitlementService $entitlements,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -27,10 +32,7 @@ final class OutletController extends Controller
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        $query = Outlet::query()->forCompany((int) $this->tenantContext->companyId())->live();
-        if (! $actor->isAdmin()) {
-            $query->whereIn('id', $actor->assignedOutletIds());
-        }
+        $query = Outlet::query()->live()->whereIn('id', $actor->assignedOutletIds());
 
         return response()->json(['data' => $query->orderBy('id')->get()]);
     }
@@ -52,13 +54,57 @@ final class OutletController extends Controller
             'has_kitchen' => ['nullable', 'in:Yes,No'],
         ]);
 
-        $outlet = Outlet::query()->create(array_merge($validated, [
-            'company_id' => (int) $this->tenantContext->companyId(),
-            'active_status' => 'active',
-            'del_status' => 'Live',
-        ]));
+        $companyId = $this->tenantContext->requireCompanyId();
+        try {
+            $outlet = $this->entitlements->runWithQuotaSlot($companyId, 'outlets', function () use ($validated, $companyId, $actor): Outlet {
+                $outlet = Outlet::query()->create(array_merge($validated, [
+                    'public_id' => (string) Str::uuid(),
+                    'company_id' => $companyId,
+                    'active_status' => 'active',
+                    'status' => 'active',
+                    'del_status' => 'Live',
+                ]));
 
-        $this->rbac->recordAudit($actor->id, 'Outlet Created', "Created outlet {$outlet->id}", $outlet->id);
+                // Grant newly created outlet to company owner/admin memberships
+                $adminMemberships = DB::table('tenant_memberships as tm')
+                    ->leftJoin('tenant_roles as tr', function ($join): void {
+                        $join->on('tr.id', '=', 'tm.role_id')
+                            ->on('tr.company_id', '=', 'tm.company_id');
+                    })
+                    ->where('tm.company_id', $companyId)
+                    ->where('tm.state', 'active')
+                    ->where(function ($q): void {
+                        $q->where('tm.is_owner', true)->orWhere('tr.slug', 'company_admin');
+                    })
+                    ->pluck('tm.id');
+
+                foreach ($adminMemberships as $membershipId) {
+                    DB::table('tenant_membership_outlets')->insertOrIgnore([
+                        'company_id' => $companyId,
+                        'membership_id' => (int) $membershipId,
+                        'outlet_id' => $outlet->id,
+                        'created_at' => now(),
+                    ]);
+                }
+
+                if ($this->tenantContext->membershipId() !== null) {
+                    DB::table('tenant_membership_outlets')->insertOrIgnore([
+                        'company_id' => $companyId,
+                        'membership_id' => $this->tenantContext->membershipId(),
+                        'outlet_id' => $outlet->id,
+                        'created_at' => now(),
+                    ]);
+                }
+
+                $this->rbac->recordAudit($actor->id, 'Outlet Created', "Created outlet {$outlet->id}", $outlet->id);
+
+                return $outlet;
+            });
+        } catch (RuntimeException $e) {
+            $code = in_array((int) $e->getCode(), [402, 403], true) ? (int) $e->getCode() : 402;
+
+            return response()->json(['message' => $e->getMessage()], $code);
+        }
 
         return response()->json(['data' => $outlet], 201);
     }
@@ -68,7 +114,7 @@ final class OutletController extends Controller
         /** @var ZoloUser $actor */
         $actor = $request->user();
         /** @var Outlet|null $outlet */
-        $outlet = Outlet::query()->withoutGlobalScope('tenant_company')->live()->find($id);
+        $outlet = Outlet::query()->live()->find($id);
         if ($outlet === null) {
             return response()->json(['message' => 'Outlet not found.'], 404);
         }
@@ -96,7 +142,7 @@ final class OutletController extends Controller
         /** @var ZoloUser $actor */
         $actor = $request->user();
         /** @var Outlet|null $outlet */
-        $outlet = Outlet::query()->withoutGlobalScope('tenant_company')->live()->find($id);
+        $outlet = Outlet::query()->live()->find($id);
         if ($outlet === null) {
             return response()->json(['message' => 'Outlet not found.'], 404);
         }

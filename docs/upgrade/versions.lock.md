@@ -1,25 +1,27 @@
 # Zolo POS Pro — Version Freeze (`versions.lock.md`)
 
-**Frozen:** 2026-12-01 (Developer 1 A02 Foundation)  
-**Target Branch:** `upgrade/laravel13-pos`
+**Frozen:** 2026-12-01 (Developer 1 A02 Foundation), Updated 2026-12-02 (SaaS Foundation F00–F06)  
+**Target Branch:** `foundation/saas` (branched from `upgrade/laravel13-pos`; never merged directly to `main`)
 
 ## 1. Runtime & Infrastructure Policy
 
 | Component | Target Policy (Production / CI) | Measured Local Dev | Source / Notes |
 |---|---|---|---|
 | PHP | `8.5.13+` (8.5 security release line; 8.6 experimental CI lane only) | `8.5.13` NTS x64 (via EnvKit) | `composer.json` requires `^8.5`; `docker/php/Dockerfile` pins `php:8.5.13-fpm-bookworm`; `--ignore-platform-reqs` forbidden |
-| Composer | `2.10.3` (2.x current stable) | `2.10.3` | Single root `composer.json` & `composer.lock` |
-| Laravel Framework | `v13.44.1` (`^13.0`) | `v13.44.1` | Official Laravel 13 release line |
+| Composer | `2.10.3` (2.x current stable) | `2.10.3` | Single root `composer.json` & `composer.lock`, `minimum-stability: stable` |
+| Laravel Framework | `v13.45.0` (`^13.0`) | `v13.45.0` | Official Laravel 13 release line |
 | MySQL | `8.4.13 LTS` (CI & Compose) | `8.4.4` Community (`127.0.0.1:3307`, EnvKit) | Strict SQL mode preserved (`ONLY_FULL_GROUP_BY` enabled) |
-| Node.js | `26.x LTS` (CI/Frontend B02) | `v24.22.1` | Owned by Developer 2 in B02 |
-| Nginx | `1.27-alpine` | N/A (CI/Docker) | `docker/nginx/default.conf` |
+| Node.js | `24.23.0` (`package.json` LTS line) | `v24.22.1` | Owned by Frontend / Build pipeline |
+| Vitest | `^5.1.2` | `5.1.2` | Upgraded to remediate tinypool / @vitest/mocker CVEs (`npm audit`: 0 vulns) |
+| Nginx | `1.27-alpine` | N/A (CI/Docker) | `docker/nginx/Dockerfile` immutable web asset build |
 | Valkey | `8.1-alpine` (optional queue/cache) | N/A | Database queue/cache supported by default |
 
 ## 2. Locked Composer Dependencies (`composer.lock`)
 
 | Package | Locked Version | Purpose | Security Audit |
 |---|---|---|---|
-| `laravel/framework` | `v13.44.1` | Core framework | Clean (`composer audit`) |
+| `laravel/framework` | `v13.45.0` | Core framework | Clean (`composer audit`) |
+| `guzzlehttp/guzzle` | `8.6.2` | Outbound HTTP client runtime | Clean (`composer audit`) |
 | `laravel/sanctum` | `v4.5.0` | Scoped API & waiter/POS device tokens | Clean |
 | `phpoffice/phpspreadsheet` | `5.12.0` | Excel/CSV import & export (replaces abandoned PHPExcel) | Clean |
 | `chillerlan/php-qrcode` | `6.0.1` | Invoice & ZATCA QR generation (replaces `phpqrcode`) | Clean |

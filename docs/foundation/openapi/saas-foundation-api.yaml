@@ -1,0 +1,123 @@
+openapi: 3.1.0
+info:
+  title: Zolo POS Pro SaaS Foundation API
+  version: 7.8-laravel13
+  description: >
+    Isolated Platform Control Plane (/platform/api/v1) and Tenant POS/SaaS API (/api/v1, /webhooks/saas/{provider}).
+paths:
+  /platform/api/v1/auth/login:
+    post:
+      summary: Authenticate platform operator (password step before mandatory MFA)
+      responses:
+        '200': { description: Authenticated; mfa_required boolean returned }
+        '401': { description: Invalid credentials }
+        '429': { description: Account locked or rate-limited }
+  /platform/api/v1/auth/mfa/verify:
+    post:
+      summary: Verify TOTP authenticator code or single-use recovery code
+      responses:
+        '200': { description: MFA verified for isolated platform session }
+        '422': { description: Invalid MFA or recovery code }
+  /platform/api/v1/dashboard:
+    get:
+      summary: Aggregate tenant counts, devices, pending approvals, webhook/queue health (zero PII)
+      responses:
+        '200': { description: Dashboard metrics JSON }
+  /platform/api/v1/tenants:
+    get:
+      summary: List tenant metadata (no customer/sales records)
+      responses:
+        '200': { description: Paginated tenant metadata }
+  /platform/api/v1/tenants/provision:
+    post:
+      summary: Initiate tenant workspace in pending_verification state
+      responses:
+        '201': { description: Pending tenant created }
+  /platform/api/v1/tenants/{companyId}/lifecycle:
+    post:
+      summary: Request security suspension, archival (202 pending two-person approval), or resume
+      responses:
+        '200': { description: Resumed active status }
+        '202': { description: Queued pending independent second approval }
+  /platform/api/v1/approvals/{requestUuid}/approve:
+    post:
+      summary: Approve and execute pending control-plane request once (no self-approval, hash-verified)
+      responses:
+        '200': { description: Executed once or idempotent already_executed }
+        '403': { description: Self-approval denied }
+        '409': { description: Hash mismatch, expired, or invalid state }
+  /platform/api/v1/plans:
+    get:
+      summary: List SaaS plans and versioned entitlements
+      responses:
+        '200': { description: Plans and versions }
+  /platform/api/v1/plans/{planId}/draft:
+    put:
+      summary: Create or update draft plan version
+      responses:
+        '200': { description: Draft version saved }
+  /platform/api/v1/plans/{planId}/publish:
+    post:
+      summary: Publish draft plan version immutably
+      responses:
+        '200': { description: Version published }
+  /platform/api/v1/support-sessions:
+    post:
+      summary: Request ticket-scoped support session (requires tenant consent + approval)
+      responses:
+        '202': { description: Pending tenant consent and two-person approval }
+  /platform/api/v1/support-sessions/{sessionUuid}/tenant-metadata:
+    get:
+      summary: Read-only scoped tenant metadata inside <=30m approved window
+      responses:
+        '200': { description: Scoped metadata returned and audited }
+        '403': { description: Revoked or expired session }
+  /platform/api/v1/audit-events/export:
+    get:
+      summary: Download redacted platform audit log CSV (zero PII/secrets)
+      responses:
+        '200': { description: Redacted CSV export }
+  /api/v1/saas/singup:
+    post:
+      summary: Register merchant workspace in pending_verification state
+      responses:
+        '201': { description: Created in pending_verification }
+        '422': { description: Duplicate email or validation failure }
+  /api/v1/saas/verify-email:
+    post:
+      summary: Verify owner email token and transition workspace to trial/active
+      responses:
+        '200': { description: Workspace verified and activated }
+  /api/v1/subscription:
+    get:
+      summary: Inspect tenant subscription status, entitlement quotas, usage, and invoices
+      responses:
+        '200': { description: Subscription snapshot }
+  /api/v1/devices/pair:
+    post:
+      summary: Generate quota-checked one-time POS device pairing code
+      responses:
+        '201': { description: Short-lived pairing code returned }
+        '402': { description: Active device quota exceeded }
+  /api/v1/devices/complete-pairing:
+    post:
+      summary: Exchange one-time pairing code for opaque device token
+      responses:
+        '200': { description: Device active with scoped credential }
+  /api/v1/devices/offline-leases:
+    post:
+      summary: Issue Ed25519-signed short-TTL (<=24h) cashier offline capability lease
+      responses:
+        '201': { description: Signed lease payload and detached Ed25519 signature }
+  /api/v1/devices/offline-leases/verify:
+    post:
+      summary: Reconnect verification of Ed25519 signature, ownership, expiry, and monotonic clock rollback
+      responses:
+        '200': { description: Lease valid }
+        '422': { description: Quarantined suspect/expired lease without deleting pending sales }
+  /webhooks/saas/{provider}:
+    post:
+      summary: Isolated SaaS platform billing webhook with signature verification and event deduplication
+      responses:
+        '200': { description: Processed or idempotently deduplicated }
+        '401': { description: Signature verification failed }

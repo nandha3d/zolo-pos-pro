@@ -27,7 +27,7 @@ final class TableController extends Controller
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        $query = DiningTable::query()->forCompany((int) $this->tenantContext->companyId())->live();
+        $query = DiningTable::query()->live();
         if ($this->tenantContext->outletId() !== null) {
             $query->where('outlet_id', $this->tenantContext->outletId());
         }
@@ -70,7 +70,7 @@ final class TableController extends Controller
         /** @var ZoloUser $actor */
         $actor = $request->user();
         /** @var DiningTable|null $table */
-        $table = DiningTable::query()->withoutGlobalScope('tenant_company')->live()->find($id);
+        $table = DiningTable::query()->live()->find($id);
         if ($table === null) {
             return response()->json(['message' => 'Table not found.'], 404);
         }

@@ -6,6 +6,7 @@ use App\Domain\Identity\Models\Concerns\HasTenantScope;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
@@ -74,14 +75,37 @@ class ZoloUser extends Authenticatable
         return (string) $this->email_address;
     }
 
+    /**
+     * Legacy Super Admin string privilege escalation is permanently disabled.
+     * Platform operators live in platform_users under the separate platform guard.
+     */
     public function isSuperAdmin(): bool
     {
-        return $this->role === 'Super Admin' || $this->designation === 'Super Admin';
+        return false;
     }
 
     public function isAdmin(): bool
     {
-        return $this->role === 'Admin' || $this->isSuperAdmin();
+        if ($this->company_id === null || $this->company_id <= 0) {
+            return false;
+        }
+
+        $membership = DB::table('tenant_memberships as tm')
+            ->leftJoin('tenant_roles as tr', function ($join): void {
+                $join->on('tr.id', '=', 'tm.role_id')
+                    ->on('tr.company_id', '=', 'tm.company_id');
+            })
+            ->where('tm.company_id', $this->company_id)
+            ->where('tm.user_id', $this->id)
+            ->where('tm.state', 'active')
+            ->whereNull('tm.revoked_at')
+            ->first(['tm.is_owner', 'tr.slug']);
+
+        if ($membership === null) {
+            return false;
+        }
+
+        return (bool) $membership->is_owner || (string) ($membership->slug ?? '') === 'company_admin';
     }
 
     /**
@@ -89,12 +113,23 @@ class ZoloUser extends Authenticatable
      */
     public function assignedOutletIds(): array
     {
-        $ids = array_map('intval', explode(',', (string) $this->outlets));
-        if ($this->outlet_id !== null && $this->outlet_id > 0) {
-            $ids[] = $this->outlet_id;
+        if ($this->company_id === null || $this->company_id <= 0) {
+            return [];
         }
 
-        return array_values(array_unique(array_filter($ids, static fn (int $id): bool => $id > 0)));
+        return DB::table('tenant_membership_outlets as tmo')
+            ->join('tenant_memberships as tm', function ($join): void {
+                $join->on('tm.id', '=', 'tmo.membership_id')
+                    ->on('tm.company_id', '=', 'tmo.company_id');
+            })
+            ->where('tm.company_id', $this->company_id)
+            ->where('tm.user_id', $this->id)
+            ->where('tm.state', 'active')
+            ->whereNull('tm.revoked_at')
+            ->pluck('tmo.outlet_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
     }
 
     /**

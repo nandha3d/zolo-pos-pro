@@ -1,11 +1,31 @@
 @props([
-    'title' => 'Zolo-POS- Pro',
+    'title' => 'Zolo POS Pro',
     'shortName' => 'ZP',
     'header' => null,
     'subscriptionStatus' => 'active',
     'graceDaysLeft' => null,
     'rtl' => false,
 ])
+@php
+    $navItems = [
+        ['route' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'dashboard'],
+        ['route' => 'pos', 'label' => 'POS Terminal', 'icon' => 'cart'],
+        ['route' => 'kitchen', 'label' => 'Kitchen Display', 'icon' => 'kitchen'],
+        ['route' => 'bar', 'label' => 'Bar Display', 'icon' => 'kitchen'],
+        ['route' => 'waiter', 'label' => 'Waiter Panel', 'icon' => 'user'],
+        ['route' => 'tables', 'label' => 'Tables', 'icon' => 'menu'],
+        ['route' => 'sales', 'label' => 'Sales', 'icon' => 'sales'],
+        ['route' => 'register', 'label' => 'Register', 'icon' => 'sales'],
+        ['route' => 'catalog', 'label' => 'Catalog', 'icon' => 'menu'],
+        ['route' => 'inventory', 'label' => 'Inventory', 'icon' => 'menu'],
+        ['route' => 'reports', 'label' => 'Reports', 'icon' => 'sales'],
+        ['route' => 'outlets', 'label' => 'Outlets', 'icon' => 'settings'],
+        ['route' => 'users', 'label' => 'Users', 'icon' => 'user'],
+        ['route' => 'subscription', 'label' => 'Subscription', 'icon' => 'lock'],
+        ['route' => 'devices', 'label' => 'Devices', 'icon' => 'print'],
+        ['route' => 'settings', 'label' => 'Settings', 'icon' => 'settings'],
+    ];
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $rtl ? 'rtl' : 'ltr' }}">
 <head>
@@ -30,19 +50,47 @@
                 <x-ui.badge variant="info" dataTest="sidebar-short-name">{{ $shortName }}</x-ui.badge>
                 <span class="fw-semibold text-truncate">{{ $title }}</span>
             </div>
-            <nav class="nav flex-column gap-1" aria-label="Main Navigation">
-                {{ $sidebar ?? '' }}
+            <nav class="nav nav-pills flex-column gap-1 flex-grow-1" aria-label="Main Navigation">
+                @if (isset($sidebar) && trim((string) $sidebar) !== '')
+                    {{ $sidebar }}
+                @else
+                    @foreach ($navItems as $item)
+                        @if (\Illuminate\Support\Facades\Route::has($item['route']))
+                            <a href="{{ route($item['route']) }}"
+                               class="nav-link text-white d-flex align-items-center gap-2 {{ request()->routeIs($item['route']) ? 'active' : '' }}">
+                                <x-ui.icon :name="$item['icon']" />
+                                <span>{{ $item['label'] }}</span>
+                            </a>
+                        @endif
+                    @endforeach
+                @endif
             </nav>
+            @auth
+                <form method="POST" action="{{ route('logout') }}" class="mt-3 pt-3 border-top">
+                    @csrf
+                    <x-ui.button type="submit" variant="quiet" size="sm" label="Sign Out" dataTest="logout-btn" />
+                </form>
+            @endauth
         </aside>
 
         <div class="flex-grow-1 d-flex flex-column min-w-0">
-            <header class="z-topbar px-3 py-2 d-flex align-items-center justify-content-between">
-                <x-ui.button variant="quiet" size="sm" icon="menu" aria-label="Toggle Menu" data-bs-toggle="offcanvas" data-bs-target="#zoloMobileSidebar" />
-                <div class="fw-semibold text-truncate">{{ $header ?? $title }}</div>
-                <div>{{ $headerActions ?? '' }}</div>
+            <header class="z-topbar px-3 py-2 d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <x-ui.button variant="quiet" size="sm" icon="menu" aria-label="Toggle Menu" data-bs-toggle="offcanvas" data-bs-target="#zoloMobileSidebar" />
+                    <div class="fw-semibold text-truncate">{{ $header ?? $title }}</div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    {{ $headerActions ?? '' }}
+                    @auth
+                        <x-ui.badge variant="info">{{ auth()->user()->full_name ?? auth()->user()->email_address }}</x-ui.badge>
+                    @endauth
+                </div>
             </header>
 
             <main class="p-3 flex-grow-1">
+                @if (session('status'))
+                    <x-ui.alert variant="success">{{ session('status') }}</x-ui.alert>
+                @endif
                 {{ $slot }}
             </main>
         </div>
@@ -51,7 +99,7 @@
     <div class="offcanvas offcanvas-start z-sidebar" tabindex="-1" id="zoloMobileSidebar">
         <div class="offcanvas-header">
             <h5 class="offcanvas-title">{{ $title }}</h5>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            <x-ui.button variant="quiet" size="sm" label="Close" data-bs-dismiss="offcanvas" aria-label="Close" />
         </div>
         <div class="offcanvas-body">
             <nav class="nav flex-column gap-1" aria-label="Mobile Navigation">

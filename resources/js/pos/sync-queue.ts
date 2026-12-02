@@ -3,6 +3,7 @@ import {
     deletePendingOperation,
     listPendingOperations,
     makePartitionKey,
+    markOperationSynced,
     putPendingOperation,
     type PendingOperation,
     type ScopePartition,
@@ -120,7 +121,8 @@ export async function replayPendingQueue(
                         sales: [op.payload],
                     }),
                 });
-                await deletePendingOperation(op.operation_id);
+                await markOperationSynced(op.operation_id, scope);
+                await deletePendingOperation(op.operation_id, scope);
                 synced++;
             } catch (error) {
                 const httpErr = error as HttpError;
