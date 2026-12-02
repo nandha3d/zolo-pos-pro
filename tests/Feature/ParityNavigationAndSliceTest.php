@@ -41,9 +41,11 @@ final class ParityNavigationAndSliceTest extends TestCase
         $this->actingAs($admin);
         $this->get('/dashboard')
             ->assertOk()
-            ->assertSee('COMMON USAGES')
-            ->assertSee('PURCHASE / EXPENSE')
-            ->assertSee('Recent Sales');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Dashboard/Index')
+                ->where('recentSalesHeading', 'Recent Sales')
+                ->where('navigationSections.0.heading', 'COMMON USAGES')
+                ->where('navigationSections.3.heading', 'PURCHASE / EXPENSE'));
 
         $cashierJson = json_encode($cashierSections, JSON_THROW_ON_ERROR);
         $this->assertStringNotContainsString('"route":"users"', $cashierJson);
@@ -95,10 +97,24 @@ final class ParityNavigationAndSliceTest extends TestCase
         $this->get('/customers')->assertOk()->assertSee('Customer List');
         $this->get('/expenses')->assertOk()->assertSee('Expense Ledger');
 
-        // 36-Report Explorer routes
-        $this->get('/reports')->assertOk()->assertSee('Report Explorer');
-        $this->get('/reports/z-report')->assertOk()->assertSee('Z-Report');
-        $this->get('/reports/profit-loss')->assertOk()->assertSee('Profit & Loss');
+        // 36-Report Explorer routes (Inertia/React/shadcn)
+        $this->get('/reports')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Reports/Index')
+                ->where('heading', 'Report Explorer')
+                ->has('reportOptions'));
+        $this->get('/reports/z-report')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Reports/Show')
+                ->where('reportKey', 'z-report'));
+        $this->get('/reports/profit-loss')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Reports/Show')
+                ->where('reportKey', 'profit-loss')
+                ->where('report.title', 'Profit & Loss Report'));
     }
 
     public function test_cashier_denied_direct_access_to_suppliers_and_purchases(): void

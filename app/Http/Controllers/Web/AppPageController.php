@@ -17,6 +17,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 /**
  * Renders authenticated tenant POS, KDS, admin, and public web views.
@@ -32,7 +34,7 @@ final class AppPageController extends Controller
         private readonly QrTokenService $qrTokens,
     ) {}
 
-    public function home(Request $request): JsonResponse|Response|View
+    public function home(Request $request): JsonResponse|Response|View|InertiaResponse
     {
         if ($request->expectsJson() || ! $request->acceptsHtml()) {
             return response()->json([
@@ -80,7 +82,7 @@ final class AppPageController extends Controller
         return response()->view('auth.access-denied', [], 403);
     }
 
-    public function dashboard(Request $request): View|Response
+    public function dashboard(Request $request): View|Response|InertiaResponse
     {
         /** @var ZoloUser $user */
         $user = $request->user();
@@ -113,13 +115,14 @@ final class AppPageController extends Controller
 
         $settings = $this->settingsResolver->resolve($companyId, $outletId);
 
-        return response()->view('dashboard.index', [
+        return Inertia::render('Dashboard/Index', [
+            'recentSalesHeading' => 'Recent Sales',
             'siteName' => (string) ($settings['business_name'] ?? 'Zolo POS Pro'),
             'currency' => (string) ($settings['currency'] ?? '$'),
             'dailySummary' => $daily['summary'],
             'lowStockCount' => (int) ($alerts['summary']['count'] ?? 0),
             'topMenus' => array_slice($topMenus['rows'], 0, 8),
-            'recentSales' => $recentSales,
+            'recentSales' => $recentSales->values()->all(),
         ]);
     }
 

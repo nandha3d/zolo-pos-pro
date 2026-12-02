@@ -21,3 +21,5 @@ ui.sonner,resources/js/components/ui/sonner.tsx,sonner + Zolo Theme Observer,MIT
 patterns.zolo-icon,resources/js/components/patterns/ZoloIcon.tsx,lucide-react,ISC,lucide-react@1.86,D2,UI-CORE-02,Single Lucide icon registry
 patterns.merchant-shell,resources/js/components/patterns/MerchantShell.tsx,Zolo Global Shell,MIT,internal-v1,D2,parity.spec.ts,Responsive Inertia shell with server NavigationRegistry and 20 themes
 patterns.page-templates,resources/js/components/patterns/PageTemplates.tsx,Zolo/Origin-inspired Patterns,MIT,internal-v1,D2,parity.spec.ts,Shared DataListPage/FormPage/ConfirmDangerDialog/FormField templates
+ui.native-select,resources/js/components/ui/native-select.tsx,Zolo Pattern (@shadcn/input tokens),MIT,internal-v1,D2,parity.spec.ts,Token-mapped native select for accessible forms and Playwright parity
+patterns.progress-bar,resources/js/components/patterns/ProgressBar.tsx,Zolo Pattern,MIT,internal-v1,D2,dashboard,Discrete Tailwind width bar with zero inline styling

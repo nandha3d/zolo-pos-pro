@@ -1,4 +1,4 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -52,6 +52,7 @@ export interface NavSection {
 export interface SharedPageProps {
     appName: string;
     appVersion: string;
+    csrfToken: string;
     auth: {
         user: {
             id: number;
@@ -251,10 +252,6 @@ export function MerchantShell({
         applyTheme(themeId, nextMode);
     };
 
-    const handleLogout = () => {
-        router.post('/logout');
-    };
-
     const user = props.auth?.user;
     const initials = useMemo(() => {
         const name = user?.fullName || user?.email || 'Zolo User';
@@ -325,18 +322,18 @@ export function MerchantShell({
                     </nav>
 
                     {user ? (
-                        <div className="mt-3 border-t border-border/60 pt-3">
+                        <form method="POST" action="/logout" className="mt-3 border-t border-border/60 pt-3">
+                            <input type="hidden" name="_token" value={props.csrfToken} />
                             <DangerButton
                                 mode="soft"
-                                type="button"
+                                type="submit"
                                 className="w-full"
                                 data-testid="logout-btn"
-                                onClick={handleLogout}
                                 icon={<ZoloIcon name="logout" />}
                             >
                                 {!collapsed ? 'Sign Out' : ''}
                             </DangerButton>
-                        </div>
+                        </form>
                     ) : null}
                 </aside>
 

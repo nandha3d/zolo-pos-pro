@@ -30,6 +30,8 @@ shadcn.card,resources/js/components/ui/card.tsx,React UI,Card/CardHeader/CardTit
 shadcn.input,resources/js/components/ui/input.tsx,React UI,all standard HTML inputs,mapped to --input and --ring focus ring
 shadcn.label,resources/js/components/ui/label.tsx,React UI,Radix label primitive,accessible form label
 shadcn.select,resources/js/components/ui/select.tsx,React UI,Radix accessible listbox select,mapped to --popover and --accent
+shadcn.native-select,resources/js/components/ui/native-select.tsx,React UI,accessible native HTML select styled to Zolo tokens,keyboard & form-data compatible select
+patterns.progress-bar,resources/js/components/patterns/ProgressBar.tsx,React Patterns,discrete tailwind width progress bar,zero inline styles + ARIA progressbar
 shadcn.table,resources/js/components/ui/table.tsx,React UI,Table/TableHeader/TableBody/TableRow/TableCell,semantic responsive table
 shadcn.dialog,resources/js/components/ui/dialog.tsx,React UI,Radix focus-trapped dialog,Esc close + accessible title/description
 shadcn.alert,resources/js/components/ui/alert.tsx,React UI,default|destructive,role=alert status banner

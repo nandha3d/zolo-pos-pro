@@ -17,7 +17,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 use RuntimeException;
 
 final class ReportController extends Controller
@@ -31,7 +32,7 @@ final class ReportController extends Controller
         private readonly EntitlementService $entitlements,
     ) {}
 
-    public function index(Request $request): View|RedirectResponse
+    public function index(Request $request): InertiaResponse|RedirectResponse
     {
         $actor = $request->user();
         abort_unless($actor instanceof ZoloUser, 403);
@@ -46,10 +47,22 @@ final class ReportController extends Controller
             return to_route('reports.show', ['reportKey' => $key] + $request->only('date', 'start_date', 'end_date'));
         }
 
-        return view('reports.index', ['reportOptions' => array_map(static fn (array $definition): string => $definition[0], $reports)]);
+        $options = [];
+        foreach ($reports as $reportKey => $definition) {
+            $options[] = [
+                'key' => $reportKey,
+                'label' => (string) $definition[0],
+                'filterType' => (string) $definition[2],
+            ];
+        }
+
+        return Inertia::render('Reports/Index', [
+            'heading' => 'Report Explorer',
+            'reportOptions' => $options,
+        ]);
     }
 
-    public function show(ReportRequest $request, string $reportKey): View|JsonResponse|Response
+    public function show(ReportRequest $request, string $reportKey): InertiaResponse|JsonResponse|Response
     {
         $filters = $request->validated();
         $companyId = $this->context->requireCompanyId();
@@ -71,13 +84,19 @@ final class ReportController extends Controller
             $rows = new LengthAwarePaginator(array_slice($result['rows'], ($page - 1) * 50, 50), count($result['rows']), 50, $page, [
                 'path' => $request->url(),
             ]);
+            $rows->appends($filters);
 
-            return view('reports.show', [
+            return Inertia::render('Reports/Show', [
                 'reportKey' => $reportKey,
-                'report' => $result,
+                'report' => [
+                    'title' => $result['title'],
+                    'headers' => $result['headers'],
+                    'summary' => $result['summary'],
+                ],
                 'filterType' => ReportRegistry::REPORTS[$reportKey][2],
                 'filters' => $filters,
-                'rows' => $rows->appends($filters),
+                'rows' => array_values($rows->items()),
+                'links' => $rows->linkCollection()->all(),
                 'canExport' => $this->entitlements->hasFeature($companyId, 'export_reporting'),
             ]);
         }

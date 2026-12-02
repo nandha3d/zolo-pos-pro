@@ -15,7 +15,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 final class PurchaseController extends Controller
 {
@@ -27,21 +28,23 @@ final class PurchaseController extends Controller
         private readonly InventoryStockService $stock,
     ) {}
 
-    public function index(Request $request): View|JsonResponse
+    public function index(Request $request): InertiaResponse|JsonResponse
     {
         $actor = $this->authorizeAction($request, 'view');
         $purchases = $this->purchases->purchases()->orderByDesc('p.date')->orderByDesc('p.id')->paginate(25);
 
         return $request->is('api/*')
             ? response()->json($purchases)
-            : view('purchases.index', [
-                'purchases' => $purchases,
+            : Inertia::render('Purchases/Index', [
+                'sectionHeading' => 'Purchase History',
+                'purchases' => array_values($purchases->items()),
+                'links' => $purchases->linkCollection()->all(),
                 'canAdd' => $this->policy->accessModule($actor, 106, 'add'),
                 'canViewDetails' => $this->policy->accessModule($actor, 106, 'view_details'),
             ]);
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): InertiaResponse
     {
         $this->authorizeAction($request, 'add');
         $companyId = $this->context->requireCompanyId();
@@ -49,22 +52,35 @@ final class PurchaseController extends Controller
         $items = [];
         if (is_array($oldItems)) {
             foreach (array_slice($oldItems, 0, 250) as $item) {
-                $items[] = is_array($item) ? array_filter($item, 'is_scalar') : [];
+                if (is_array($item)) {
+                    $items[] = [
+                        'ingredient_id' => (string) ($item['ingredient_id'] ?? ''),
+                        'quantity_amount' => (string) ($item['quantity_amount'] ?? ''),
+                        'unit_price' => (string) ($item['unit_price'] ?? ''),
+                    ];
+                }
             }
         }
 
-        return view('purchases.create', [
-            'suppliers' => $this->suppliers->active()->orderBy('name')->pluck('name', 'id')->all(),
+        return Inertia::render('Purchases/Create', [
+            'heading' => 'Record purchase',
+            'suppliers' => $this->suppliers->active()->orderBy('name')->get(['id', 'name'])
+                ->map(static fn (object $row): array => ['id' => (string) $row->id, 'name' => (string) $row->name])
+                ->values()->all(),
             'ingredients' => DB::table('tbl_ingredients')->where('company_id', $companyId)
-                ->where('del_status', 'Live')->orderBy('name')->pluck('name', 'id')->all(),
+                ->where('del_status', 'Live')->orderBy('name')->get(['id', 'name'])
+                ->map(static fn (object $row): array => ['id' => (string) $row->id, 'name' => (string) $row->name])
+                ->values()->all(),
             'paymentMethods' => DB::table('tbl_payment_methods')->where('company_id', $companyId)
-                ->where('del_status', 'Live')->orderBy('order_by')->pluck('name', 'id')->all(),
+                ->where('del_status', 'Live')->orderBy('order_by')->get(['id', 'name'])
+                ->map(static fn (object $row): array => ['id' => (string) $row->id, 'name' => (string) $row->name])
+                ->values()->all(),
             'operationId' => (string) Str::uuid(),
-            'items' => $items ?: [[]],
+            'initialItems' => $items !== [] ? $items : [['ingredient_id' => '', 'quantity_amount' => '', 'unit_price' => '']],
         ]);
     }
 
-    public function show(Request $request, int $purchase): View|JsonResponse
+    public function show(Request $request, int $purchase): InertiaResponse|JsonResponse
     {
         $this->authorizeAction($request, 'view_details');
         $record = $this->purchases->purchases()->where('p.id', $purchase)->first();
@@ -74,7 +90,10 @@ final class PurchaseController extends Controller
 
         return $request->is('api/*')
             ? response()->json(['data' => $record, 'items' => $items])
-            : view('purchases.show', ['purchase' => $record, 'items' => $items]);
+            : Inertia::render('Purchases/Show', [
+                'purchase' => $record,
+                'items' => $items->values()->all(),
+            ]);
     }
 
     public function store(CreatePurchaseRequest $request): RedirectResponse|JsonResponse
