@@ -49,9 +49,12 @@ npm run test:e2e
 
 Applies to modern JSX/TSX/CSS/HTML UI components alongside [`.agents/rules/ui-design-system.md`](.agents/rules/ui-design-system.md):
 
-- **Component Library:** Always use **shadcn/ui** components and **Lucide** icons. Do not build custom buttons, modals, inputs, or sidebars from scratch when a shadcn primitive exists.
-- **Design Aesthetic:** Follow a clean, minimal SaaS design language (inspired by Linear, Vercel, and Stripe). Prioritize whitespace, clear typography hierarchy, and subtle 1px borders (`border-border/60`).
+- **Component Library:** Always use **shadcn/ui** components (`resources/js/components/ui/`) and **Lucide** icons (or registered `x-ui.*` / `x-patterns.*` / `x-layout.*` Blade templates while transitioning). Do not build custom buttons, modals, inputs, or sidebars from scratch when a global primitive exists.
+- **Design Aesthetic:** Follow a clean, minimal SaaS design language (inspired by Linear, Vercel, and Stripe). Prioritize whitespace, clear typography hierarchy, and subtle 1px borders (`border-border/60`), mapped strictly to `resources/design-system/tokens.json` and `themes.json`.
 - **Banned Patterns:**
-  - NEVER use thick left borders (`border-l-2`, `border-l-4`, or `border-left`) on rounded buttons, tabs, or sidebar items.
-  - Avoid heavy drop shadows, generic dark-grey active boxes, or outdated admin-template styling.
+  - NEVER use thick left borders (`border-l-2`, `border-l-4`, `border-left`, or `border-inline-start >= 2px`) on rounded buttons, tabs, or sidebar items.
+  - Avoid heavy drop shadows, generic dark-grey active boxes, inline styling, raw/arbitrary colors, demo business data, or outdated admin-template styling.
 - **Active States:** For active sidebar/navigation items, use a subtle tinted background (`bg-accent text-accent-foreground font-medium`) or a clean elevated pill (`bg-background shadow-xs border`).
+- **Verification & Parity Discipline:**
+  - Controllers must delegate mutations/queries to shared domain Actions/Services (`App\Domain\...`); no direct business DB writes or float currency math in HTTP controllers.
+  - `php artisan zolo:parity:check --allow-open` is progress tracking only, never a release pass. Release closure requires clean Linux/Windows `npm ci`, Composer lock install, strict `zolo:parity:check` without unapproved gaps, same-SHA JUnit/Playwright/axe/device-matrix evidence, and explicit `BLOCKED` documentation for any unverified physical hardware or owner-only credential/approval step.
