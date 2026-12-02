@@ -2,6 +2,8 @@ import { POS_LAYOUTS, type PosLayoutId } from '../design-system/tokens.generated
 
 const LAYOUT_KEY = 'zolo_pos_layout';
 
+export type MobilePane = 'orders' | 'cart' | 'catalog';
+
 export function isValidPosLayout(id: string): id is PosLayoutId {
     return POS_LAYOUTS.some((l) => l.id === id);
 }
@@ -11,9 +13,34 @@ export function applyPosLayout(layoutId: PosLayoutId): void {
     if (root) {
         root.setAttribute('data-pos-layout', layoutId);
     }
+    const mobileTabs = document.getElementById('pos-mobile-tabs');
+    if (mobileTabs) {
+        mobileTabs.setAttribute('data-visible', layoutId === 'mobile-tabbed' ? 'true' : 'false');
+    }
+    if (layoutId === 'mobile-tabbed') {
+        setActiveMobilePane('catalog');
+    } else if (root) {
+        root.querySelectorAll<HTMLElement>('.pos-pane').forEach((pane) => {
+            pane.removeAttribute('data-mobile-hidden');
+        });
+    }
     if (typeof localStorage !== 'undefined') {
         localStorage.setItem(LAYOUT_KEY, layoutId);
     }
+}
+
+export function setActiveMobilePane(activePane: MobilePane): void {
+    const root = document.getElementById('pos-app-root');
+    if (!root) return;
+    const map: Record<MobilePane, string> = {
+        orders: 'pos-pane--orders',
+        cart: 'pos-pane--cart',
+        catalog: 'pos-pane--catalog',
+    };
+    root.querySelectorAll<HTMLElement>('.pos-pane').forEach((pane) => {
+        const isActive = pane.classList.contains(map[activePane]);
+        pane.setAttribute('data-mobile-hidden', isActive ? 'false' : 'true');
+    });
 }
 
 export function recommendPosLayoutForWidth(width: number): PosLayoutId {

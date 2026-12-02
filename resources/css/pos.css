@@ -43,6 +43,16 @@
     color: var(--z-color-text-inverse);
 }
 
+.pos-mobile-tabs {
+    display: none;
+    gap: var(--z-space-1);
+    margin-bottom: var(--z-space-2);
+}
+
+.pos-pane--quickkeys {
+    display: none;
+}
+
 /* =========================================================================
    10 Responsive POS Workspace Layouts (data-pos-layout on #pos-app-root)
    ========================================================================= */
@@ -107,6 +117,9 @@
 .pos-workspace[data-pos-layout="wide-4col"] {
     grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1.15fr) 210px;
 }
+.pos-workspace[data-pos-layout="wide-4col"] .pos-pane--quickkeys {
+    display: flex;
+}
 
 /* 6. Tablet Portrait (Catalog Top | Cart Bottom Dock) */
 .pos-workspace[data-pos-layout="bottom-dock"] {
@@ -132,6 +145,9 @@
 .pos-workspace[data-pos-layout="mobile-tabbed"] .pos-pane[data-mobile-hidden="true"] {
     display: none;
 }
+.pos-mobile-tabs[data-visible="true"] {
+    display: flex;
+}
 
 /* 8. Quick-Serve Kiosk (Large Grid + Compact Cart) */
 .pos-workspace[data-pos-layout="kiosk-grid"] {
@@ -152,10 +168,13 @@
 
 /* 9. Supermarket Scan (Full-Width Barcode Cart + Quick Keys) */
 .pos-workspace[data-pos-layout="supermarket-scan"] {
-    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    grid-template-columns: minmax(0, 6.5fr) minmax(0, 3.5fr) 210px;
 }
 .pos-workspace[data-pos-layout="supermarket-scan"] .pos-pane--orders {
     display: none;
+}
+.pos-workspace[data-pos-layout="supermarket-scan"] .pos-pane--quickkeys {
+    display: flex;
 }
 
 /* 10. Split Rail (Orders Rail | Catalog | Cart) */
@@ -173,7 +192,8 @@
 @media (max-width: 1199.98px) {
     .pos-workspace[data-pos-layout="stitch-3col"],
     .pos-workspace[data-pos-layout="wide-4col"],
-    .pos-workspace[data-pos-layout="split-rail"] {
+    .pos-workspace[data-pos-layout="split-rail"],
+    .pos-workspace[data-pos-layout="supermarket-scan"] {
         grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     }
     .pos-workspace[data-pos-layout="stitch-3col"] .pos-pane--orders,
@@ -181,9 +201,16 @@
     .pos-workspace[data-pos-layout="split-rail"] .pos-pane--orders {
         grid-column: 1 / -1;
     }
+    .pos-workspace[data-pos-layout="wide-4col"] .pos-pane--quickkeys,
+    .pos-workspace[data-pos-layout="supermarket-scan"] .pos-pane--quickkeys {
+        display: none;
+    }
 }
 
 @media (max-width: 767.98px) {
+    .pos-mobile-tabs {
+        display: flex;
+    }
     .pos-workspace,
     .pos-workspace[data-pos-layout] {
         grid-template-columns: minmax(0, 1fr) !important;
@@ -193,6 +220,9 @@
     }
     .pos-workspace[data-pos-layout] .pos-pane--orders {
         display: flex;
+    }
+    .pos-workspace .pos-pane[data-mobile-hidden="true"] {
+        display: none !important;
     }
     .pos-catalog-grid {
         grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));

@@ -1,0 +1,8 @@
+#!/bin/sh
+mkdir -p .ai/sessions
+TS=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+USER_NAME=$(git config user.name || echo "collaborator")
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+HEAD_SHA=$(git rev-parse --short HEAD)
+echo "${TS} | ${USER_NAME} | branch=${BRANCH} | head=${HEAD_SHA}" >> .ai/sessions/pull-history.log
+echo "[Zolo-POS- Pro] Pull recorded in .ai/sessions/pull-history.log — read .ai/SESSION_MEMORY.md before starting."

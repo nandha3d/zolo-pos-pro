@@ -15,6 +15,7 @@
     class="form-select"
     @if ($required) required @endif
     @if ($disabled) disabled @endif
+    {{ $attributes->only(['aria-label']) }}
 >
     @foreach ($options as $val => $label)
         <option value="{{ $val }}" @selected((string) $selected === (string) $val)>{{ $label }}</option>

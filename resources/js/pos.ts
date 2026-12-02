@@ -5,6 +5,8 @@ import {
     applyPosLayout,
     initPosLayoutFromStorage,
     isValidPosLayout,
+    setActiveMobilePane,
+    type MobilePane,
 } from './pos/layout-switcher';
 import {
     enqueueOfflineSale,
@@ -33,6 +35,7 @@ export {
     getRemainingSyncPreview,
     initPosLayoutFromStorage,
     replayPendingQueue,
+    setActiveMobilePane,
 };
 
 export async function loadPosCatalog(): Promise<unknown> {
@@ -53,6 +56,15 @@ export function initPosShell(
             }
         });
     }
+
+    document.querySelectorAll<HTMLButtonElement>('#pos-mobile-tabs button[data-pane]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const pane = btn.dataset.pane as MobilePane | undefined;
+            if (pane) {
+                setActiveMobilePane(pane);
+            }
+        });
+    });
 
     const badge = document.getElementById('pos-sync-badge');
     const modalBody = document.getElementById('remaining-sync-table-body');
