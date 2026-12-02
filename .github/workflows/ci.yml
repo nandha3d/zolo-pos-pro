@@ -21,6 +21,7 @@ jobs:
   backend-php85-mysql84:
     name: backend-php85-mysql84
     runs-on: ubuntu-24.04
+    needs: frontend-build
     services:
       mysql:
         image: mysql:8.4.13
@@ -68,23 +69,25 @@ jobs:
           sed -i 's/DB_PASSWORD=/DB_PASSWORD=ci_ephemeral_root_pw/' .env
           php artisan key:generate
 
-      - name: Lint PHP syntax, Pint, Larastan & Parity Manifest
+      - name: Lint PHP syntax, Pint & Larastan
         run: |
           find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l
           vendor/bin/pint --test
-          vendor/bin/phpstan analyse --no-progress
-          php artisan zolo:parity:check
+          vendor/bin/phpstan analyse --no-progress --memory-limit=512M
 
-      - name: Setup Node.js & build Vite assets for Blade view tests
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - name: Download compiled assets from this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          node-version: "24"
-          cache: npm
+          name: vite-build
+          path: public/build
 
-      - name: Build frontend manifest
+      - name: Verify route inventory before and after caching
         run: |
-          npm ci
-          npm run build
+          test -s public/build/manifest.json
+          php artisan zolo:parity:check --allow-open
+          php artisan route:cache
+          php artisan zolo:parity:check --allow-open
+          php artisan route:list --json > storage/logs/routes.json
 
       - name: Run PHPUnit suite on MySQL 8.4
         env:
@@ -100,12 +103,16 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: backend-junit-php85
-          path: storage/logs/junit-php85.xml
+          path: |
+            storage/logs/junit-php85.xml
+            storage/logs/routes.json
+          if-no-files-found: error
 
   backend-php86-experimental:
     name: backend-php86-experimental (non-blocking)
     runs-on: ubuntu-24.04
     continue-on-error: true
+    needs: frontend-build
     services:
       mysql:
         image: mysql:8.4.13
@@ -129,6 +136,11 @@ jobs:
           php-version: "8.6"
           extensions: pdo_mysql, mbstring, curl, intl, openssl, dom, zip, gd, fileinfo, bcmath, tokenizer, sodium, ctype, iconv, sockets
           tools: composer:v2
+      - name: Download compiled assets from this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: vite-build
+          path: public/build
       - name: Install & Test
         env:
           DB_HOST: 127.0.0.1
@@ -155,7 +167,7 @@ jobs:
           node-version: "24"
           cache: npm
 
-      - name: Install, Lint UI, Typecheck, Test, Audit & Build Frontend
+      - name: Install, Typecheck, Test, Audit & Build Frontend
         run: |
           npm ci
           npm run lint:ui
@@ -173,7 +185,26 @@ jobs:
           cd tools/print-bridge
           npm ci
           npm run typecheck
+          npm run build
           npm audit
+
+      - name: Upload compiled assets
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vite-build
+          path: public/build/
+          if-no-files-found: error
+
+  frontend-tests-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm test
 
   browser-e2e:
     name: browser-e2e
@@ -210,11 +241,16 @@ jobs:
           node-version: "24"
           cache: npm
 
-      - name: Install dependencies & build Vite assets
+      - name: Download compiled assets from this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: vite-build
+          path: public/build
+
+      - name: Install dependencies and Chromium
         run: |
           composer install --no-interaction --prefer-dist
           npm ci
-          npm run build
           npx playwright install --with-deps chromium
 
       - name: Boot Laravel + MySQL & Run Playwright E2E
@@ -222,6 +258,8 @@ jobs:
           APP_ENV: testing
           APP_DEBUG: "false"
           APP_URL: http://127.0.0.1:8000
+          E2E_BASE_URL: http://127.0.0.1:8000
+          PHP_CLI_SERVER_WORKERS: "4"
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
           DB_PORT: 3306
@@ -237,23 +275,24 @@ jobs:
           sed -i 's/DB_PASSWORD=/DB_PASSWORD=ci_ephemeral_root_pw/' .env
           php artisan key:generate
           php artisan zolo:install --seed
-          php artisan serve --host=127.0.0.1 --port=8000 &
+          php artisan route:cache
+          php artisan serve --host=127.0.0.1 --port=8000 --no-reload &
           SERVER_PID=$!
-          trap "kill $SERVER_PID || true" EXIT
+          trap 'pkill -P "$SERVER_PID" || true; kill "$SERVER_PID" || true' EXIT
           for i in $(seq 1 30); do
             if curl -sf http://127.0.0.1:8000/health/live >/dev/null; then break; fi
             sleep 1
           done
-          E2E_BASE_URL=http://127.0.0.1:8000 npx playwright test
+          curl -fsS "$E2E_BASE_URL/health/ready"
+          npx playwright test
 
       - name: Upload Playwright report & traces
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-e2e-artifacts
-          path: |
-            playwright-report/
-            test-results/
+          path: test-results/
+          if-no-files-found: error
 
   migration-reconcile:
     name: migration-reconcile
@@ -298,7 +337,16 @@ jobs:
           php artisan key:generate
           php artisan migrate --force
           php artisan zolo:schema:preflight
-          php artisan zolo:reconcile --source=mysql --target=mysql
+          vendor/bin/phpunit tests/Feature/SchemaAdoptionTest.php tests/Feature/ReconciliationAndConcurrencyTest.php \
+            --log-junit storage/logs/junit-reconciliation.xml
+
+      - name: Upload adoption and reconciliation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: migration-reconciliation
+          path: storage/logs/junit-reconciliation.xml
+          if-no-files-found: error
 
   security:
     name: security
@@ -322,15 +370,17 @@ jobs:
           scan-ref: .
           severity: CRITICAL,HIGH
           exit-code: "1"
-          ignore-unfixed: true
 
       - name: Initialize CodeQL (JavaScript/TypeScript)
-        uses: github/codeql-action/init@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
+        id: codeql-init
+        if: ${{ !cancelled() }}
+        uses: github/codeql-action/init@bf58c2ac1f8060aa73f1225f461c80391348076a # v4
         with:
           languages: javascript-typescript
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
+        if: ${{ !cancelled() && steps.codeql-init.outcome == 'success' }}
+        uses: github/codeql-action/analyze@bf58c2ac1f8060aa73f1225f461c80391348076a # v4
 
   container-build:
     name: container-build
@@ -343,6 +393,7 @@ jobs:
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Build PHP App Image (deterministic local archive)
+        id: build-app
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
@@ -352,6 +403,7 @@ jobs:
           tags: zolo-pos-pro-app:ci
 
       - name: Build Nginx Web Image
+        id: build-web
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
@@ -360,24 +412,123 @@ jobs:
           load: true
           tags: zolo-pos-pro-web:ci
 
-      - name: Verify runtime image excludes secrets & legacy dirs
+      - name: Verify runtime images and boot against disposable MySQL
         run: |
-          docker run --rm zolo-pos-pro-app:ci sh -c 'test ! -f .env && test ! -d main_script && test ! -d updated_file && test ! -d documentation && test -f public/build/manifest.json'
+          for image in app web; do
+            docker run --rm --entrypoint sh "zolo-pos-pro-$image:ci" -ec '
+              cd /var/www/html
+              for path in .env docs documentation main_script updated_file public/hot; do
+                test ! -e "$path"
+              done
+              test -s public/build/manifest.json'
+          done
+          network=zolo-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}
+          docker network create "$network"
+          trap 'docker rm -f zolo-ci-web zolo-ci-app zolo-ci-db 2>/dev/null || true; docker network rm "$network"' EXIT
+          db_password="$(openssl rand -hex 24)"
+          docker run -d --name zolo-ci-db --network "$network" --network-alias mysql \
+            -e MYSQL_RANDOM_ROOT_PASSWORD=1 -e MYSQL_USER=zolo -e MYSQL_PASSWORD="$db_password" -e MYSQL_DATABASE=zolo_smoke mysql:8.4.13
+          for i in $(seq 1 60); do
+            if docker exec -e MYSQL_PWD="$db_password" zolo-ci-db mysql -h 127.0.0.1 -uzolo -e 'SELECT 1' >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          docker exec -e MYSQL_PWD="$db_password" zolo-ci-db mysql -h 127.0.0.1 -uzolo -e 'SELECT 1'
+          app_key="base64:$(openssl rand -base64 32)"
+          app_env=(-e APP_KEY="$app_key" -e APP_ENV=testing -e APP_DEBUG=false
+            -e APP_URL=http://127.0.0.1:8080 -e DB_CONNECTION=mysql -e DB_HOST=mysql
+            -e DB_PORT=3306 -e DB_DATABASE=zolo_smoke -e DB_USERNAME=zolo -e DB_PASSWORD="$db_password")
+          docker run --rm --network "$network" "${app_env[@]}" zolo-pos-pro-app:ci php artisan zolo:install --seed --no-interaction
+          docker run -d --name zolo-ci-app --network "$network" --network-alias app "${app_env[@]}" zolo-pos-pro-app:ci
+          docker run -d --name zolo-ci-web --network "$network" -p 127.0.0.1:8080:80 zolo-pos-pro-web:ci
+          curl --retry 15 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8080/health/ready
+          curl -fsS http://127.0.0.1:8080/login | grep 'data-testid="login-submit"' >/dev/null
+          printf 'MySQL migration, readiness, and login render passed\n' > container-smoke.txt
 
       - name: Trivy scan built app image
+        if: ${{ !cancelled() && steps.build-app.outcome == 'success' }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: zolo-pos-pro-app:ci
           format: table
           exit-code: "1"
           severity: CRITICAL,HIGH
-          ignore-unfixed: true
+
+      - name: Create app image dependency SBOM
+        if: ${{ !cancelled() && steps.build-app.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: zolo-pos-pro-app:ci
+          format: cyclonedx
+          output: app-image.cdx.json
 
       - name: Trivy scan built web image
+        if: ${{ !cancelled() && steps.build-web.outcome == 'success' }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: zolo-pos-pro-web:ci
           format: table
           exit-code: "1"
           severity: CRITICAL,HIGH
-          ignore-unfixed: true
+
+      - name: Create web image dependency SBOM
+        if: ${{ !cancelled() && steps.build-web.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: zolo-pos-pro-web:ci
+          format: cyclonedx
+          output: web-image.cdx.json
+
+      - name: Upload runtime evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: container-runtime-evidence
+          path: |
+            *-image.cdx.json
+            container-smoke.txt
+          if-no-files-found: error
+
+  required-ci:
+    runs-on: ubuntu-24.04
+    if: ${{ always() }}
+    needs:
+      - frontend-build
+      - frontend-tests-windows
+      - backend-php85-mysql84
+      - migration-reconcile
+      - browser-e2e
+      - security
+      - container-build
+    steps:
+      - name: Require every mandatory job to pass
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<< "$JOBS"
+
+      - name: Checkout release candidate
+        if: ${{ github.event_name == 'pull_request' && (startsWith(github.base_ref, 'foundation/') || github.base_ref == 'main') }}
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Setup PHP release runtime
+        if: ${{ github.event_name == 'pull_request' && (startsWith(github.base_ref, 'foundation/') || github.base_ref == 'main') }}
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.5"
+          extensions: pdo_mysql, mbstring, curl, intl, openssl, dom, zip, gd, fileinfo, bcmath, tokenizer, sodium, ctype, iconv, sockets
+          tools: composer:v2
+
+      - name: Download same-run acceptance evidence
+        if: ${{ github.event_name == 'pull_request' && (startsWith(github.base_ref, 'foundation/') || github.base_ref == 'main') }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: '{backend-junit-php85,playwright-e2e-artifacts}'
+          path: evidence
+
+      - name: Enforce release parity
+        if: ${{ github.event_name == 'pull_request' && (startsWith(github.base_ref, 'foundation/') || github.base_ref == 'main') }}
+        run: |
+          composer install --no-interaction --prefer-dist
+          php artisan route:cache
+          php artisan zolo:parity:check \
+            --junit=evidence/backend-junit-php85/junit-php85.xml \
+            --junit=evidence/playwright-e2e-artifacts/junit.xml

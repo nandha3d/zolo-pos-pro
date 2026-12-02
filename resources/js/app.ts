@@ -4,6 +4,7 @@ import * as bootstrap from 'bootstrap';
 import jQuery from 'jquery';
 import { applyTheme, initThemeFromStorage, isValidThemeId } from './design-system/theme-switcher';
 import type { ThemeMode } from './design-system/tokens.generated';
+import { initPurchaseItems } from './purchase-items';
 
 declare global {
     interface Window {
@@ -17,6 +18,7 @@ window.$ = window.jQuery = jQuery;
 window.bootstrap = bootstrap;
 
 document.addEventListener('DOMContentLoaded', () => {
+    initPurchaseItems();
     const current = initThemeFromStorage();
 
     document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((el) => {

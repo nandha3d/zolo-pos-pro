@@ -4,6 +4,7 @@ namespace App\Domain\Identity\Services;
 
 use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Policies\TenantResourcePolicy;
+use App\Domain\Reports\ReportRegistry;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -14,6 +15,7 @@ final class NavigationRegistry
 {
     public function __construct(
         private readonly TenantResourcePolicy $policy,
+        private readonly ReportRegistry $reports,
     ) {}
 
     /**
@@ -109,6 +111,19 @@ final class NavigationRegistry
      */
     private function isPermitted(?ZoloUser $user, array $item): bool
     {
+        if (! Route::has($item['route'])) {
+            return false;
+        }
+        if ($item['route'] === 'reports') {
+            return $user instanceof ZoloUser && $this->reports->visible($user) !== [];
+        }
+        if (isset($item['params']['reportKey'])) {
+            return $user instanceof ZoloUser && $this->reports->allows($user, $item['params']['reportKey']);
+        }
+        if ($item['route'] === 'catalog') {
+            return $user instanceof ZoloUser && $this->policy->accessModule($user, 234, 'view')
+                && $this->policy->accessModule($user, 229, 'view');
+        }
         if (! isset($item['module_id'])) {
             return true;
         }
@@ -150,7 +165,7 @@ final class NavigationRegistry
     {
         $routeName = (string) $item['route'];
         $params = $item['params'] ?? [];
-        $url = Route::has($routeName) ? route($routeName, $params) : '#missing-route-'.$routeName;
+        $url = route($routeName, $params);
 
         return [
             'id' => $item['id'],
@@ -237,7 +252,7 @@ final class NavigationRegistry
                         'label' => 'Stock & Inventory',
                         'icon' => 'box',
                         'children' => [
-                            ['id' => 'inventory_stock', 'label' => 'Ingredients & Alerts', 'icon' => 'warning', 'route' => 'inventory'],
+                            ['id' => 'inventory_stock', 'label' => 'Ingredients & Alerts', 'icon' => 'warning', 'route' => 'inventory', 'module_id' => 129],
                         ],
                     ],
                 ],
@@ -274,7 +289,7 @@ final class NavigationRegistry
                         'label' => 'Suppliers',
                         'icon' => 'truck',
                         'children' => [
-                            ['id' => 'suppliers_list', 'label' => 'Supplier Directory', 'icon' => 'truck', 'route' => 'suppliers.index', 'module_id' => 244, 'action' => 'view'],
+                            ['id' => 'suppliers_list', 'label' => 'Supplier Directory', 'icon' => 'truck', 'route' => 'suppliers.index', 'module_id' => 244, 'action' => 'view', 'active' => ['suppliers.*']],
                         ],
                     ],
                     [
@@ -282,7 +297,7 @@ final class NavigationRegistry
                         'label' => 'Purchase',
                         'icon' => 'box',
                         'children' => [
-                            ['id' => 'purchases_list', 'label' => 'Purchase Orders', 'icon' => 'box', 'route' => 'purchases.index', 'module_id' => 106, 'action' => 'view'],
+                            ['id' => 'purchases_list', 'label' => 'Purchase Orders', 'icon' => 'box', 'route' => 'purchases.index', 'module_id' => 106, 'action' => 'view', 'active' => ['purchases.*']],
                         ],
                     ],
                     [
@@ -304,7 +319,7 @@ final class NavigationRegistry
                         'label' => 'Reports',
                         'icon' => 'chart',
                         'children' => [
-                            ['id' => 'reports_all', 'label' => 'Report Explorer (36)', 'icon' => 'chart', 'route' => 'reports'],
+                            ['id' => 'reports_all', 'label' => 'Report Explorer', 'icon' => 'chart', 'route' => 'reports', 'active' => ['reports', 'reports.*']],
                             ['id' => 'reports_z', 'label' => 'Z-Report', 'icon' => 'sales', 'route' => 'reports.show', 'params' => ['reportKey' => 'z-report'], 'active' => ['reports.show']],
                             ['id' => 'reports_pl', 'label' => 'Profit & Loss', 'icon' => 'chart', 'route' => 'reports.show', 'params' => ['reportKey' => 'profit-loss'], 'active' => ['reports.show']],
                             ['id' => 'reports_vat', 'label' => 'VAT & Tax Report', 'icon' => 'sales', 'route' => 'reports.show', 'params' => ['reportKey' => 'vat'], 'active' => ['reports.show']],

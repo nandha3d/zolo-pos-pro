@@ -17,7 +17,7 @@ final class GetPosCatalogAction
     public function execute(int $companyId, int $outletId): array
     {
         $version = (int) Cache::get($this->versionKey($companyId, $outletId), 1);
-        $cacheKey = "zolo:pos_catalog:{$companyId}:{$outletId}:v{$version}";
+        $cacheKey = "zolo:pos_catalog:{$companyId}:{$outletId}:arrays:v{$version}";
 
         /** @var array<string, mixed> */
         return Cache::remember($cacheKey, 300, function () use ($companyId, $outletId): array {

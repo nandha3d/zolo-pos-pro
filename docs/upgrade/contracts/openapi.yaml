@@ -44,6 +44,115 @@ paths:
       summary: Outlet-level live ingredient balances
       responses:
         '200': { description: Inventory list }
+  /inventory/purchases:
+    get:
+      summary: List purchases for the selected outlet
+      operationId: listPurchases
+      responses:
+        '200': { description: Paginated purchase headers }
+        '403': { description: Purchase view permission required }
+    post:
+      summary: Record a purchase and its stock movements
+      operationId: createPurchase
+      parameters:
+        - in: header
+          name: X-Idempotency-Key
+          description: Supply this header or client_operation_id in the request body.
+          schema: { type: string, minLength: 8, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [supplier_id, items]
+              properties:
+                client_operation_id: { type: string, minLength: 8, maxLength: 128 }
+                supplier_id: { type: integer, minimum: 1 }
+                date: { type: string, format: date }
+                paid: { type: number, minimum: 0 }
+                other: { type: number, minimum: 0 }
+                note: { type: string, maxLength: 200 }
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 250
+                  items:
+                    type: object
+                    required: [ingredient_id, quantity_amount, unit_price]
+                    properties:
+                      ingredient_id: { type: integer, minimum: 1 }
+                      quantity_amount: { type: number, minimum: 0.001 }
+                      unit_price: { type: number, minimum: 0 }
+      responses:
+        '201': { description: Purchase recorded or existing operation returned }
+        '402': { description: Billing restriction blocks new purchases }
+        '403': { description: Purchase add permission required }
+        '409': { description: Idempotency conflict }
+        '422': { description: Invalid or out-of-company purchase fields }
+  /inventory/purchases/{purchase}:
+    parameters:
+      - in: path
+        name: purchase
+        required: true
+        schema: { type: integer, minimum: 1 }
+    get:
+      summary: Show purchase totals and ingredient lines
+      operationId: getPurchase
+      responses:
+        '200': { description: Purchase in the selected outlet }
+        '403': { description: Purchase details permission required }
+        '404': { description: Purchase outside scope or missing }
+  /finance/suppliers:
+    get:
+      summary: List active suppliers in the company
+      operationId: listSuppliers
+      responses:
+        '200': { description: Active suppliers }
+        '403': { description: Supplier view permission required }
+    post:
+      summary: Create a company supplier
+      operationId: createSupplier
+      requestBody:
+        $ref: '#/components/requestBodies/SupplierFields'
+      responses:
+        '201': { description: Supplier created }
+        '402': { description: Billing restriction blocks changes }
+        '403': { description: Supplier add permission required }
+        '422': { description: Invalid or missing supplier fields }
+  /finance/suppliers/{supplier}:
+    parameters:
+      - in: path
+        name: supplier
+        required: true
+        schema: { type: integer, minimum: 1 }
+    get:
+      summary: Show an active supplier
+      operationId: getSupplier
+      responses:
+        '200': { description: Supplier details }
+        '403': { description: Supplier view permission required }
+        '404': { description: Supplier outside scope, archived, or missing }
+    put:
+      summary: Update supplier contact information
+      operationId: updateSupplier
+      requestBody:
+        $ref: '#/components/requestBodies/SupplierFields'
+      responses:
+        '200': { description: Supplier updated }
+        '402': { description: Billing restriction blocks changes }
+        '403': { description: Supplier update permission required }
+        '404': { description: Supplier outside scope, archived, or missing }
+        '422': { description: Invalid or missing supplier fields }
+    delete:
+      summary: Archive a supplier while preserving purchase history
+      operationId: archiveSupplier
+      responses:
+        '204': { description: Supplier archived }
+        '402': { description: Billing restriction blocks changes }
+        '403': { description: Supplier delete permission required }
+        '404': { description: Supplier outside scope, archived, or missing }
+        '422': { description: Recorded purchases have balances due }
   /inventory/transfers/{transferId}/receive:
     post:
       summary: Lock-guarded transfer acceptance/rejection
@@ -62,9 +171,36 @@ paths:
         '200': { description: Settlement status }
   /reports/{reportKey}:
     get:
-      summary: Execute legacy-compatible report with optional csv/xlsx/pdf export
+      summary: Run an allowlisted outlet-scoped report
+      description: Viewing requires the corresponding report permission. CSV, XLSX, and PDF also require the export_reporting entitlement.
+      parameters:
+        - in: path
+          name: reportKey
+          required: true
+          schema: { type: string }
+        - in: query
+          name: export
+          schema: { type: string, enum: [json, csv, xlsx, pdf] }
+        - in: query
+          name: date
+          schema: { type: string, format: date }
+        - in: query
+          name: start_date
+          schema: { type: string, format: date }
+        - in: query
+          name: end_date
+          schema: { type: string, format: date }
+        - in: query
+          name: supplier_id
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: customer_id
+          schema: { type: integer, minimum: 1 }
       responses:
         '200': { description: Report JSON or binary export }
+        '403': { description: Report permission or export entitlement missing }
+        '404': { description: Unknown report key }
+        '422': { description: Invalid filters }
   /messaging/sms:
     post:
       summary: Dispatch SMS via Twilio/Textlocal
@@ -81,3 +217,19 @@ paths:
       summary: Super Admin read-only schema and version status
       responses:
         '200': { description: Status }
+components:
+  requestBodies:
+    SupplierFields:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, contact_person, phone]
+            properties:
+              name: { type: string, maxLength: 50 }
+              contact_person: { type: string, maxLength: 50 }
+              phone: { type: string, maxLength: 50 }
+              email: { type: string, format: email, maxLength: 100 }
+              address: { type: string, maxLength: 300 }
+              description: { type: string, maxLength: 500 }

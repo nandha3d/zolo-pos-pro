@@ -35,6 +35,18 @@ final class PosOrderFlowTest extends TestCase
         return $this->loginAs('cashier@zolo.test');
     }
 
+    public function test_catalog_preserves_json_lists_after_a_database_cache_hit(): void
+    {
+        config(['cache.default' => 'database']);
+        $token = $this->loginCashier();
+        $first = $this->withToken($token)->getJson('/api/v1/pos/catalog')->assertOk();
+        $second = $this->withToken($token)->getJson('/api/v1/pos/catalog')->assertOk();
+
+        $this->assertSame('Classic Burger', $first->json('data.food_menus.0.name'));
+        $this->assertSame($first->json('data.food_menus'), $second->json('data.food_menus'));
+        $this->assertTrue(array_is_list($second->json('data.food_menus')));
+    }
+
     public function test_authoritative_pricing_rejects_client_tampering_and_computes_combos_and_modifiers(): void
     {
         $token = $this->loginCashier();

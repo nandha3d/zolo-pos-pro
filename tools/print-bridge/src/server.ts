@@ -1,7 +1,7 @@
 import http from 'node:http';
 import net from 'node:net';
 import crypto from 'node:crypto';
-import { buildEscPosInvoiceBytes, type InvoicePayload } from './escpos';
+import { buildEscPosInvoiceBytes, type InvoicePayload } from './escpos.ts';
 
 export interface PrinterDestination {
     id: string;

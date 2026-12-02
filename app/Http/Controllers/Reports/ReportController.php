@@ -2,15 +2,23 @@
 
 namespace App\Http\Controllers\Reports;
 
+use App\Domain\Billing\Services\EntitlementService;
 use App\Domain\Exports\Services\DocumentExportService;
+use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Services\RbacService;
 use App\Domain\Identity\Services\TenantContext;
+use App\Domain\Reports\ReportRegistry;
 use App\Domain\Reports\Services\ReportService;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ReportRequest;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+use RuntimeException;
 
 final class ReportController extends Controller
 {
@@ -19,25 +27,60 @@ final class ReportController extends Controller
         private readonly DocumentExportService $exports,
         private readonly TenantContext $context,
         private readonly RbacService $rbac,
+        private readonly ReportRegistry $registry,
+        private readonly EntitlementService $entitlements,
     ) {}
 
-    public function show(Request $request, string $reportKey): mixed
+    public function index(Request $request): View|RedirectResponse
     {
-        $user = $request->user();
-        $companyId = (int) $this->context->companyId();
-        $outletId = (int) $this->context->outletId();
+        $actor = $request->user();
+        abort_unless($actor instanceof ZoloUser, 403);
+        $reports = $this->registry->visible($actor);
+        abort_if($reports === [], 403);
 
-        if (! $this->rbac->canAccessOutlet($user, $outletId)) {
-            return response()->json(['message' => 'Outlet access denied.'], 403);
+        $key = $request->query('report_key');
+        if ($key !== null) {
+            abort_unless(is_string($key) && isset(ReportRegistry::REPORTS[$key]), 404);
+            abort_unless(isset($reports[$key]), 403);
+
+            return to_route('reports.show', ['reportKey' => $key] + $request->only('date', 'start_date', 'end_date'));
         }
 
-        if (! $this->rbac->hasPermission($user, 'Report', 'view') && ! $user->isAdmin()) {
-            return response()->json(['message' => 'Report permission denied.'], 403);
+        return view('reports.index', ['reportOptions' => array_map(static fn (array $definition): string => $definition[0], $reports)]);
+    }
+
+    public function show(ReportRequest $request, string $reportKey): View|JsonResponse|Response
+    {
+        $filters = $request->validated();
+        $companyId = $this->context->requireCompanyId();
+        $format = $filters['export'] ?? 'json';
+        $isExport = $format !== 'json';
+        abort_if($request->routeIs('reports.export') && ! $isExport, 422, 'Select an export format.');
+
+        if ($isExport) {
+            try {
+                $this->entitlements->assertFeatureEnabled($companyId, 'export_reporting', 'export_reporting');
+            } catch (RuntimeException $exception) {
+                abort(in_array($exception->getCode(), [402, 403, 404], true) ? $exception->getCode() : 403, $exception->getMessage());
+            }
         }
 
-        $result = $this->reports->generate($reportKey, $companyId, $outletId, $request->query());
+        $result = $this->reports->generate($reportKey, $companyId, $this->context->requireOutletId(), $filters);
+        if ($format === 'json' && ! $request->is('api/*')) {
+            $page = LengthAwarePaginator::resolveCurrentPage();
+            $rows = new LengthAwarePaginator(array_slice($result['rows'], ($page - 1) * 50, 50), count($result['rows']), 50, $page, [
+                'path' => $request->url(),
+            ]);
 
-        $format = strtolower((string) $request->query('export', 'json'));
+            return view('reports.show', [
+                'reportKey' => $reportKey,
+                'report' => $result,
+                'filterType' => ReportRegistry::REPORTS[$reportKey][2],
+                'filters' => $filters,
+                'rows' => $rows->appends($filters),
+                'canExport' => $this->entitlements->hasFeature($companyId, 'export_reporting'),
+            ]);
+        }
         if ($format === 'csv') {
             $csv = $this->exports->exportCsv($result['headers'], $result['rows']);
 
@@ -57,8 +100,8 @@ final class ReportController extends Controller
         }
 
         if ($format === 'pdf') {
-            $paper = (string) $request->query('paper', 'a4');
-            $rtl = (bool) $request->boolean('rtl', false);
+            $paper = $filters['paper'] ?? 'a4';
+            $rtl = $request->boolean('rtl', false);
             $pdf = $this->exports->exportTablePdf($result['title'], $result['headers'], $result['rows'], $paper, $rtl);
 
             return response($pdf, 200, [

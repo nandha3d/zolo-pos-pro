@@ -6,6 +6,7 @@
   "description": "Standalone local ESC/POS print bridge for Zolo-POS- Pro (no XAMPP/PHP required)",
   "scripts": {
     "start": "node --experimental-strip-types src/server.ts",
+    "build": "tsc --noEmit false --rewriteRelativeImportExtensions --outDir dist",
     "typecheck": "tsc --noEmit"
   }
 }

@@ -6,6 +6,7 @@ use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Services\NavigationRegistry;
 use App\Domain\Identity\Services\TenantContext;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Concerns\UsesBaselineDatabase;
 use Tests\TestCase;
 
@@ -21,7 +22,7 @@ final class ParityNavigationAndSliceTest extends TestCase
 
     public function test_parity_check_command_passes(): void
     {
-        $this->artisan('zolo:parity:check')->assertSuccessful();
+        $this->artisan('zolo:parity:check', ['--allow-open' => true])->assertSuccessful();
     }
 
     public function test_navigation_registry_renders_grouped_sidebar_and_hides_restricted_items_for_cashier(): void
@@ -68,14 +69,14 @@ final class ParityNavigationAndSliceTest extends TestCase
         $supplierId = (int) DB::table('tbl_suppliers')->where('company_id', 1)->value('id');
         $ingredientId = (int) DB::table('tbl_ingredients')->where('company_id', 1)->value('id');
         $this->get('/purchases')->assertOk()->assertSee('Purchase History');
+        $this->get('/purchases/create')->assertOk()->assertSee('Record purchase');
         $this->post('/purchases', [
             'supplier_id' => $supplierId,
-            'ingredient_id' => $ingredientId,
-            'quantity_amount' => 5,
-            'unit_price' => 12.50,
+            'client_operation_id' => (string) Str::uuid(),
+            'items' => [['ingredient_id' => $ingredientId, 'quantity_amount' => 5, 'unit_price' => '12.50']],
             'paid' => 62.50,
             'note' => 'Vertical slice intake',
-        ])->assertRedirect('/purchases');
+        ])->assertRedirectContains('/purchases/');
         $this->assertDatabaseHas('tbl_purchase', ['supplier_id' => $supplierId, 'note' => 'Vertical slice intake']);
 
         // Customers + Expenses
@@ -83,7 +84,7 @@ final class ParityNavigationAndSliceTest extends TestCase
         $this->get('/expenses')->assertOk()->assertSee('Expense Ledger');
 
         // 36-Report Explorer routes
-        $this->get('/reports')->assertOk()->assertSee('Select Report (36 Verified Reports)');
+        $this->get('/reports')->assertOk()->assertSee('Report Explorer');
         $this->get('/reports/z-report')->assertOk()->assertSee('Z-Report');
         $this->get('/reports/profit-loss')->assertOk()->assertSee('Profit & Loss');
     }

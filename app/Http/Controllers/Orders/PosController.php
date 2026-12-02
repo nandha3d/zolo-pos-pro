@@ -338,7 +338,13 @@ final class PosController extends Controller
         $validated = $request->validate([
             'device_id' => ['required', 'string', 'max:64'],
             'operations' => ['required', 'array', 'min:1', 'max:50'],
+            'operations.*.operation_id' => ['required', 'string', 'max:128'],
+            'operations.*.action' => ['required', 'in:finalize_sale,save_running_order'],
+            'operations.*.payload' => ['required', 'array'],
         ]);
+        if (in_array('save_running_order', array_column($validated['operations'], 'action'), true)) {
+            abort_unless($this->policy->accessModule($actor, 73, 'pos_1'), 403);
+        }
 
         $results = $this->sync->replayOfflineBatch(
             (int) $this->tenantContext->companyId(),

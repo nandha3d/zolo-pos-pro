@@ -5,6 +5,7 @@ namespace App\Domain\Reports\Services;
 use App\Domain\Finance\Support\Money;
 use App\Domain\Inventory\Services\InventoryStockService;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -154,7 +155,9 @@ final class ReportService
     private function registerReport(int $companyId, int $outletId, string $from, string $to): array
     {
         $regs = DB::table('tbl_register AS r')
-            ->leftJoin('tbl_users AS u', 'u.id', '=', 'r.user_id')
+            ->leftJoin('tbl_users AS u', function (JoinClause $join) use ($companyId): void {
+                $join->on('u.id', '=', 'r.user_id')->where('u.company_id', $companyId);
+            })
             ->where('r.company_id', $companyId)
             ->where('r.outlet_id', $outletId)
             ->whereRaw('DATE(r.opening_balance_date_time) BETWEEN ? AND ?', [$from, $to])
@@ -309,7 +312,9 @@ final class ReportService
     private function detailedSale(int $companyId, int $outletId, string $from, string $to): array
     {
         $recs = DB::table('tbl_sales AS s')
-            ->leftJoin('tbl_customers AS c', 'c.id', '=', 's.customer_id')
+            ->leftJoin('tbl_customers AS c', function (JoinClause $join) use ($companyId): void {
+                $join->on('c.id', '=', 's.customer_id')->where('c.company_id', $companyId);
+            })
             ->where('s.company_id', $companyId)->where('s.outlet_id', $outletId)->where('s.del_status', 'Live')
             ->whereBetween('s.sale_date', [$from, $to])
             ->select('s.id', 's.sale_no', 's.sale_date', 'c.name AS customer_name', 's.total_items', 's.sub_total', 's.total_discount_amount', 's.vat', 's.total_payable', 's.paid_amount', 's.due_amount')
@@ -365,8 +370,12 @@ final class ReportService
     {
         $recs = DB::table('tbl_sales_details AS sd')
             ->join('tbl_sales AS s', 's.id', '=', 'sd.sales_id')
-            ->join('tbl_food_menus AS fm', 'fm.id', '=', 'sd.food_menu_id')
-            ->leftJoin('tbl_food_menu_categories AS cat', 'cat.id', '=', 'fm.category_id')
+            ->join('tbl_food_menus AS fm', function (JoinClause $join) use ($companyId): void {
+                $join->on('fm.id', '=', 'sd.food_menu_id')->where('fm.company_id', $companyId);
+            })
+            ->leftJoin('tbl_food_menu_categories AS cat', function (JoinClause $join) use ($companyId): void {
+                $join->on('cat.id', '=', 'fm.category_id')->where('cat.company_id', $companyId);
+            })
             ->where('s.company_id', $companyId)->where('s.outlet_id', $outletId)
             ->where('s.del_status', 'Live')->where('sd.del_status', 'Live')
             ->whereBetween('s.sale_date', [$from, $to])
@@ -392,8 +401,12 @@ final class ReportService
     {
         $recs = DB::table('tbl_sales_details AS sd')
             ->join('tbl_sales AS s', 's.id', '=', 'sd.sales_id')
-            ->join('tbl_food_menus AS fm', 'fm.id', '=', 'sd.food_menu_id')
-            ->leftJoin('tbl_food_menu_categories AS cat', 'cat.id', '=', 'fm.category_id')
+            ->join('tbl_food_menus AS fm', function (JoinClause $join) use ($companyId): void {
+                $join->on('fm.id', '=', 'sd.food_menu_id')->where('fm.company_id', $companyId);
+            })
+            ->leftJoin('tbl_food_menu_categories AS cat', function (JoinClause $join) use ($companyId): void {
+                $join->on('cat.id', '=', 'fm.category_id')->where('cat.company_id', $companyId);
+            })
             ->where('s.company_id', $companyId)->where('s.outlet_id', $outletId)
             ->where('s.del_status', 'Live')->where('sd.del_status', 'Live')
             ->whereBetween('s.sale_date', [$from, $to])
@@ -420,7 +433,9 @@ final class ReportService
     {
         $recs = DB::table('tbl_sales_details AS sd')
             ->join('tbl_sales AS s', 's.id', '=', 'sd.sales_id')
-            ->join('tbl_food_menus AS fm', 'fm.id', '=', 'sd.food_menu_id')
+            ->join('tbl_food_menus AS fm', function (JoinClause $join) use ($companyId): void {
+                $join->on('fm.id', '=', 'sd.food_menu_id')->where('fm.company_id', $companyId);
+            })
             ->where('s.company_id', $companyId)->where('s.outlet_id', $outletId)
             ->where('s.del_status', 'Live')->where('sd.del_status', 'Live')
             ->whereBetween('s.sale_date', [$from, $to])
@@ -475,7 +490,9 @@ final class ReportService
     private function tipsReport(int $companyId, int $outletId, string $from, string $to): array
     {
         $recs = DB::table('tbl_sales AS s')
-            ->leftJoin('tbl_users AS w', 'w.id', '=', 's.waiter_id')
+            ->leftJoin('tbl_users AS w', function (JoinClause $join) use ($companyId): void {
+                $join->on('w.id', '=', 's.waiter_id')->where('w.company_id', $companyId);
+            })
             ->where('s.company_id', $companyId)->where('s.outlet_id', $outletId)->where('s.del_status', 'Live')
             ->whereBetween('s.sale_date', [$from, $to])
             ->where('s.tips_amount', '>', 0)
@@ -545,8 +562,10 @@ final class ReportService
     {
         $recs = DB::table('tbl_sale_consumptions_of_menus AS sc')
             ->join('tbl_sales AS s', 's.id', '=', 'sc.sales_id')
-            ->join('tbl_ingredients AS i', 'i.id', '=', 'sc.ingredient_id')
-            ->where('s.company_id', $companyId)->where('sc.outlet_id', $outletId)
+            ->join('tbl_ingredients AS i', function (JoinClause $join) use ($companyId): void {
+                $join->on('i.id', '=', 'sc.ingredient_id')->where('i.company_id', $companyId);
+            })
+            ->where('s.company_id', $companyId)->where('s.outlet_id', $outletId)->where('sc.outlet_id', $outletId)
             ->where('s.del_status', 'Live')->where('sc.del_status', 'Live')
             ->whereBetween('s.sale_date', [$from, $to])
             ->groupBy('sc.ingredient_id')
@@ -644,7 +663,7 @@ final class ReportService
         $recs = DB::table('tbl_purchase_ingredients AS pi')
             ->join('tbl_purchase AS p', 'p.id', '=', 'pi.purchase_id')
             ->join('tbl_ingredients AS i', 'i.id', '=', 'pi.ingredient_id')
-            ->where('i.company_id', $companyId)->where('p.outlet_id', $outletId)
+            ->where('i.company_id', $companyId)->where('p.outlet_id', $outletId)->where('pi.outlet_id', $outletId)
             ->where('p.del_status', 'Live')->where('pi.del_status', 'Live')
             ->whereBetween('p.date', [$from, $to])
             ->groupBy('pi.ingredient_id')
@@ -668,7 +687,9 @@ final class ReportService
     private function detailedPurchase(int $companyId, int $outletId, string $from, string $to): array
     {
         $recs = DB::table('tbl_purchase AS p')
-            ->leftJoin('tbl_suppliers AS s', 's.id', '=', 'p.supplier_id')
+            ->leftJoin('tbl_suppliers AS s', function (JoinClause $join) use ($companyId): void {
+                $join->on('s.id', '=', 'p.supplier_id')->where('s.company_id', $companyId);
+            })
             ->where('p.outlet_id', $outletId)->where('p.del_status', 'Live')
             ->whereBetween('p.date', [$from, $to])
             ->select('p.id', 'p.reference_no', 'p.date', 's.name AS supplier_name', 'p.grand_total', 'p.paid', 'p.due')
@@ -720,7 +741,9 @@ final class ReportService
     private function expenseReport(int $companyId, int $outletId, string $from, string $to): array
     {
         $recs = DB::table('tbl_expenses AS e')
-            ->leftJoin('tbl_expense_items AS ei', 'ei.id', '=', 'e.category_id')
+            ->leftJoin('tbl_expense_items AS ei', function (JoinClause $join) use ($companyId): void {
+                $join->on('ei.id', '=', 'e.category_id')->where('ei.company_id', $companyId);
+            })
             ->where('e.outlet_id', $outletId)->where('e.del_status', 'Live')
             ->whereBetween('e.date', [$from, $to])
             ->select('e.id', 'e.date', 'ei.name AS category_name', 'e.amount', 'e.note')
@@ -853,7 +876,9 @@ final class ReportService
     {
         $recs = DB::table('tbl_sales_details AS sd')
             ->join('tbl_sales AS s', 's.id', '=', 'sd.sales_id')
-            ->join('tbl_customers AS c', 'c.id', '=', 's.customer_id')
+            ->join('tbl_customers AS c', function (JoinClause $join) use ($companyId): void {
+                $join->on('c.id', '=', 's.customer_id')->where('c.company_id', $companyId);
+            })
             ->where('s.company_id', $companyId)->where('s.del_status', 'Live')->where('sd.del_status', 'Live')
             ->groupBy('c.id', 'c.name')
             ->selectRaw('c.id AS customer_id, c.name AS customer_name, COALESCE(SUM(sd.loyalty_point_earn), 0) AS earned_points')
@@ -884,7 +909,9 @@ final class ReportService
     private function loyaltyUsage(int $companyId, int $outletId, string $from, string $to): array
     {
         $recs = DB::table('tbl_sales AS s')
-            ->leftJoin('tbl_customers AS c', 'c.id', '=', 's.customer_id')
+            ->leftJoin('tbl_customers AS c', function (JoinClause $join) use ($companyId): void {
+                $join->on('c.id', '=', 's.customer_id')->where('c.company_id', $companyId);
+            })
             ->where('s.company_id', $companyId)->where('s.outlet_id', $outletId)->where('s.del_status', 'Live')
             ->whereBetween('s.sale_date', [$from, $to])
             ->where('s.used_loyalty_point', '>', 0)
@@ -908,7 +935,9 @@ final class ReportService
     private function attendanceReport(int $companyId, string $from, string $to): array
     {
         $recs = DB::table('tbl_attendance AS a')
-            ->leftJoin('tbl_users AS u', 'u.id', '=', 'a.employee_id')
+            ->leftJoin('tbl_users AS u', function (JoinClause $join) use ($companyId): void {
+                $join->on('u.id', '=', 'a.employee_id')->where('u.company_id', $companyId);
+            })
             ->where('a.company_id', $companyId)->where('a.del_status', 'Live')
             ->whereBetween('a.date', [$from, $to])
             ->select('a.id', 'a.reference_no', 'u.full_name AS employee_name', 'a.date', 'a.in_time', 'a.out_time')

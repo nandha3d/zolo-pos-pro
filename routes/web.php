@@ -1,8 +1,11 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Finance\SupplierController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\Inventory\PurchaseController;
 use App\Http\Controllers\Orders\PublicOrderController;
+use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\Web\AppPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -52,18 +55,28 @@ Route::middleware(['auth', 'tenant.context', 'demo.guard'])->group(function (): 
     Route::get('/sales', [AppPageController::class, 'sales'])->name('sales');
     Route::get('/catalog', [AppPageController::class, 'catalog'])->name('catalog');
     Route::get('/inventory', [AppPageController::class, 'inventory'])->name('inventory');
-    Route::get('/suppliers', [AppPageController::class, 'suppliers'])->name('suppliers.index');
-    Route::post('/suppliers', [AppPageController::class, 'storeSupplier'])->name('suppliers.store');
-    Route::get('/purchases', [AppPageController::class, 'purchases'])->name('purchases.index');
-    Route::post('/purchases', [AppPageController::class, 'storePurchase'])->name('purchases.store');
-    Route::get('/customers', [AppPageController::class, 'customers'])->name('customers.index');
-    Route::post('/customers', [AppPageController::class, 'storeCustomer'])->name('customers.store');
-    Route::get('/expenses', [AppPageController::class, 'expenses'])->name('expenses.index');
-    Route::post('/expenses', [AppPageController::class, 'storeExpense'])->name('expenses.store');
-    Route::get('/reports', [AppPageController::class, 'reports'])->name('reports');
-    Route::get('/reports/{reportKey}', [AppPageController::class, 'reports'])
-        ->where('reportKey', '[a-z0-9-]+')
-        ->name('reports.show');
+    Route::prefix('suppliers')->name('suppliers.')->group(function (): void {
+        Route::get('/', [SupplierController::class, 'index'])->middleware('entitled:read')->name('index');
+        Route::get('/create', [SupplierController::class, 'create'])->middleware('entitled:admin_write')->name('create');
+        Route::post('/', [SupplierController::class, 'store'])->middleware('entitled:admin_write')->name('store');
+        Route::get('/{supplier}', [SupplierController::class, 'show'])->whereNumber('supplier')->middleware('entitled:read')->name('show');
+        Route::get('/{supplier}/edit', [SupplierController::class, 'edit'])->whereNumber('supplier')->middleware('entitled:admin_write')->name('edit');
+        Route::put('/{supplier}', [SupplierController::class, 'update'])->whereNumber('supplier')->middleware('entitled:admin_write')->name('update');
+        Route::delete('/{supplier}', [SupplierController::class, 'archive'])->whereNumber('supplier')->middleware('entitled:admin_write')->name('archive');
+    });
+    Route::prefix('purchases')->name('purchases.')->group(function (): void {
+        Route::get('/', [PurchaseController::class, 'index'])->middleware('entitled:read')->name('index');
+        Route::get('/create', [PurchaseController::class, 'create'])->middleware('entitled:admin_write')->name('create');
+        Route::post('/', [PurchaseController::class, 'store'])->middleware('entitled:admin_write')->name('store');
+        Route::get('/{purchase}', [PurchaseController::class, 'show'])->whereNumber('purchase')->middleware('entitled:read')->name('show');
+    });
+    Route::get('/customers', [AppPageController::class, 'customers'])->middleware('entitled:read')->name('customers.index');
+    Route::post('/customers', [AppPageController::class, 'storeCustomer'])->middleware('entitled:admin_write')->name('customers.store');
+    Route::get('/expenses', [AppPageController::class, 'expenses'])->middleware('entitled:read')->name('expenses.index');
+    Route::post('/expenses', [AppPageController::class, 'storeExpense'])->middleware('entitled:admin_write')->name('expenses.store');
+    Route::get('/reports', [ReportController::class, 'index'])->middleware('entitled:read')->name('reports');
+    Route::get('/reports/{reportKey}', [ReportController::class, 'show'])->middleware('entitled:read')->name('reports.show');
+    Route::get('/reports/{reportKey}/export', [ReportController::class, 'show'])->middleware('entitled:export_reporting,export_reporting')->name('reports.export');
     Route::get('/outlets', [AppPageController::class, 'outlets'])->name('outlets');
     Route::get('/users', [AppPageController::class, 'users'])->name('users');
     Route::get('/register', [AppPageController::class, 'register'])->name('register');

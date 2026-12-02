@@ -1,19 +1,15 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:24.23.0-bookworm-slim AS frontend
+FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS frontend
 WORKDIR /build
 COPY package.json package-lock.json vite.config.js tsconfig.json ./
 COPY resources ./resources
 COPY public ./public
-RUN npm ci --no-audit --no-fund && npm run build
+RUN npm ci --no-fund && npm run build
 
-FROM composer:2.10.3 AS vendor
-WORKDIR /app
-COPY composer.json composer.lock ./
-RUN composer validate --strict \
-    && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+FROM composer:2.10.3@sha256:2cf275428757e5435a667bfc0d038b14520ca02be2b1b70d44a05c8c19e2de48 AS composer
 
-FROM php:8.5.13-fpm-bookworm AS base
+FROM php:8.5.13-fpm-bookworm@sha256:b339335d5afbf13a15433bfb93fc3030942c7f922b512fe4dd2341854c825daa AS base
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     unzip libicu-dev libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
@@ -24,6 +20,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY docker/php/php.ini /usr/local/etc/php/conf.d/99-zolo.ini
+
+FROM base AS vendor
+COPY --from=composer /usr/bin/composer /usr/local/bin/composer
+WORKDIR /app
+RUN chown www-data:www-data /app
+COPY --chown=www-data:www-data composer.json composer.lock ./
+USER www-data
+RUN composer validate --strict \
+    && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts \
+    && composer check-platform-reqs --no-dev
 
 FROM base AS app
 WORKDIR /var/www/html

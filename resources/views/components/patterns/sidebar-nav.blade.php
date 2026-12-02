@@ -1,5 +1,6 @@
 @props([
     'sections' => [],
+    'instance' => 'desktop',
 ])
 <div class="z-sidebar-tree d-flex flex-column gap-3">
     @foreach ($sections as $section)
@@ -10,7 +11,7 @@
                     @if (($entry['type'] ?? 'link') === 'group')
                         @php
                             $isExpanded = (bool) ($entry['active'] ?? false);
-                            $groupId = 'z-nav-group-' . ($entry['id'] ?? 'grp');
+                            $groupId = 'z-nav-group-' . $instance . '-' . ($entry['id'] ?? 'grp');
                         @endphp
                         <div class="z-nav-group" data-nav-group-id="{{ $entry['id'] ?? '' }}" data-expanded="{{ $isExpanded ? 'true' : 'false' }}">
                             <button

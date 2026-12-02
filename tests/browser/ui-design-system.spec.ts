@@ -12,7 +12,7 @@ const viewports = [
 ];
 
 for (const vp of viewports) {
-    test(`Stitch Ember tokens, 10 layouts, and 44px touch targets hold at ${vp.name} (${vp.width}x${vp.height})`, async ({ page }) => {
+    test(`Stitch Ember tokens, 10 layouts, and 44px touch targets hold at ${vp.name} (${vp.width}x${vp.height})`, async ({ page }, testInfo) => {
         const manifestPath = path.resolve(process.cwd(), 'public/build/manifest.json');
         const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<string, { file: string }>;
         const posCss = fs.readFileSync(path.resolve(process.cwd(), 'public/build', manifest['resources/css/pos.css'].file), 'utf8');
@@ -76,9 +76,7 @@ for (const vp of viewports) {
         expect(hasHorizontalOverflow).toBe(false);
         expect(consoleErrors).toEqual([]);
 
-        const baselineDir = path.resolve(process.cwd(), 'docs/ui/visual-baselines');
-        fs.mkdirSync(baselineDir, { recursive: true });
-        await page.screenshot({ path: path.join(baselineDir, `pos-shell-${vp.name}.png`), fullPage: true });
+        await page.screenshot({ path: testInfo.outputPath(`pos-shell-${vp.name}.png`), fullPage: true });
     });
 }
 

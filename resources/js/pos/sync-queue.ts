@@ -109,18 +109,25 @@ export async function replayPendingQueue(
             }
 
             try {
-                await apiRequest(syncEndpoint, {
+                const response = await apiRequest<{ results: Array<{
+                    operation_id: string; status: string; code: number; message?: string;
+                }> }>(syncEndpoint, {
                     method: 'POST',
                     idempotencyKey: op.operation_id,
                     deviceId: scope.deviceId,
                     body: JSON.stringify({
-                        client_operation_id: op.operation_id,
-                        payload_hash: op.payload_hash,
-                        local_order_id: op.local_order_id,
-                        action: op.action,
-                        sales: [op.payload],
+                        device_id: scope.deviceId,
+                        operations: [{
+                            operation_id: op.operation_id,
+                            action: op.action === 'create_sale' ? 'finalize_sale' : op.action,
+                            payload: op.payload,
+                        }],
                     }),
                 });
+                const result = response.results?.find((entry) => entry.operation_id === op.operation_id);
+                if (!result || !['synced', 'replayed'].includes(result.status) || result.code !== 200) {
+                    throw Object.assign(new Error(result?.message ?? 'Server did not acknowledge the sale.'), { status: result?.code });
+                }
                 await markOperationSynced(op.operation_id, scope);
                 await deletePendingOperation(op.operation_id, scope);
                 synced++;

@@ -4,10 +4,12 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Billing\SubscriptionController;
 use App\Http\Controllers\Catalog\CatalogController;
 use App\Http\Controllers\Finance\OperationsFinanceController;
+use App\Http\Controllers\Finance\SupplierController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Identity\RoleController;
 use App\Http\Controllers\Identity\UserController;
 use App\Http\Controllers\Inventory\InventoryController;
+use App\Http\Controllers\Inventory\PurchaseController;
 use App\Http\Controllers\Kitchen\KitchenController;
 use App\Http\Controllers\Kitchen\WaiterApiController;
 use App\Http\Controllers\Messaging\MessagingController;
@@ -176,7 +178,9 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/catalog/payment-methods', [CatalogController::class, 'listPaymentMethods']);
 
         Route::get('/inventory', [InventoryController::class, 'index']);
-        Route::post('/inventory/purchases', [InventoryController::class, 'storePurchase'])->middleware('idempotent');
+        Route::get('/inventory/purchases', [PurchaseController::class, 'index'])->middleware('entitled:read')->name('api.purchases.index');
+        Route::get('/inventory/purchases/{purchase}', [PurchaseController::class, 'show'])->whereNumber('purchase')->middleware('entitled:read')->name('api.purchases.show');
+        Route::post('/inventory/purchases', [PurchaseController::class, 'store'])->middleware(['tenant.permission:106,add', 'entitled:admin_write', 'idempotent'])->name('api.purchases.store');
         Route::post('/inventory/productions', [InventoryController::class, 'storeProduction'])->middleware('idempotent');
         Route::post('/inventory/transfers', [InventoryController::class, 'dispatchTransfer'])->middleware('idempotent');
         Route::post('/inventory/transfers/{transferId}/receive', [InventoryController::class, 'receiveTransfer'])->middleware('idempotent');
@@ -186,7 +190,11 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/finance/customers', [OperationsFinanceController::class, 'listCustomers']);
         Route::post('/finance/customers', [OperationsFinanceController::class, 'storeCustomer']);
         Route::post('/finance/customer-due-receives', [OperationsFinanceController::class, 'receiveCustomerDue'])->middleware('idempotent');
-        Route::get('/finance/suppliers', [OperationsFinanceController::class, 'listSuppliers']);
+        Route::get('/finance/suppliers', [OperationsFinanceController::class, 'listSuppliers'])->middleware('entitled:read')->name('api.suppliers.index');
+        Route::post('/finance/suppliers', [SupplierController::class, 'store'])->middleware('entitled:admin_write')->name('api.suppliers.store');
+        Route::get('/finance/suppliers/{supplier}', [SupplierController::class, 'show'])->whereNumber('supplier')->middleware('entitled:read')->name('api.suppliers.show');
+        Route::put('/finance/suppliers/{supplier}', [SupplierController::class, 'update'])->whereNumber('supplier')->middleware('entitled:admin_write')->name('api.suppliers.update');
+        Route::delete('/finance/suppliers/{supplier}', [SupplierController::class, 'archive'])->whereNumber('supplier')->middleware('entitled:admin_write')->name('api.suppliers.archive');
         Route::post('/finance/supplier-payments', [OperationsFinanceController::class, 'storeSupplierPayment'])->middleware('idempotent');
         Route::post('/finance/expenses', [OperationsFinanceController::class, 'storeExpense'])->middleware('idempotent');
         Route::post('/attendance/punch', [OperationsFinanceController::class, 'attendanceCheckInOut']);
@@ -201,7 +209,7 @@ Route::prefix('v1')->group(function (): void {
         // Reports, Dashboard, PDF Receipts & QR Exports (A06 + Export Entitlements)
         Route::get('/dashboard/summary', [DashboardController::class, 'summary'])->middleware('entitled:read');
         Route::get('/reports/sales/{saleId}/pdf', [ReportController::class, 'invoicePdf'])->middleware('entitled:export_reporting,export_reporting');
-        Route::get('/reports/{reportKey}', [ReportController::class, 'show'])->middleware('entitled:export_reporting,export_reporting');
+        Route::get('/reports/{reportKey}', [ReportController::class, 'show'])->middleware('entitled:read')->name('api.reports.show');
         Route::get('/exports/qr', [ReportController::class, 'generateQr'])->middleware('entitled:export_reporting,export_reporting');
 
         // SMS & Email Notifications (A06)

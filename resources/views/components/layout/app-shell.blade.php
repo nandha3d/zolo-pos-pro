@@ -142,7 +142,7 @@
                 <nav class="nav flex-column gap-1" aria-label="Mobile Navigation">{{ $sidebar }}</nav>
             @else
                 <nav class="flex-grow-1" aria-label="Mobile Navigation">
-                    <x-patterns.sidebar-nav :sections="$navigationSections" />
+                    <x-patterns.sidebar-nav :sections="$navigationSections" instance="mobile" />
                 </nav>
             @endif
             @auth

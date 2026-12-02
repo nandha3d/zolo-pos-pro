@@ -1,11 +1,14 @@
 feature_id,screen,permission,entitlement,desktop,mobile,tablet,pos,hardware_dependencies,test_ids,exclusions,approval,status
 UI-F01,Auth & PIN Login,public,none,PASS,PASS,PASS,PASS,none,U01;views-hygiene,none,A+B,PASS
 UI-F02,Dashboard KPIs (No AI UI),dashboard.view,active_or_grace,PASS,PASS,PASS,N/A,none,U02;views-hygiene,POS uses pos-shell,A+B,PASS
-UI-F03,POS Cart & Duplicate Lines,pos.sale,active_or_grace,PASS,PASS,PASS,PASS,barcode_optional,U03;pos-cart.test.ts,none,A+B,PASS
+UI-F03,POS Cart & Duplicate Lines,pos.sale,active_or_grace,WORKFLOW_TESTED,OPEN,OPEN,OPEN,barcode_optional,app-flow.spec.ts online checkout,Physical device and barcode flow open,,PARTIAL
 UI-F04,Discount Permission Guard,pos.discount,active_or_grace,PASS,PASS,PASS,PASS,none,U03;pos-cart.test.ts,none,A+B,PASS
-UI-F05,Offline IndexedDB & Remaining Sync Preview,pos.sync,active_or_grace,PASS,PASS,PASS,PASS,none,U11;offline-sync.test.ts,none,A+B,PASS
+UI-F05,Offline IndexedDB & Remaining Sync Preview,pos.sync,in_flight_fulfillment,WORKFLOW_TESTED,OPEN,OPEN,OPEN,paired_device,app-flow.spec.ts offline checkout,Pairing and offline lease matrix open,,PARTIAL
 UI-F06,Kitchen / Bar / Waiter Panels,kds.view,active_or_grace,PASS,PASS,PASS,PASS,none,U05;views-hygiene,none,A+B,PASS
 UI-F07,Thermal & A4 Printing + Desktop Bridge,pos.print,active_or_grace,PASS,BROWSER_FALLBACK,BROWSER_FALLBACK,PASS,escpos_58_80mm,U12;print-bridge.test.ts;print-client.test.ts,mobile lacks USB bridge,A+B,PARTIAL_HARDWARE_PENDING
 UI-F08,Settings & ZATCA Status,settings.manage,active,PASS,PASS,PASS,N/A,none,U08;views-hygiene,admin only,A+B,PASS
 UI-F09,Sale List Multi-Currency & Refund,sales.view,active_or_grace,PASS,PASS,PASS,PASS,none,U02;currency.test.ts,none,A+B,PASS
 UI-F10,Subscription Lock & .zolosub Renewal,tenant.admin,expired,PASS,PASS,PASS,PASS,none,U10;views-hygiene,none,A+B,PASS
+UI-F11,Suppliers,244:view/add/update/delete,read/admin_write,WORKFLOW_TESTED,OPEN,OPEN,OPEN,none,parity.spec.ts procurement menu workflow,Supplier ledger reconciliation and device coverage open,,PARTIAL
+UI-F12,Purchases,106:view/add/view_details,read/admin_write,WORKFLOW_TESTED,RENDER_TESTED,RENDER_TESTED,OPEN,receipt_printer,parity.spec.ts procurement menu workflow and responsive navigation,Reversal and print workflow open,,PARTIAL
+UI-F13,Detailed Purchases,189:view,read/export_reporting,WORKFLOW_TESTED,RENDER_TESTED,RENDER_TESTED,OPEN,none,parity.spec.ts procurement menu workflow and responsive navigation,Legacy filter and calculation comparison open,,PARTIAL

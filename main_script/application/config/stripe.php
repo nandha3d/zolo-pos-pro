@@ -13,6 +13,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 |  stripe_publishable_key    string   Your Stripe API Publishable key.
 |  stripe_currency           string   Currency code.
 */
-$config['stripe_api_key']         = 'sk_test_51GqddZFGCHDmFd2QAXjmjrbYpEiVTjx4VrLifrt2BqPgMEDOvaPpE78MJUQjpRitJYiHgsAVUh3MEPbT3S97WsVq00ErmzU133';
-$config['stripe_publishable_key'] = 'pk_test_51GqddZFGCHDmFd2QQCHEDkicU2Y6AiRvUQySrQVzaarBO9c4VJvq7F8geZWCV3JOQK4ETUJHhDXPDVVN0PXyqfIT00uWJ56gPB';
+$config['stripe_api_key']         = '';
+$config['stripe_publishable_key'] = '';
 $config['stripe_currency']        = 'usd';

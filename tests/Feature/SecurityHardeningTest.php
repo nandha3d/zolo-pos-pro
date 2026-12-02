@@ -51,10 +51,9 @@ final class SecurityHardeningTest extends TestCase
 
         // SQLi payloads in API filters & DB queries remain parameterized (zero 500, zero cross-tenant rows)
         $t1Token = $this->loginToken('admin@zolo.test');
-        $sqli = $this->withToken($t1Token)
+        $this->withToken($t1Token)
             ->getJson('/api/v1/reports/daily-summary?date='.urlencode("2026-12-01' OR '1'='1"))
-            ->assertOk();
-        $this->assertSame(0, $sqli->json('data.summary.orders_count'));
+            ->assertUnprocessable()->assertJsonValidationErrors('date');
 
         $menus = $this->withToken($t1Token)
             ->getJson('/api/v1/catalog/menus?search='.urlencode("' OR '1'='1"))

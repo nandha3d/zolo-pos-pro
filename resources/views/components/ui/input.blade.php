@@ -14,7 +14,7 @@
 ])
 @php
     $inputId = $id ?? $name;
-    $allowedTypes = ['text', 'password', 'email', 'number', 'search', 'file', 'tel', 'date'];
+    $allowedTypes = ['text', 'password', 'email', 'number', 'search', 'file', 'tel', 'date', 'hidden'];
     $safeType = in_array($type, $allowedTypes, true) ? $type : 'text';
 @endphp
 <input

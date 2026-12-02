@@ -1,6 +1,7 @@
 @props([
     'id' => null,
     'columns' => [],
+    'bodyId' => null,
     'emptyText' => 'No records found.',
 ])
 <div class="table-responsive">
@@ -14,7 +15,7 @@
                 </tr>
             </thead>
         @endif
-        <tbody>
+        <tbody @if ($bodyId) id="{{ $bodyId }}" @endif>
             @if (trim((string) $slot) === '')
                 <tr>
                     <td colspan="{{ max(1, count($columns)) }}" class="text-center text-muted py-4">{{ $emptyText }}</td>

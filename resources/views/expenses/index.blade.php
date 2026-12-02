@@ -7,6 +7,7 @@
     <x-patterns.page-header title="Expenses" subtitle="Outlet operating expenses" />
 
     <div class="row g-3">
+        @if ($canAdd)
         <div class="col-12 col-lg-4">
             <x-ui.card title="Record Expense">
                 <form method="POST" action="{{ route('expenses.store') }}">
@@ -27,8 +28,9 @@
                 </form>
             </x-ui.card>
         </div>
+        @endif
 
-        <div class="col-12 col-lg-8">
+        <div class="col-12 {{ $canAdd ? 'col-lg-8' : '' }}">
             <x-ui.card title="Expense Ledger">
                 <x-patterns.data-grid :columns="['Date', 'Category', 'Amount', 'Note']" emptyText="No expenses recorded yet.">
                     @foreach ($expenses as $exp)

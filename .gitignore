@@ -16,6 +16,9 @@
 /public/build
 /public/hot
 /public/storage
+/test-results/
+/playwright-report/
+/tools/print-bridge/dist/
 /storage/*.key
 /storage/framework/phpstan
 /storage/pail

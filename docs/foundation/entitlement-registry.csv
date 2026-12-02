@@ -4,7 +4,7 @@ users,limit,15,100,unlimited,"UserController::store (runWithQuotaSlot)",Blocks n
 registers,limit,4,25,unlimited,"CounterController::store (runWithQuotaSlot)",Blocks new register/counter creation
 devices,limit,4,25,unlimited,"DeviceLicensingService::createPairingCode / completePairing",Blocks new device pairing; paired devices stay active
 kds,boolean,true,true,true,"EntitlementService::hasFeature",Read-only view if disabled
-export_reporting,boolean,true,true,true,"GET /api/v1/reports/* + /exports/qr (entitled middleware)",Preserved under billing restriction for lawful financial export
+export_reporting,boolean,true,true,true,"GET /reports/{reportKey}/export, GET /api/v1/reports/{reportKey}?export=csv|xlsx|pdf, sale PDF and QR export","Preserved under billing restriction. Report views use the read operation mode."
 online_ordering,boolean,true,true,true,"EntitlementService::hasFeature",Disabled when plan lacks online ordering
 api_access,boolean,false,true,true,"EntitlementService::hasFeature",Blocks external API key provisioning on Starter
 integrations,boolean,false,true,true,"EntitlementService::hasFeature",Blocks external app installation on Starter

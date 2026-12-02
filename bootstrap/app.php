@@ -8,6 +8,7 @@ use App\Http\Middleware\IdempotencyMiddleware;
 use App\Http\Middleware\PlatformSessionCookieMiddleware;
 use App\Http\Middleware\RequirePlatformMfa;
 use App\Http\Middleware\RequirePlatformPermission;
+use App\Http\Middleware\RequireTenantPermission;
 use App\Http\Middleware\SecurityHeadersMiddleware;
 use App\Http\Middleware\TenantOutletContextMiddleware;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -60,6 +61,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'tenant.context' => TenantOutletContextMiddleware::class,
+            'tenant.permission' => RequireTenantPermission::class,
             'demo.guard' => DemoModeGuardMiddleware::class,
             'idempotent' => IdempotencyMiddleware::class,
             'entitled' => EnforceEntitlementMiddleware::class,

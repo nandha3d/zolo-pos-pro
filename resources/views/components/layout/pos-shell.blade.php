@@ -85,9 +85,8 @@
     </main>
 
     <x-ui.modal id="remainingSyncModal" title="Remaining Sync Sales Data Preview">
-        <x-patterns.data-grid id="remaining-sync-table" :columns="['Order ID', 'Customer', 'Type', 'Total', 'Status', 'Error']">
-            <tbody id="remaining-sync-table-body"></tbody>
-        </x-patterns.data-grid>
+        <x-patterns.data-grid id="remaining-sync-table" bodyId="remaining-sync-table-body"
+            :columns="['Order ID', 'Customer', 'Type', 'Total', 'Status', 'Error']" />
         <x-slot:footer>
             <x-ui.button id="pos-export-sync-btn" variant="quiet" size="sm" label="Export JSON" />
             <x-ui.button id="pos-sync-now-btn" variant="primary" size="sm" icon="sync" label="Sync Now" />

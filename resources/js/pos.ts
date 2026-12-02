@@ -478,58 +478,62 @@ function mountPosWorkspace(): void {
         });
     });
 
-    const payBtn = document.getElementById('pos-pay-btn');
+    const payBtn = document.querySelector<HTMLButtonElement>('#pos-pay-btn');
     document.getElementById('pos-quick-cash-btn')?.addEventListener('click', () => payBtn?.click());
     document.getElementById('pos-quick-invoice-btn')?.addEventListener('click', () => payBtn?.click());
 
+    let onlineAttempt: { id: string; body: string } | undefined;
     payBtn?.addEventListener('click', async () => {
         const items = cart.getItems();
-        if (items.length === 0 || !feedbackEl) return;
-        const opId = crypto.randomUUID();
-        const customerVal = customerSelect?.value ? Number(customerSelect.value) : null;
-        const tableVal = tableSelect?.value ? Number(tableSelect.value) : null;
+        if (items.length === 0 || !feedbackEl || payBtn.disabled) return;
         const payload = {
-            client_operation_id: opId,
             order_type: selectedOrderType,
-            customer_id: customerVal,
-            table_id: tableVal,
-            payment_method_id: 1,
-            paid_amount: items.reduce((sum, i) => sum + i.unit_price * i.qty, 0),
-            items: items.map((i) => ({
-                food_menu_id: i.menu_id,
-                qty: i.qty,
-                menu_note: i.note,
-                modifiers: i.modifiers.map((m) => m.id),
+            customer_id: customerSelect?.value ? Number(customerSelect.value) : null,
+            table_id: tableSelect?.value ? Number(tableSelect.value) : null,
+            counter_id: Number(root.dataset.counterId) || undefined,
+            items: items.map((item) => ({
+                food_menu_id: item.menu_id,
+                qty: item.qty,
+                menu_note: item.note,
+                modifiers: item.modifiers.map((modifier) => modifier.id),
             })),
         };
-
+        const body = JSON.stringify(payload);
+        payBtn.disabled = true;
         try {
-            const res = await apiRequest<{ data?: { sale_no?: string } }>(POS_API.sales, {
-                method: 'POST',
-                idempotencyKey: opId,
-                deviceId: scope.deviceId,
-                body: JSON.stringify(payload),
-            });
-            feedbackEl.className = 'px-2 py-1 small text-success';
-            feedbackEl.textContent = `Sale finalized: ${res.data?.sale_no ?? 'OK'}`;
-            cart.clear();
-            renderCart();
-            fetchRunningOrders();
-        } catch {
-            await enqueueOfflineSale(scope, `OFF-${Date.now()}`, {
-                ...payload,
-                total_payable: payload.paid_amount,
-            });
-            const badge = document.getElementById('pos-sync-badge');
-            const rows = await getRemainingSyncPreview(scope);
-            if (badge) {
-                badge.textContent = String(rows.length);
-                badge.setAttribute('data-pending-count', String(rows.length));
+            if (navigator.onLine) {
+                const attempt = onlineAttempt?.body === body ? onlineAttempt : { id: crypto.randomUUID(), body };
+                onlineAttempt = attempt;
+                const response = await apiRequest<{ data: { sale_no: string } }>(POS_API.sales, {
+                    method: 'POST',
+                    idempotencyKey: attempt.id,
+                    deviceId: scope.deviceId,
+                    body: JSON.stringify({ ...payload, client_operation_id: attempt.id }),
+                });
+                feedbackEl.className = 'px-2 py-1 small text-success';
+                feedbackEl.textContent = 'Sale finalized: ' + response.data.sale_no;
+                onlineAttempt = undefined;
+                fetchRunningOrders();
+            } else {
+                if (onlineAttempt?.body === body) {
+                    feedbackEl.textContent = 'Reconnect to verify the outcome of this sale.';
+                    return;
+                }
+                const pending = await enqueueOfflineSale(scope, 'OFF-' + Date.now(), payload);
+                const badge = document.getElementById('pos-sync-badge');
+                const rows = await getRemainingSyncPreview(scope);
+                badge?.setAttribute('data-pending-count', String(rows.length));
+                if (badge) badge.textContent = String(rows.length);
+                feedbackEl.className = 'px-2 py-1 small text-warning';
+                feedbackEl.textContent = 'Queued offline for sync. ' + pending.local_order_id;
             }
-            feedbackEl.className = 'px-2 py-1 small text-warning';
-            feedbackEl.textContent = 'Queued offline for sync.';
             cart.clear();
             renderCart();
+        } catch (error) {
+            feedbackEl.className = 'px-2 py-1 small text-danger';
+            feedbackEl.textContent = error instanceof Error ? error.message : 'Unable to record sale.';
+        } finally {
+            payBtn.disabled = false;
         }
     });
 

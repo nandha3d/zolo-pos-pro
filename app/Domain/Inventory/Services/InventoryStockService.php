@@ -3,6 +3,7 @@
 namespace App\Domain\Inventory\Services;
 
 use App\Domain\Finance\Support\Money;
+use App\Domain\Identity\Services\RbacService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -15,6 +16,8 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 final class InventoryStockService
 {
+    public function __construct(private readonly RbacService $audit) {}
+
     /**
      * @return array<int, array<string, mixed>>
      */
@@ -115,11 +118,38 @@ final class InventoryStockService
         return $rows;
     }
 
-    public function createPurchase(int $companyId, int $outletId, int $userId, array $payload): int
+    public function createPurchase(int $companyId, int $outletId, int $userId, array $payload, ?string $operation = null): int
     {
-        $this->assertOutletBelongsToCompany($companyId, $outletId);
+        return DB::transaction(function () use ($companyId, $outletId, $userId, $payload, $operation): int {
+            $outlet = DB::table('tbl_outlets')->where('id', $outletId)->where('company_id', $companyId)
+                ->where('del_status', 'Live')->lockForUpdate()->first(['id']);
+            abort_if($outlet === null, 403);
 
-        return DB::transaction(function () use ($companyId, $outletId, $userId, $payload): int {
+            $operationKey = $payloadHash = null;
+            if ($operation !== null) {
+                $operationKey = hash('sha256', "{$companyId}:{$outletId}:{$userId}:{$operation}");
+                $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
+                $existing = DB::table('tbl_purchase')->where('outlet_id', $outletId)
+                    ->where('operation_key', $operationKey)->first(['id', 'operation_payload_hash']);
+                if ($existing !== null) {
+                    abort_unless(hash_equals((string) $existing->operation_payload_hash, $payloadHash), 409, 'Purchase operation already has a different payload.');
+
+                    return (int) $existing->id;
+                }
+            }
+
+            $supplier = DB::table('tbl_suppliers')->where('id', (int) $payload['supplier_id'])
+                ->where('company_id', $companyId)->where('del_status', 'Live')->lockForUpdate()->first(['id']);
+            if ($supplier === null) {
+                throw ValidationException::withMessages(['supplier_id' => 'Select an active supplier from this company.']);
+            }
+
+            $paymentMethods = DB::table('tbl_payment_methods')->where('company_id', $companyId)->where('del_status', 'Live');
+            $paymentId = $payload['payment_id'] ?? (clone $paymentMethods)->orderBy('order_by')->orderBy('id')->value('id');
+            if ($paymentId !== null && ! $paymentMethods->where('id', $paymentId)->exists()) {
+                throw ValidationException::withMessages(['payment_id' => 'Select a payment method from this company.']);
+            }
+
             $subtotal = Money::normalize('0', 2);
             foreach ($payload['items'] as $item) {
                 $line = Money::mul((string) $item['unit_price'], (string) $item['quantity_amount'], 2);
@@ -129,25 +159,36 @@ final class InventoryStockService
             $other = Money::normalize((string) ($payload['other'] ?? '0'), 2);
             $grandTotal = Money::add($subtotal, $other, 2);
             $paid = Money::normalize((string) ($payload['paid'] ?? '0'), 2);
+            if (Money::compare($paid, $grandTotal) > 0) {
+                throw ValidationException::withMessages(['paid' => 'Paid amount cannot exceed the purchase total.']);
+            }
+            if ($paymentId === null && Money::compare($paid, '0') > 0) {
+                throw ValidationException::withMessages(['payment_id' => 'A payment method is required for a paid purchase.']);
+            }
             $due = Money::sub($grandTotal, $paid, 2);
 
-            $count = (int) (DB::table('tbl_purchase')->where('outlet_id', $outletId)->count());
-            $refNo = 'PUR-'.str_pad((string) ($count + 1), 6, '0', STR_PAD_LEFT);
+            $outletPurchases = DB::table('tbl_purchase')->where('outlet_id', $outletId);
+            $sequence = $outletPurchases->count() + 1;
+            do {
+                $refNo = 'PUR-'.str_pad((string) $sequence++, 6, '0', STR_PAD_LEFT);
+            } while ((clone $outletPurchases)->where('reference_no', $refNo)->exists());
 
             $purchaseId = (int) DB::table('tbl_purchase')->insertGetId([
                 'reference_no' => $refNo,
                 'supplier_id' => (int) $payload['supplier_id'],
                 'date' => (string) ($payload['date'] ?? now()->format('Y-m-d')),
-                'subtotal' => (float) $subtotal,
-                'other' => (float) $other,
-                'grand_total' => (float) $grandTotal,
-                'paid' => (float) $paid,
-                'due' => (float) $due,
+                'subtotal' => $subtotal,
+                'other' => $other,
+                'grand_total' => $grandTotal,
+                'paid' => $paid,
+                'due' => $due,
                 'note' => (string) ($payload['note'] ?? ''),
                 'user_id' => $userId,
                 'outlet_id' => $outletId,
-                'payment_id' => (int) ($payload['payment_id'] ?? 1),
+                'payment_id' => (int) $paymentId,
                 'del_status' => 'Live',
+                'operation_key' => $operationKey,
+                'operation_payload_hash' => $payloadHash,
             ]);
 
             foreach ($payload['items'] as $item) {
@@ -156,24 +197,27 @@ final class InventoryStockService
                 if ($ing === null) {
                     throw ValidationException::withMessages(['items' => ["Ingredient {$ingId} does not belong to company."]]);
                 }
-                $qty = (float) $item['quantity_amount'];
-                $price = (float) $item['unit_price'];
-                $conv = ((float) ($ing->conversion_rate ?? 0)) > 0 ? (float) $ing->conversion_rate : 1.0;
+                $qty = (string) $item['quantity_amount'];
+                $price = (string) $item['unit_price'];
+                $conv = number_format((float) ($ing->conversion_rate ?? 0), 6, '.', '');
+                $conv = Money::compare($conv, '0', 6) > 0 ? $conv : '1';
 
                 DB::table('tbl_purchase_ingredients')->insert([
                     'ingredient_id' => $ingId,
                     'unit_price' => $price,
                     'quantity_amount' => $qty,
-                    'total' => $qty * $price,
+                    'total' => Money::mul($qty, $price, 2),
                     'purchase_id' => $purchaseId,
                     'outlet_id' => $outletId,
                     'del_status' => 'Live',
-                    'cost_per_unit' => $price / $conv,
+                    'cost_per_unit' => Money::div($price, $conv, 6),
                 ]);
             }
 
+            $this->audit->recordAudit($userId, 'Purchase recorded', "Purchase ID {$purchaseId}", $outletId);
+
             return $purchaseId;
-        });
+        }, 3);
     }
 
     public function dispatchTransfer(int $companyId, int $fromOutletId, int $userId, array $payload): int

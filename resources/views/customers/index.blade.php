@@ -3,6 +3,7 @@
     <x-patterns.page-header title="Customers" subtitle="Tenant customer master & loyalty balances" />
 
     <div class="row g-3">
+        @if ($canAdd)
         <div class="col-12 col-lg-4">
             <x-ui.card title="Add Customer">
                 <form method="POST" action="{{ route('customers.store') }}">
@@ -23,8 +24,9 @@
                 </form>
             </x-ui.card>
         </div>
+        @endif
 
-        <div class="col-12 col-lg-8">
+        <div class="col-12 {{ $canAdd ? 'col-lg-8' : '' }}">
             <x-ui.card title="Customer List">
                 <x-patterns.data-grid :columns="['Name', 'Phone', 'Email', 'Address', 'Default Discount']" emptyText="No customers found.">
                     @foreach ($customers as $cust)

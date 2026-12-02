@@ -4,6 +4,7 @@
     'userId' => 0,
     'outletName' => 'Main Outlet',
     'counterName' => 'Counter 1',
+    'counterId' => null,
     'canApplyDiscount' => false,
     'categories' => [],
     'waiters' => [],
@@ -29,6 +30,7 @@
          data-company-id="{{ $companyId }}"
          data-outlet-id="{{ $outletId }}"
          data-user-id="{{ $userId }}"
+         data-counter-id="{{ $counterId }}"
          data-can-apply-discount="{{ $canApplyDiscount ? '1' : '0' }}">
 
         <section aria-label="Running Orders" class="pos-pane pos-pane--orders">

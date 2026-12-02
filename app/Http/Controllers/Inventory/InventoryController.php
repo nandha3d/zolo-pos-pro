@@ -37,36 +37,6 @@ final class InventoryController extends Controller
         ]);
     }
 
-    public function storePurchase(Request $request): JsonResponse
-    {
-        /** @var ZoloUser $actor */
-        $actor = $request->user();
-        if (! $this->policy->accessModule($actor, 106, 'add')) {
-            return response()->json(['message' => 'Forbidden.'], 403);
-        }
-
-        $validated = $request->validate([
-            'supplier_id' => ['required', 'integer'],
-            'date' => ['nullable', 'date'],
-            'paid' => ['nullable', 'numeric', 'min:0'],
-            'other' => ['nullable', 'numeric', 'min:0'],
-            'note' => ['nullable', 'string', 'max:200'],
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.ingredient_id' => ['required', 'integer'],
-            'items.*.unit_price' => ['required', 'numeric', 'min:0'],
-            'items.*.quantity_amount' => ['required', 'numeric', 'min:0.001'],
-        ]);
-
-        $id = $this->stock->createPurchase(
-            (int) $this->tenantContext->companyId(),
-            (int) $this->tenantContext->outletId(),
-            $actor->id,
-            $validated
-        );
-
-        return response()->json(['data' => ['purchase_id' => $id]], 201);
-    }
-
     public function storeProduction(Request $request): JsonResponse
     {
         /** @var ZoloUser $actor */

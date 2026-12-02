@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Domain\Finance\Support\Money;
 use App\Domain\Identity\Models\Company;
 use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Policies\TenantResourcePolicy;
 use App\Domain\Identity\Services\RbacService;
 use App\Domain\Identity\Services\TenantContext;
-use App\Domain\Inventory\Services\InventoryStockService;
 use App\Domain\Reports\Services\ReportService;
 use App\Domain\Settings\Services\TenantSettingsResolver;
 use App\Http\Controllers\Controller;
@@ -17,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 /**
  * Renders authenticated tenant POS, KDS, admin, and public web views.
@@ -165,6 +166,7 @@ final class AppPageController extends Controller
             'userId' => $user->id,
             'outletName' => (string) ($outlet->outlet_name ?? 'Main Outlet'),
             'counterName' => (string) ($counter->name ?? 'Counter 1'),
+            'counterId' => $counter->id ?? null,
             'canApplyDiscount' => $canApplyDiscount,
             'categories' => $categories,
         ]);
@@ -313,7 +315,10 @@ final class AppPageController extends Controller
 
     public function catalog(Request $request): View|Response
     {
-        $companyId = (int) $this->context->companyId();
+        /** @var ZoloUser $actor */
+        $actor = $request->user();
+        abort_unless($this->policy->accessModule($actor, 234, 'view') && $this->policy->accessModule($actor, 229, 'view'), 403);
+        $companyId = $this->context->requireCompanyId();
         $categories = DB::table('tbl_food_menu_categories')
             ->where('company_id', $companyId)
             ->where('del_status', 'Live')
@@ -335,8 +340,11 @@ final class AppPageController extends Controller
 
     public function inventory(Request $request): View|Response
     {
-        $companyId = (int) $this->context->companyId();
-        $outletId = (int) $this->context->outletId();
+        /** @var ZoloUser $actor */
+        $actor = $request->user();
+        abort_unless($this->policy->accessModule($actor, 129, 'view'), 403);
+        $companyId = $this->context->requireCompanyId();
+        $outletId = $this->context->requireOutletId();
         $alerts = $this->reports->generate('inventory-alert', $companyId, $outletId);
         $ingredients = DB::table('tbl_ingredients')
             ->where('company_id', $companyId)
@@ -349,210 +357,6 @@ final class AppPageController extends Controller
             'ingredients' => $ingredients,
             'alerts' => $alerts['rows'],
         ]);
-    }
-
-    public function reports(Request $request, ?string $reportKey = null): View|Response
-    {
-        $companyId = (int) $this->context->companyId();
-        $outletId = (int) $this->context->outletId();
-        $today = now()->format('Y-m-d');
-        $startDate = (string) ($request->query('start_date') ?? now()->startOfMonth()->format('Y-m-d'));
-        $endDate = (string) ($request->query('end_date') ?? $today);
-        $selectedKey = (string) ($reportKey ?? $request->query('report_key') ?? 'daily-summary');
-
-        $reportOptions = [
-            'daily-summary' => 'Daily Summary',
-            'z-report' => 'Z-Report',
-            'register' => 'Register Report',
-            'today' => 'Today Report',
-            'inventory' => 'Inventory Stock Report',
-            'inventory-alert' => 'Low Stock Alerts',
-            'inventory-food-menu' => 'Inventory Food Menu',
-            'sales-by-month' => 'Sales by Month',
-            'sales-by-date' => 'Sales by Date',
-            'detailed-sale' => 'Detailed Sale Report',
-            'food-menu-sales' => 'Food Menu Sales',
-            'food-menu-sales-by-category' => 'Menu Sales by Category',
-            'food-menu-sale-details-by-category' => 'Menu Sale Details by Category',
-            'product-analysis' => 'Product Analysis',
-            'vat' => 'VAT / Tax Report',
-            'tips' => 'Tips Report',
-            'profit-loss' => 'Profit & Loss',
-            'consumption' => 'Ingredient Consumption',
-            'service-delivery-charge' => 'Service & Delivery Charge',
-            'purchase-by-month' => 'Purchase by Month',
-            'purchase-by-date' => 'Purchase by Date',
-            'purchase-by-ingredient' => 'Purchase by Ingredient',
-            'detailed-purchase' => 'Detailed Purchase',
-            'waste' => 'Waste Report',
-            'expense' => 'Expense Report',
-            'kitchen-performance' => 'Kitchen Performance',
-            'supplier-ledger' => 'Supplier Ledger',
-            'supplier-due' => 'Supplier Due',
-            'customer-ledger' => 'Customer Ledger',
-            'customer-due' => 'Customer Due',
-            'loyalty-available' => 'Loyalty Available',
-            'loyalty-usage' => 'Loyalty Usage',
-            'attendance' => 'Attendance Report',
-            'audit-log' => 'Audit Log',
-            'transfer' => 'Transfer Report',
-            'production' => 'Production Report',
-        ];
-
-        if (! array_key_exists($selectedKey, $reportOptions)) {
-            $selectedKey = 'daily-summary';
-        }
-
-        $daily = $this->reports->generate('daily-summary', $companyId, $outletId, ['date' => $endDate]);
-        $activeReport = $this->reports->generate($selectedKey, $companyId, $outletId, [
-            'date' => $endDate,
-            'start_date' => $startDate,
-            'end_date' => $endDate,
-        ]);
-
-        return $this->renderOutletView($request, 'reports.index', [
-            'date' => $endDate,
-            'startDate' => $startDate,
-            'endDate' => $endDate,
-            'daily' => $daily['summary'],
-            'reportKey' => $selectedKey,
-            'reportOptions' => $reportOptions,
-            'activeReport' => $activeReport,
-        ]);
-    }
-
-    public function suppliers(Request $request): View|Response
-    {
-        /** @var ZoloUser $actor */
-        $actor = $request->user();
-        if (! $this->policy->accessModule($actor, 244, 'view')) {
-            return response()->view('auth.access-denied', ['message' => 'Suppliers access denied.'], 403);
-        }
-
-        $companyId = (int) $this->context->companyId();
-        $suppliers = DB::table('tbl_suppliers')
-            ->where('company_id', $companyId)
-            ->where('del_status', 'Live')
-            ->orderByDesc('id')
-            ->get(['id', 'name', 'contact_person', 'phone', 'email', 'address']);
-
-        return $this->renderOutletView($request, 'suppliers.index', [
-            'suppliers' => $suppliers,
-        ]);
-    }
-
-    public function storeSupplier(Request $request): RedirectResponse|Response
-    {
-        /** @var ZoloUser $actor */
-        $actor = $request->user();
-        if (! $this->policy->accessModule($actor, 244, 'add')) {
-            return response()->view('auth.access-denied', ['message' => 'Suppliers create denied.'], 403);
-        }
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:50'],
-            'contact_person' => ['nullable', 'string', 'max:50'],
-            'phone' => ['required', 'string', 'max:50'],
-            'email' => ['nullable', 'email', 'max:100'],
-            'address' => ['nullable', 'string', 'max:300'],
-        ]);
-
-        $companyId = (int) $this->context->companyId();
-        DB::transaction(function () use ($validated, $actor, $companyId): void {
-            DB::table('tbl_suppliers')->insert([
-                'name' => $validated['name'],
-                'contact_person' => $validated['contact_person'] ?? '',
-                'phone' => $validated['phone'],
-                'email' => $validated['email'] ?? '',
-                'address' => $validated['address'] ?? '',
-                'description' => '',
-                'user_id' => $actor->id,
-                'company_id' => $companyId,
-                'del_status' => 'Live',
-            ]);
-            $this->rbac->recordAudit($actor->id, 'Supplier Created', 'Added supplier '.$validated['name'], $this->context->outletId());
-        });
-
-        return redirect()->route('suppliers.index')->with('status', 'Supplier saved successfully.');
-    }
-
-    public function purchases(Request $request): View|Response
-    {
-        /** @var ZoloUser $actor */
-        $actor = $request->user();
-        if (! $this->policy->accessModule($actor, 106, 'view')) {
-            return response()->view('auth.access-denied', ['message' => 'Purchases access denied.'], 403);
-        }
-
-        $companyId = (int) $this->context->companyId();
-        $outletId = (int) $this->context->outletId();
-
-        $purchases = DB::table('tbl_purchase as p')
-            ->leftJoin('tbl_suppliers as s', function ($join) use ($companyId): void {
-                $join->on('s.id', '=', 'p.supplier_id')
-                    ->where('s.company_id', '=', $companyId);
-            })
-            ->where('p.outlet_id', $outletId)
-            ->where('p.del_status', 'Live')
-            ->orderByDesc('p.id')
-            ->limit(100)
-            ->get(['p.id', 'p.reference_no', 'p.date', 'p.grand_total', 'p.paid', 'p.due', 's.name as supplier_name']);
-
-        $suppliers = DB::table('tbl_suppliers')
-            ->where('company_id', $companyId)
-            ->where('del_status', 'Live')
-            ->orderBy('name')
-            ->pluck('name', 'id')
-            ->all();
-
-        $ingredients = DB::table('tbl_ingredients')
-            ->where('company_id', $companyId)
-            ->where('del_status', 'Live')
-            ->orderBy('name')
-            ->pluck('name', 'id')
-            ->all();
-
-        return $this->renderOutletView($request, 'purchases.index', [
-            'purchases' => $purchases,
-            'suppliers' => $suppliers,
-            'ingredients' => $ingredients,
-        ]);
-    }
-
-    public function storePurchase(Request $request, InventoryStockService $stock): RedirectResponse|Response
-    {
-        /** @var ZoloUser $actor */
-        $actor = $request->user();
-        if (! $this->policy->accessModule($actor, 106, 'add')) {
-            return response()->view('auth.access-denied', ['message' => 'Purchase create denied.'], 403);
-        }
-
-        $validated = $request->validate([
-            'supplier_id' => ['required', 'integer'],
-            'ingredient_id' => ['required', 'integer'],
-            'quantity_amount' => ['required', 'numeric', 'min:0.001'],
-            'unit_price' => ['required', 'numeric', 'min:0'],
-            'paid' => ['nullable', 'numeric', 'min:0'],
-            'note' => ['nullable', 'string', 'max:200'],
-        ]);
-
-        $stock->createPurchase(
-            (int) $this->context->companyId(),
-            (int) $this->context->outletId(),
-            $actor->id,
-            [
-                'supplier_id' => (int) $validated['supplier_id'],
-                'paid' => (float) ($validated['paid'] ?? 0),
-                'note' => $validated['note'] ?? '',
-                'items' => [[
-                    'ingredient_id' => (int) $validated['ingredient_id'],
-                    'unit_price' => (float) $validated['unit_price'],
-                    'quantity_amount' => (float) $validated['quantity_amount'],
-                ]],
-            ]
-        );
-
-        return redirect()->route('purchases.index')->with('status', 'Purchase recorded successfully.');
     }
 
     public function customers(Request $request): View|Response
@@ -573,6 +377,7 @@ final class AppPageController extends Controller
 
         return $this->renderOutletView($request, 'customers.index', [
             'customers' => $customers,
+            'canAdd' => $this->policy->accessModule($actor, 249, 'add'),
         ]);
     }
 
@@ -593,13 +398,13 @@ final class AppPageController extends Controller
 
         $companyId = (int) $this->context->companyId();
         DB::transaction(function () use ($validated, $actor, $companyId): void {
-            DB::table('tbl_customers')->insert(array_merge($validated, [
+            $id = DB::table('tbl_customers')->insertGetId(array_merge($validated, [
                 'user_id' => $actor->id,
                 'company_id' => $companyId,
                 'del_status' => 'Live',
                 'default_discount' => '0',
             ]));
-            $this->rbac->recordAudit($actor->id, 'Customer Created', 'Added customer '.$validated['name'], $this->context->outletId());
+            $this->rbac->recordAudit($actor->id, 'Customer Created', "Customer ID {$id}", $this->context->requireOutletId());
         });
 
         return redirect()->route('customers.index')->with('status', 'Customer saved successfully.');
@@ -645,6 +450,7 @@ final class AppPageController extends Controller
             'expenses' => $expenses,
             'categories' => $categories,
             'paymentMethods' => $paymentMethods,
+            'canAdd' => $this->policy->accessModule($actor, 142, 'add'),
         ]);
     }
 
@@ -656,26 +462,28 @@ final class AppPageController extends Controller
             return response()->view('auth.access-denied', ['message' => 'Expense create denied.'], 403);
         }
 
+        $companyId = $this->context->requireCompanyId();
+        $outletId = $this->context->requireOutletId();
         $validated = $request->validate([
-            'category_id' => ['required', 'integer'],
-            'payment_id' => ['required', 'integer'],
-            'amount' => ['required', 'numeric', 'min:0.01'],
+            'category_id' => ['required', 'integer', Rule::exists('tbl_expense_items', 'id')->where('company_id', $companyId)->where('del_status', 'Live')],
+            'payment_id' => ['required', 'integer', Rule::exists('tbl_payment_methods', 'id')->where('company_id', $companyId)->where('del_status', 'Live')],
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01'],
             'note' => ['nullable', 'string', 'max:200'],
         ]);
 
-        DB::transaction(function () use ($validated, $actor): void {
-            DB::table('tbl_expenses')->insert([
+        DB::transaction(function () use ($validated, $actor, $outletId): void {
+            $id = DB::table('tbl_expenses')->insertGetId([
                 'date' => now()->format('Y-m-d'),
-                'amount' => (float) $validated['amount'],
+                'amount' => Money::normalize((string) $validated['amount']),
                 'category_id' => (int) $validated['category_id'],
                 'employee_id' => $actor->id,
                 'note' => $validated['note'] ?? '',
                 'user_id' => $actor->id,
-                'outlet_id' => (int) $this->context->outletId(),
+                'outlet_id' => $outletId,
                 'payment_id' => (int) $validated['payment_id'],
                 'del_status' => 'Live',
             ]);
-            $this->rbac->recordAudit($actor->id, 'Expense Recorded', 'Recorded expense amount '.$validated['amount'], $this->context->outletId());
+            $this->rbac->recordAudit($actor->id, 'Expense Recorded', "Expense ID {$id}", $outletId);
         });
 
         return redirect()->route('expenses.index')->with('status', 'Expense recorded successfully.');
