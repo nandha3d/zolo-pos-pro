@@ -10,13 +10,30 @@ import { runThemeCheck } from '../../scripts/check-theme.mjs';
 import { runComponentCheck } from '../../scripts/check-components.mjs';
 // @ts-expect-error ESM script without .d.ts
 import { runParityCheck } from '../../scripts/check-parity.mjs';
+import { THEME_CATALOG, POS_LAYOUTS } from '../../resources/js/design-system/tokens.generated';
 
-describe('UI Governance & CI Enforcement Scripts', () => {
-    it('passes on the repository', () => {
+describe('UI Governance, 20 Themes & 10 POS Layouts', () => {
+    it('passes all governance checks on the repository', () => {
         expect(runUiLint()).toEqual([]);
         expect(runThemeCheck()).toEqual([]);
         expect(runComponentCheck()).toEqual([]);
         expect(runParityCheck()).toEqual([]);
+    });
+
+    it('exposes exactly 20 light/dark themes and 10 responsive POS layouts', () => {
+        expect(THEME_CATALOG).toHaveLength(20);
+        expect(POS_LAYOUTS).toHaveLength(10);
+
+        const generatedCss = fs.readFileSync(path.resolve(process.cwd(), 'resources/css/theme.generated.css'), 'utf8');
+        for (const t of THEME_CATALOG) {
+            expect(generatedCss).toContain(`[data-theme="${t.id}"][data-mode="light"]`);
+            expect(generatedCss).toContain(`[data-theme="${t.id}"][data-mode="dark"]`);
+        }
+
+        const posCss = fs.readFileSync(path.resolve(process.cwd(), 'resources/css/pos.css'), 'utf8');
+        for (const l of POS_LAYOUTS) {
+            expect(posCss).toContain(`[data-pos-layout="${l.id}"]`);
+        }
     });
 
     it('rejects intentionally violating Blade, TS, and CSS fixtures', () => {
@@ -37,11 +54,11 @@ describe('UI Governance & CI Enforcement Scripts', () => {
             );
             fs.writeFileSync(
                 path.join(tmp, 'resources/design-system/tokens.json'),
-                JSON.stringify({ color: { primary: '#6d3be0' } }),
+                JSON.stringify({ color: { primary: '#9B2F00' } }),
             );
             fs.writeFileSync(
                 path.join(tmp, 'resources/css/theme.generated.css'),
-                ':root { --z-color-primary: #6d3be0; }',
+                ':root { --z-color-primary: #9B2F00; }',
             );
             fs.writeFileSync(
                 path.join(tmp, 'resources/css/bad.css'),

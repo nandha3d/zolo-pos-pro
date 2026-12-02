@@ -1,6 +1,6 @@
 # Zolo POS Pro — Mandatory Engineering Rules
 
-Applies to all human contributors and coding agents. Detailed foundation specifications live in `docs/zolo-pos-saas-foundation/` and policies/registries live in `docs/foundation/`.
+Applies to all human contributors and coding agents. Detailed foundation specifications live in `docs/zolo-pos-saas-foundation/`, policies/registries live in `docs/foundation/`, and shared cross-session memory lives in `.ai/SESSION_MEMORY.md` (read before starting and update on milestones).
 
 - Standalone Zolo POS Pro only — do **not** integrate `zoloERP`.
 - Do **not** add new restaurant features, AI integration, Swiggy, or Zomato integration until all SaaS foundation and validation gates pass.

@@ -25,9 +25,31 @@
         ['route' => 'devices', 'label' => 'Devices', 'icon' => 'print'],
         ['route' => 'settings', 'label' => 'Settings', 'icon' => 'settings'],
     ];
+    $themeOptions = [
+        'stitch-ember' => 'Stitch Ember',
+        'royal-indigo' => 'Royal Indigo',
+        'ocean-teal' => 'Ocean Teal',
+        'forest-emerald' => 'Forest Emerald',
+        'slate-graphite' => 'Slate Graphite',
+        'saffron-spice' => 'Saffron Spice',
+        'ruby-bistro' => 'Ruby Bistro',
+        'midnight-cobalt' => 'Midnight Cobalt',
+        'espresso-gold' => 'Espresso Gold',
+        'mint-fresh' => 'Mint Fresh',
+        'terracotta-clay' => 'Terracotta Clay',
+        'nordic-frost' => 'Nordic Frost',
+        'crimson-velvet' => 'Crimson Velvet',
+        'olive-garden' => 'Olive Garden',
+        'plum-noir' => 'Plum Noir',
+        'amber-harvest' => 'Amber Harvest',
+        'cyan-wave' => 'Cyan Wave',
+        'bronze-roast' => 'Bronze Roast',
+        'steel-blue' => 'Steel Blue',
+        'charcoal-lime' => 'Charcoal Lime',
+    ];
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $rtl ? 'rtl' : 'ltr' }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $rtl ? 'rtl' : 'ltr' }}" data-theme="stitch-ember" data-mode="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -74,12 +96,14 @@
         </aside>
 
         <div class="flex-grow-1 d-flex flex-column min-w-0">
-            <header class="z-topbar px-3 py-2 d-flex align-items-center justify-content-between gap-2">
+            <header class="z-topbar px-3 py-2 d-flex align-items-center justify-content-between gap-2 flex-wrap">
                 <div class="d-flex align-items-center gap-2 min-w-0">
                     <x-ui.button variant="quiet" size="sm" icon="menu" aria-label="Toggle Menu" data-bs-toggle="offcanvas" data-bs-target="#zoloMobileSidebar" />
                     <div class="fw-semibold text-truncate">{{ $header ?? $title }}</div>
                 </div>
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <x-ui.select id="zolo-theme-select" name="zolo_theme" :options="$themeOptions" selected="stitch-ember" aria-label="Select Theme" />
+                    <x-ui.button id="zolo-mode-toggle" variant="quiet" size="sm" label="Dark / Light" aria-label="Toggle Dark Mode" />
                     {{ $headerActions ?? '' }}
                     @auth
                         <x-ui.badge variant="info">{{ auth()->user()->full_name ?? auth()->user()->email_address }}</x-ui.badge>
