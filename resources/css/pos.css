@@ -1,0 +1,65 @@
+/* Zolo-POS- Pro POS Stylesheet (Bootstrap 5.3 + French/RTL Layout Safe) */
+
+.pos-header-bar,
+.pos-footer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Fix French and long-label button/tab overflow */
+.pos-header-bar .btn,
+.pos-footer-bar .btn,
+.pos-category-tab {
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pos-cart-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.pos-sync-badge {
+    cursor: pointer;
+    user-select: none;
+}
+
+.pos-sync-badge[data-status="offline"] {
+    background-color: #dc3545;
+    color: #fff;
+}
+
+.pos-sync-badge[data-status="online"] {
+    background-color: #198754;
+    color: #fff;
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    .invoice-thermal-58 {
+        width: 58mm;
+        font-size: 11px;
+    }
+
+    .invoice-thermal-80 {
+        width: 80mm;
+        font-size: 12px;
+    }
+}
