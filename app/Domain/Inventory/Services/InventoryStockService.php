@@ -20,10 +20,21 @@ final class InventoryStockService
      */
     public function getStockReport(int $companyId, int $outletId, ?int $ingredientId = null): array
     {
+        $this->assertOutletBelongsToCompany($companyId, $outletId);
+
         $ingredientsQuery = DB::table('tbl_ingredients AS i')
-            ->leftJoin('tbl_ingredient_categories AS c', 'c.id', '=', 'i.category_id')
-            ->leftJoin('tbl_units AS u_cons', 'u_cons.id', '=', 'i.unit_id')
-            ->leftJoin('tbl_units AS u_pur', 'u_pur.id', '=', 'i.purchase_unit_id')
+            ->leftJoin('tbl_ingredient_categories AS c', function ($join) use ($companyId): void {
+                $join->on('c.id', '=', 'i.category_id')
+                    ->where('c.company_id', '=', $companyId);
+            })
+            ->leftJoin('tbl_units AS u_cons', function ($join) use ($companyId): void {
+                $join->on('u_cons.id', '=', 'i.unit_id')
+                    ->where('u_cons.company_id', '=', $companyId);
+            })
+            ->leftJoin('tbl_units AS u_pur', function ($join) use ($companyId): void {
+                $join->on('u_pur.id', '=', 'i.purchase_unit_id')
+                    ->where('u_pur.company_id', '=', $companyId);
+            })
             ->where('i.company_id', $companyId)
             ->where('i.del_status', 'Live')
             ->select(

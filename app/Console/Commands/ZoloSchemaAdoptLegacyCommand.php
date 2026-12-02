@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Domain\Identity\Services\SchemaFingerprintService;
+use App\Domain\Identity\Services\TenantBackfillService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -55,6 +56,7 @@ final class ZoloSchemaAdoptLegacyCommand extends Command
         $this->output->write(Artisan::output());
 
         if ($exitCode === self::SUCCESS && Schema::connection($connection)->hasTable('zolo_schema_versions')) {
+            app(TenantBackfillService::class)->backfill($connection);
             $conn->table('zolo_schema_versions')->insert([
                 'version' => '7.8-adopted',
                 'fingerprint' => $report['fingerprint'],

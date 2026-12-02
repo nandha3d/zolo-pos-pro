@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Orders;
 
 use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Policies\TenantResourcePolicy;
+use App\Domain\Identity\Services\QrTokenService;
 use App\Domain\Identity\Services\TenantContext;
 use App\Domain\Orders\Actions\FinalizeSaleAction;
 use App\Domain\Orders\Actions\GetPosCatalogAction;
@@ -16,7 +17,6 @@ use App\Http\Controllers\Controller;
 use App\Infrastructure\Legacy\ZatcaAdapter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 final class PosController extends Controller
 {
@@ -31,6 +31,7 @@ final class PosController extends Controller
         private readonly PrintJobService $printJobs,
         private readonly OrderSyncService $sync,
         private readonly ZatcaAdapter $zatca,
+        private readonly QrTokenService $qrTokens,
     ) {}
 
     public function catalog(Request $request): JsonResponse
@@ -371,13 +372,55 @@ final class PosController extends Controller
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        $rows = DB::table('tbl_reservations')
-            ->where('company_id', (int) $this->tenantContext->companyId())
-            ->where('outlet_id', (int) $this->tenantContext->outletId())
-            ->where('del_status', 'Live')
-            ->orderByDesc('id')
-            ->get();
+        $rows = $this->tableHold->listReservations(
+            $this->tenantContext->requireCompanyId(),
+            $this->tenantContext->requireOutletId()
+        );
 
         return response()->json(['data' => $rows]);
+    }
+
+    public function issueQrToken(Request $request): JsonResponse
+    {
+        /** @var ZoloUser $actor */
+        $actor = $request->user();
+        if (! $this->policy->accessModule($actor, 73, 'pos_1')) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        $validated = $request->validate([
+            'scope_type' => ['required', 'in:self_order,invoice,display,reservation'],
+            'table_id' => ['nullable', 'integer', 'min:1'],
+            'sale_id' => ['nullable', 'integer', 'min:1'],
+            'ttl_minutes' => ['nullable', 'integer', 'min:1', 'max:10080'],
+        ]);
+
+        $token = $this->qrTokens->issue(
+            $validated['scope_type'],
+            $this->tenantContext->requireCompanyId(),
+            $this->tenantContext->requireOutletId(),
+            $validated['table_id'] ?? null,
+            $validated['sale_id'] ?? null,
+            $validated['ttl_minutes'] ?? null
+        );
+
+        return response()->json(['data' => ['token' => $token, 'scope_type' => $validated['scope_type']]], 201);
+    }
+
+    public function revokeQrToken(Request $request): JsonResponse
+    {
+        /** @var ZoloUser $actor */
+        $actor = $request->user();
+        if (! $this->policy->accessModule($actor, 73, 'pos_1')) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        $validated = $request->validate([
+            'token' => ['required', 'string', 'min:16', 'max:128'],
+        ]);
+
+        $this->qrTokens->revoke($validated['token']);
+
+        return response()->json(['message' => 'Token revoked.']);
     }
 }

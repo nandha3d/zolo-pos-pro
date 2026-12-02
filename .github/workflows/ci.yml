@@ -4,55 +4,53 @@ on:
   pull_request:
     branches:
       - upgrade/laravel13-pos
+      - foundation/**
       - main
   push:
     branches:
       - upgrade/laravel13-pos
+      - foundation/**
 
 permissions:
   contents: read
   security-events: write
 
 jobs:
-  backend-tests:
-    name: Backend PHP ${{ matrix.php-version }} & MySQL 8.4
+  backend-php85-mysql84:
+    name: backend-php85-mysql84
     runs-on: ubuntu-24.04
-    continue-on-error: ${{ matrix.experimental }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - php-version: "8.5"
-            experimental: false
-          - php-version: "8.6"
-            experimental: true
-
     services:
       mysql:
         image: mysql:8.4.13
         env:
-          MYSQL_ROOT_PASSWORD: root_ci_password
+          MYSQL_ROOT_PASSWORD: ci_ephemeral_root_pw
           MYSQL_DATABASE: zolo_pos_laravel_test
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot_ci_password"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci_ephemeral_root_pw"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
-      - name: Setup PHP ${{ matrix.php-version }}
-        uses: shivammathur/setup-php@accd6127cb78bee3e8082180b91125d4955e677b # v2
+      - name: Setup PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: ${{ matrix.php-version }}
+          php-version: "8.5"
           extensions: pdo_mysql, mbstring, curl, intl, openssl, dom, zip, gd, fileinfo, bcmath, tokenizer, sodium, ctype, iconv, sockets
           tools: composer:v2
 
-      - name: Validate composer.json & platform requirements
+      - name: Record runtime versions & MySQL strict SQL mode
+        run: |
+          php -v
+          composer --version
+          mysql -h 127.0.0.1 -P 3306 -uroot -pci_ephemeral_root_pw -e "SELECT VERSION(), @@sql_mode;"
+
+      - name: Validate composer.json, lockfile & advisories
         run: |
           composer validate --strict
           composer install --no-interaction --prefer-dist
@@ -65,16 +63,14 @@ jobs:
           sed -i 's/DB_PORT=3307/DB_PORT=3306/' .env
           sed -i 's/DB_DATABASE=zolo_pos_laravel_dev/DB_DATABASE=zolo_pos_laravel_test/' .env
           sed -i 's/DB_USERNAME=zolo_app/DB_USERNAME=root/' .env
-          sed -i 's/DB_PASSWORD=/DB_PASSWORD=root_ci_password/' .env
+          sed -i 's/DB_PASSWORD=/DB_PASSWORD=ci_ephemeral_root_pw/' .env
           php artisan key:generate
 
-      - name: Lint PHP syntax & Laravel Pint
+      - name: Lint PHP syntax, Pint & Larastan
         run: |
           find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l
           vendor/bin/pint --test
-
-      - name: Run Larastan static analysis
-        run: vendor/bin/phpstan analyse --no-progress
+          vendor/bin/phpstan analyse --no-progress
 
       - name: Run PHPUnit suite on MySQL 8.4
         env:
@@ -82,20 +78,288 @@ jobs:
           DB_PORT: 3306
           DB_DATABASE: zolo_pos_laravel_test
           DB_USERNAME: root
-          DB_PASSWORD: root_ci_password
-        run: php artisan test
+          DB_PASSWORD: ci_ephemeral_root_pw
+        run: php artisan test --log-junit storage/logs/junit-php85.xml
 
-  security-scans:
-    name: Secret & Container Security Scan
+      - name: Upload PHPUnit JUnit artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: backend-junit-php85
+          path: storage/logs/junit-php85.xml
+
+  backend-php86-experimental:
+    name: backend-php86-experimental (non-blocking)
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    services:
+      mysql:
+        image: mysql:8.4.13
+        env:
+          MYSQL_ROOT_PASSWORD: ci_ephemeral_root_pw
+          MYSQL_DATABASE: zolo_pos_laravel_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci_ephemeral_root_pw"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Setup PHP 8.6 (experimental)
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.6"
+          extensions: pdo_mysql, mbstring, curl, intl, openssl, dom, zip, gd, fileinfo, bcmath, tokenizer, sodium, ctype, iconv, sockets
+          tools: composer:v2
+      - name: Install & Test
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: zolo_pos_laravel_test
+          DB_USERNAME: root
+          DB_PASSWORD: ci_ephemeral_root_pw
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate
+          php artisan test
+
+  frontend-build:
+    name: frontend-build
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install, Typecheck, Test, Audit & Build Frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm audit
+          npm run build
+          test -f public/build/manifest.json
+
+      - name: Verify Print Bridge Build & Typecheck
+        run: |
+          cd tools/print-bridge
+          npm ci
+          npm run typecheck
+          npm audit
+
+  browser-e2e:
+    name: browser-e2e
+    runs-on: ubuntu-24.04
+    needs: [backend-php85-mysql84, frontend-build]
+    services:
+      mysql:
+        image: mysql:8.4.13
+        env:
+          MYSQL_ROOT_PASSWORD: ci_ephemeral_root_pw
+          MYSQL_DATABASE: zolo_pos_laravel_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci_ephemeral_root_pw"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Setup PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.5"
+          extensions: pdo_mysql, mbstring, curl, intl, openssl, dom, zip, gd, fileinfo, bcmath, tokenizer, sodium, ctype, iconv, sockets
+          tools: composer:v2
+
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies & build Vite assets
+        run: |
+          composer install --no-interaction --prefer-dist
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+
+      - name: Boot Laravel + MySQL & Run Playwright E2E
+        env:
+          APP_ENV: testing
+          APP_DEBUG: "false"
+          APP_URL: http://127.0.0.1:8000
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: zolo_pos_laravel_test
+          DB_USERNAME: root
+          DB_PASSWORD: ci_ephemeral_root_pw
+          SESSION_DRIVER: database
+        run: |
+          cp .env.example .env
+          sed -i 's/DB_PORT=3307/DB_PORT=3306/' .env
+          sed -i 's/DB_DATABASE=zolo_pos_laravel_dev/DB_DATABASE=zolo_pos_laravel_test/' .env
+          sed -i 's/DB_USERNAME=zolo_app/DB_USERNAME=root/' .env
+          sed -i 's/DB_PASSWORD=/DB_PASSWORD=ci_ephemeral_root_pw/' .env
+          php artisan key:generate
+          php artisan zolo:install --seed
+          php artisan serve --host=127.0.0.1 --port=8000 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8000/health/live >/dev/null; then break; fi
+            sleep 1
+          done
+          E2E_BASE_URL=http://127.0.0.1:8000 npx playwright test
+
+      - name: Upload Playwright report & traces
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-e2e-artifacts
+          path: |
+            playwright-report/
+            test-results/
+
+  migration-reconcile:
+    name: migration-reconcile
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.4.13
+        env:
+          MYSQL_ROOT_PASSWORD: ci_ephemeral_root_pw
+          MYSQL_DATABASE: zolo_pos_laravel_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci_ephemeral_root_pw"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Setup PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.5"
+          extensions: pdo_mysql, mbstring, curl, intl, openssl, dom, zip, gd, fileinfo, bcmath, tokenizer, sodium, ctype, iconv, sockets
+          tools: composer:v2
+      - name: Run clean migrate & legacy adoption reconciliation
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: zolo_pos_laravel_test
+          DB_USERNAME: root
+          DB_PASSWORD: ci_ephemeral_root_pw
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          sed -i 's/DB_PORT=3307/DB_PORT=3306/' .env
+          sed -i 's/DB_DATABASE=zolo_pos_laravel_dev/DB_DATABASE=zolo_pos_laravel_test/' .env
+          sed -i 's/DB_USERNAME=zolo_app/DB_USERNAME=root/' .env
+          sed -i 's/DB_PASSWORD=/DB_PASSWORD=ci_ephemeral_root_pw/' .env
+          php artisan key:generate
+          php artisan migrate --force
+          php artisan zolo:schema:preflight
+          php artisan zolo:reconcile --source=mysql --target=mysql
+
+  security:
+    name: security
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
 
-      - name: Run Gitleaks scan on upgrade branch files
+      - name: Run Gitleaks secret scan
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_COMMENTS: false
+
+      - name: Run Trivy filesystem & misconfig scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+
+      - name: Initialize CodeQL (JavaScript/TypeScript)
+        uses: github/codeql-action/init@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
+        with:
+          languages: javascript-typescript
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
+
+  container-build:
+    name: container-build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Build PHP App Image (deterministic local archive)
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: docker/php/Dockerfile
+          target: app
+          load: true
+          tags: zolo-pos-pro-app:ci
+
+      - name: Build Nginx Web Image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: docker/nginx/Dockerfile
+          target: web
+          load: true
+          tags: zolo-pos-pro-web:ci
+
+      - name: Verify runtime image excludes secrets & legacy dirs
+        run: |
+          docker run --rm zolo-pos-pro-app:ci sh -c 'test ! -f .env && test ! -d main_script && test ! -d updated_file && test ! -d documentation && test -f public/build/manifest.json'
+
+      - name: Trivy scan built app image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: zolo-pos-pro-app:ci
+          format: table
+          exit-code: "1"
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+      - name: Trivy scan built web image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: zolo-pos-pro-web:ci
+          format: table
+          exit-code: "1"
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true

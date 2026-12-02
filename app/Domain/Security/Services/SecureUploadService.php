@@ -3,13 +3,14 @@
 namespace App\Domain\Security\Services;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * Validates and stores user uploads strictly inside private non-public storage
+ * Validates and stores user uploads strictly inside private non-public tenant storage
  * using finfo MIME verification, extension allowlisting, polyglot/script scanning,
  * randomized filenames, and temporary signed download URLs.
  */
@@ -102,8 +103,25 @@ final class SecureUploadService
         return $full;
     }
 
+    public function isActiveTenant(int $companyId): bool
+    {
+        return DB::table('tbl_companies')
+            ->where('id', $companyId)
+            ->where('del_status', 'Live')
+            ->where('is_active', 1)
+            ->exists();
+    }
+
     private function tenantDirectory(int $companyId): string
     {
-        return storage_path('app/private/uploads/tenant_'.$companyId);
+        $publicId = (string) (DB::table('tbl_companies')
+            ->where('id', $companyId)
+            ->value('public_id') ?? '');
+
+        $segment = $publicId !== '' && preg_match('/^[a-zA-Z0-9-]+$/', $publicId) === 1
+            ? $publicId
+            : 'tenant_'.$companyId;
+
+        return storage_path('app/private/tenants/'.$segment.'/uploads');
     }
 }

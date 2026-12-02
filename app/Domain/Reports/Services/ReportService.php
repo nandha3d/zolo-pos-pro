@@ -4,6 +4,7 @@ namespace App\Domain\Reports\Services;
 
 use App\Domain\Finance\Support\Money;
 use App\Domain\Inventory\Services\InventoryStockService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -23,6 +24,15 @@ final class ReportService
      */
     public function generate(string $reportKey, int $companyId, int $outletId, array $filters = []): array
     {
+        $outletValid = DB::table('tbl_outlets')
+            ->where('id', $outletId)
+            ->where('company_id', $companyId)
+            ->where('del_status', 'Live')
+            ->exists();
+        if (! $outletValid) {
+            throw new AuthorizationException('Outlet does not belong to target company.');
+        }
+
         $from = (string) ($filters['start_date'] ?? $filters['date'] ?? now()->startOfMonth()->format('Y-m-d'));
         $to = (string) ($filters['end_date'] ?? $filters['date'] ?? now()->format('Y-m-d'));
         $singleDate = (string) ($filters['date'] ?? now()->format('Y-m-d'));
@@ -61,7 +71,7 @@ final class ReportService
             'loyalty-available' => $this->loyaltyAvailable($companyId),
             'loyalty-usage' => $this->loyaltyUsage($companyId, $outletId, $from, $to),
             'attendance' => $this->attendanceReport($companyId, $from, $to),
-            'audit-log' => $this->auditLogReport($outletId, $from, $to),
+            'audit-log' => $this->auditLogReport($companyId, $outletId, $from, $to),
             'transfer' => $this->transferReport($outletId, $from, $to),
             'production' => $this->productionReport($outletId, $from, $to),
             default => throw new NotFoundHttpException("Unknown report key: {$reportKey}"),
@@ -920,10 +930,13 @@ final class ReportService
         return $this->pack('attendance', 'Attendance Report', ['ID', 'Reference', 'Employee', 'Date', 'In Time', 'Out Time'], $rows, ['entries' => count($rows)]);
     }
 
-    private function auditLogReport(int $outletId, string $from, string $to): array
+    private function auditLogReport(int $companyId, int $outletId, string $from, string $to): array
     {
         $recs = DB::table('tbl_audit_logs AS a')
-            ->leftJoin('tbl_users AS u', 'u.id', '=', 'a.user_id')
+            ->leftJoin('tbl_users AS u', function ($join) use ($companyId): void {
+                $join->on('u.id', '=', 'a.user_id')
+                    ->where('u.company_id', '=', $companyId);
+            })
             ->where('a.outlet_id', $outletId)->where('a.del_status', 'Live')
             ->whereBetween('a.date', [$from, $to])
             ->select('a.id', 'u.full_name AS actor', 'a.event_title', 'a.date_time', 'a.details')

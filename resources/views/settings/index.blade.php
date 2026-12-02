@@ -1,5 +1,5 @@
 @props([
-    'siteName' => 'Zolo-POS- Pro',
+    'siteName' => 'Zolo POS Pro',
     'secondaryLanguage' => 'none',
     'zatcaStatus' => 'unknown',
     'zatcaEnvironment' => 'sandbox',
@@ -11,7 +11,7 @@
         <div class="card-body row g-3">
             <div class="col-md-6">
                 <label for="site_name" class="form-label">White-Label Site Name</label>
-                <input id="site_name" name="site_name" type="text" class="form-control" value="{{ $siteName }}">
+                <input id="site_name" name="site_name" type="text" class="form-control" value="{{ $siteName }}" required>
             </div>
 
             <div class="col-md-6">

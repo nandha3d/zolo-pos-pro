@@ -22,7 +22,7 @@ final class UploadController extends Controller
             'file' => ['required', 'file', 'max:5120'],
         ]);
 
-        $companyId = (int) $this->context->companyId();
+        $companyId = $this->context->requireCompanyId();
         $result = $this->uploads->storePrivate($companyId, $request->file('file'));
 
         return response()->json(['data' => [
@@ -33,8 +33,17 @@ final class UploadController extends Controller
         ]], 201);
     }
 
-    public function download(int $companyId, string $filename): BinaryFileResponse
+    public function download(Request $request, int $companyId, string $filename): BinaryFileResponse
     {
+        if (! $this->uploads->isActiveTenant($companyId)) {
+            abort(403, 'Tenant inactive.');
+        }
+
+        $actor = $request->user();
+        if ($actor !== null && (int) data_get($actor, 'company_id') !== $companyId) {
+            abort(403, 'Cross-tenant download denied.');
+        }
+
         $path = $this->uploads->resolvePrivatePath($companyId, $filename);
 
         return response()->file($path, [

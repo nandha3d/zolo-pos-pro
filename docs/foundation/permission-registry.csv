@@ -1,0 +1,31 @@
+domain,permission_key,module,action,default_roles,requires_two_person_approval,notes
+platform,platform.dashboard.view,Dashboard,view,"platform_owner,operations,billing,support,security_auditor,engineer,integration_manager",false,Aggregate non-PII metrics only
+platform,platform.tenants.view,Tenants,view,"platform_owner,operations,billing,support,security_auditor",false,Tenant metadata only; never merchant customer/sales PII
+platform,platform.tenants.provision,Tenants,provision,"platform_owner,operations",false,Creates tenant in pending_verification state
+platform,platform.tenants.lifecycle,Tenants,lifecycle,"platform_owner,operations",true,Security suspend and archive require two-person approval
+platform,platform.tenants.delete_request,Tenants,delete_request,"platform_owner,operations",true,Requests archive with legal/retention hold
+platform,platform.plans.view,Plans,view,"platform_owner,operations,billing",false,View SaaS plan versions
+platform,platform.plans.manage,Plans,manage,"platform_owner,billing",false,Draft and publish immutable plan versions
+platform,platform.billing.view,Billing,view,"platform_owner,billing",false,SaaS invoices and payment reconciliation
+platform,platform.billing.adjust,Billing,adjust,"platform_owner,billing",true,Manual credit or grace extension requires approval
+platform,platform.devices.view,Devices,view,"platform_owner,operations,support,engineer",false,Inspect registered device state
+platform,platform.devices.revoke,Devices,revoke,"platform_owner,operations",false,Immediate online revocation of device token and leases
+platform,platform.integrations.view,Integrations,view,"platform_owner,engineer,integration_manager",false,Metadata/health only; never raw secrets
+platform,platform.integrations.manage,Integrations,manage,"platform_owner,integration_manager",false,App registration and SSRF-validated webhook URLs
+platform,platform.support.view,Support,view,"platform_owner,operations,support,security_auditor",false,Inspect support tickets and session status
+platform,platform.support.request,Support,request,"platform_owner,operations,support",true,Requires tenant consent or emergency basis plus approval
+platform,platform.support.execute,Support,execute,"platform_owner,support",false,Read-only scoped diagnostics inside <=30m approved window
+platform,platform.audit.view,Audit,view,"platform_owner,security_auditor",false,Read/export redacted append-only platform audit log
+platform,platform.system.view,System,view,"platform_owner,operations,support,security_auditor,engineer,integration_manager",false,Sanitized environment, queue lag, release metadata
+platform,platform.system.flags,System,flags,"platform_owner",true,Global kill switches require two-person approval
+platform,platform.access.view,Access,view,"platform_owner,security_auditor",false,View platform operators and invitations
+platform,platform.access.manage,Access,manage,"platform_owner",true,MFA reset requires two-person approval
+platform,platform.approvals.approve,Approvals,approve,"platform_owner,operations,billing",false,Requester cannot approve own request
+tenant,report.company_wide,Reports,company_wide,"company_admin,owner",false,Enables company-wide analytics across assigned outlets
+tenant,pos.discount,POS,discount,"company_admin,manager",false,Authorizes manual line/order discount
+tenant,pos.refund,POS,refund,"company_admin,manager",false,Authorizes server-side refund calculation
+tenant,pos.void,POS,void,"company_admin,manager",false,Authorizes sale void audit flow
+tenant,pos.reprint,POS,reprint,"company_admin,manager,cashier",false,Controlled receipt reprint requiring reason
+tenant,register.close,Register,close,"company_admin,manager,cashier",false,Authorizes blind/reconciled register closure
+tenant,devices.manage,Devices,manage,"company_admin,owner",false,Generate one-time device pairing codes and revoke outlet devices
+tenant,subscriptions.manage,Subscriptions,manage,"company_admin,owner",false,View invoices, request renewal, grant support consent

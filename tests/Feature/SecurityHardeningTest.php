@@ -9,6 +9,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
@@ -102,7 +103,8 @@ final class SecurityHardeningTest extends TestCase
 
         $filename = (string) $uploadRes->json('data.filename');
         $signedUrl = (string) $uploadRes->json('data.download_url');
-        $privatePath = storage_path('app/private/uploads/tenant_1/'.$filename);
+        $companyPublicId = (string) (DB::table('tbl_companies')->where('id', 1)->value('public_id') ?? 'tenant_1');
+        $privatePath = storage_path('app/private/tenants/'.$companyPublicId.'/uploads/'.$filename);
 
         try {
             $this->assertFileExists($privatePath);

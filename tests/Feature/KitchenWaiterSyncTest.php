@@ -30,7 +30,7 @@ final class KitchenWaiterSyncTest extends TestCase
         $adminToken = (string) $adminLogin->json('token');
 
         // Place running order containing Burger (cat 1 -> Hot Kitchen id=1) and Cola (cat 2 -> Bar Station id=2)
-        $orderRes = $this->withToken($adminToken)->postJson('/api/v1/pos/running-orders', [
+        $orderRes = $this->withToken($adminToken)->withHeader('X-Idempotency-Key', 'kds-ro-001')->postJson('/api/v1/pos/running-orders', [
             'order_type' => 1,
             'table_id' => 1,
             'waiter_id' => 5,
@@ -74,12 +74,14 @@ final class KitchenWaiterSyncTest extends TestCase
         $qr = app(QrTokenService::class);
         $selfToken = $qr->issue('self_order', 1, 1, 1);
         $invToken = $qr->issue('invoice', 1, 1, null, 1);
+        $displayToken = $qr->issue('display', 1, 1);
+        $reservationToken = $qr->issue('reservation', 1, 1);
 
         $this->getJson("/api/v1/public/self-order/{$selfToken}")
             ->assertOk()
             ->assertJsonPath('table_id', 1);
 
-        $this->postJson("/api/v1/public/self-order/{$selfToken}", [
+        $this->withHeader('X-Idempotency-Key', 'self-order-op-001')->postJson("/api/v1/public/self-order/{$selfToken}", [
             'items' => [['food_menu_id' => 1, 'qty' => 1]],
         ])->assertStatus(201);
 
@@ -87,16 +89,16 @@ final class KitchenWaiterSyncTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.sale.sale_no', '000001');
 
-        // Order status screen exposes only safe display fields (no customer phone/email/payment)
-        $status = $this->getJson('/api/v1/public/order-status?company_id=1&outlet_id=1')->assertOk();
+        // Order status screen requires display token and exposes only safe display fields
+        $this->getJson('/api/v1/public/order-status?company_id=1&outlet_id=1')->assertStatus(422);
+        $status = $this->getJson("/api/v1/public/order-status?token={$displayToken}")->assertOk();
         $first = $status->json('data.0');
         $this->assertArrayNotHasKey('customer_id', $first);
         $this->assertArrayNotHasKey('paid_amount', $first);
 
-        // Reservation creation
+        // Reservation creation requires purpose-bound reservation token
         $this->postJson('/api/v1/public/reservations', [
-            'company_id' => 1,
-            'outlet_id' => 1,
+            'token' => $reservationToken,
             'name' => 'Guest Table',
             'phone' => '+15550109999',
             'number_of_guest' => 4,

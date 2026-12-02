@@ -1,8 +1,8 @@
 @props([
-    'siteName' => 'Zolo-POS- Pro',
-    'loginAction' => '/Authentication/loginCheck',
-    'pinLoginAction' => '/waiter-login-check',
-    'forgotPasswordUrl' => '/forgot-password-step-one',
+    'siteName' => 'Zolo POS Pro',
+    'loginAction' => '/login',
+    'pinLoginAction' => '/login/pin',
+    'forgotPasswordUrl' => '/forgot-password',
 ])
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -22,6 +22,18 @@
                     <h4 class="fw-bold mb-0">{{ $siteName }}</h4>
                 </div>
 
+                @if ($errors->any())
+                    <div class="alert alert-danger py-2" role="alert" data-testid="login-error">
+                        {{ $errors->first() }}
+                    </div>
+                @endif
+
+                @if (session('status'))
+                    <div class="alert alert-success py-2" role="status">
+                        {{ session('status') }}
+                    </div>
+                @endif
+
                 <ul class="nav nav-pills nav-fill mb-3" role="tablist">
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-credentials" type="button" role="tab">Username / Email</button>
@@ -37,13 +49,13 @@
                             @csrf
                             <div class="mb-3">
                                 <label for="email_address" class="form-label">Email or Username</label>
-                                <input id="email_address" type="text" name="email_address" class="form-control" required autocomplete="username">
+                                <input id="email_address" type="text" name="email_address" value="{{ old('email_address') }}" class="form-control" required autocomplete="username">
                             </div>
                             <div class="mb-3">
                                 <label for="password" class="form-label">Password</label>
                                 <input id="password" type="password" name="password" class="form-control" required autocomplete="current-password">
                             </div>
-                            <button type="submit" class="btn btn-primary w-100">Login to Continue</button>
+                            <button type="submit" class="btn btn-primary w-100" data-testid="login-submit">Login to Continue</button>
                         </form>
                     </div>
 
@@ -51,10 +63,10 @@
                         <form method="POST" action="{{ $pinLoginAction }}">
                             @csrf
                             <div class="mb-3">
-                                <label for="login_pin" class="form-label">4-Digit Cashier / Waiter PIN</label>
-                                <input id="login_pin" type="password" name="login_pin" class="form-control text-center fs-4" maxlength="8" inputmode="numeric" required>
+                                <label for="login_pin" class="form-label">Cashier / Waiter PIN</label>
+                                <input id="login_pin" type="password" name="login_pin" class="form-control text-center fs-4" maxlength="12" inputmode="numeric" required>
                             </div>
-                            <button type="submit" class="btn btn-primary w-100">Sign In with PIN</button>
+                            <button type="submit" class="btn btn-primary w-100" data-testid="pin-login-submit">Sign In with PIN</button>
                         </form>
                     </div>
                 </div>

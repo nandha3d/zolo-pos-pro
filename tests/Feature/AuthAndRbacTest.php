@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Domain\Identity\Models\AuditLog;
 use App\Domain\Identity\Models\Company;
 use App\Domain\Identity\Models\ZoloUser;
 use App\Domain\Identity\Services\QrTokenService;
+use App\Domain\Identity\Services\TenantContext;
 use App\Domain\Settings\Services\TenantSettingsResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -34,7 +34,7 @@ final class AuthAndRbacTest extends TestCase
         $this->assertNotEmpty($res->json('token'));
 
         /** @var ZoloUser $user */
-        $user = ZoloUser::query()->withoutGlobalScope('tenant_company')->findOrFail(6);
+        $user = app(TenantContext::class)->runInSystemScope(static fn () => ZoloUser::query()->findOrFail(6));
         $this->assertSame('argon2id', $user->password_algo);
         $this->assertTrue(str_starts_with((string) $user->password, '$argon2id$'));
         $this->assertTrue(Hash::driver('argon2id')->check('LegacyPass1!', (string) $user->password));
@@ -117,19 +117,21 @@ final class AuthAndRbacTest extends TestCase
         $this->assertContains('cashier@zolo.test', $emails);
         $this->assertNotContains('admin2@tenant2.test', $emails);
 
-        $this->withToken($adminToken)->putJson('/api/v1/users/8', ['full_name' => 'Hacked'])->assertStatus(403);
-        $this->withToken($adminToken)->deleteJson('/api/v1/outlets/3')->assertStatus(403);
+        $this->withToken($adminToken)->putJson('/api/v1/users/8', ['full_name' => 'Hacked'])->assertStatus(404);
+        $this->withToken($adminToken)->deleteJson('/api/v1/outlets/3')->assertStatus(404);
 
         $settingsRes = $this->withToken($adminToken)->getJson('/api/v1/settings')->assertOk();
         $this->assertArrayNotHasKey('payment_settings', $settingsRes->json('data'));
         $this->assertArrayNotHasKey('smtp_details', $settingsRes->json('data'));
 
+        // Legacy Super Admin string accounts are quarantined and cannot sign in or bypass tenant isolation
+        $this->app['auth']->forgetGuards();
+        $this->flushHeaders();
         $this->postJson('/api/v1/auth/login', [
             'email_address' => 'superadmin@zolo.test',
             'password' => 'ZoloPass123!',
             'device_name' => 'sa-1',
-        ])->assertOk();
-        $this->assertTrue(AuditLog::query()->where('user_id', 1)->where('event_title', 'SuperAdmin Login')->exists());
+        ])->assertStatus(403);
     }
 
     public function test_encrypted_secret_roundtrip_and_qr_token_scoping(): void

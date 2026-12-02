@@ -134,7 +134,6 @@ final class SettingsController extends Controller
         }
 
         $plugins = Plugin::query()
-            ->forCompany((int) $this->tenantContext->companyId())
             ->live()
             ->get();
 

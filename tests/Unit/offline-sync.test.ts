@@ -1,6 +1,10 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import {
+    deletePendingOperation,
+    makePartitionKey,
+} from '../../resources/js/pos/offline-db';
+import {
     enqueueOfflineSale,
     exportPendingOperationsJson,
     getRemainingSyncPreview,
@@ -52,5 +56,24 @@ describe('Offline Sync Queue & Remaining Sync Preview', () => {
         expect(result.synced).toBe(0);
         expect(result.conflicts).toBe(1);
         expect(result.remaining).toBe(1);
+    });
+
+    it('partitions by userId and refuses deleting unsynced or foreign-owned operations', async () => {
+        const userA = { tenantId: 1, outletId: 1, deviceId: 'pos-1', userId: 4 };
+        const userB = { tenantId: 1, outletId: 1, deviceId: 'pos-1', userId: 5 };
+        expect(makePartitionKey(userA)).not.toBe(makePartitionKey(userB));
+
+        const op = await enqueueOfflineSale(userA, 'LOC-USERA-1', {
+            customer_name: 'Walk-in',
+            order_type: 'Dine In',
+            total_payable: 20.0,
+        });
+
+        await expect(deletePendingOperation(op.operation_id, userB)).rejects.toThrow(
+            'OFFLINE_PARTITION_OWNERSHIP_DENIED',
+        );
+        await expect(deletePendingOperation(op.operation_id, userA)).rejects.toThrow(
+            'CANNOT_DELETE_UNSYNCED_OPERATION',
+        );
     });
 });

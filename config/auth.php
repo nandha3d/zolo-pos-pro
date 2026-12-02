@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Identity\Models\ZoloUser;
+use App\Domain\Platform\Models\PlatformUser;
 
 return [
 
@@ -42,6 +43,10 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'platform' => [
+            'driver' => 'session',
+            'provider' => 'platform_users',
+        ],
     ],
 
     /*
@@ -63,8 +68,12 @@ return [
 
     'providers' => [
         'users' => [
-            'driver' => 'eloquent',
+            'driver' => 'zolo_eloquent',
             'model' => env('AUTH_MODEL', ZoloUser::class),
+        ],
+        'platform_users' => [
+            'driver' => 'eloquent',
+            'model' => PlatformUser::class,
         ],
 
         // 'users' => [

@@ -2,11 +2,13 @@ services:
   db:
     image: mysql:8.4.13
     restart: unless-stopped
+    command:
+      - "--sql-mode=ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION"
     environment:
       MYSQL_DATABASE: ${DB_DATABASE:-zolo_pos_laravel_dev}
       MYSQL_USER: ${DB_USERNAME:-zolo_app}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-change_me_local_dev}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me_local_root}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in environment}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in environment}
     ports:
       - "127.0.0.1:3306:3306"
     volumes:
@@ -18,11 +20,11 @@ services:
       retries: 10
 
   valkey:
-    image: valkey/valkey:8.1-alpine
+    image: valkey:8.1-alpine
     restart: unless-stopped
-    command: ["valkey-server", "--requirepass", "${REDIS_PASSWORD:-change_me_valkey}"]
+    command: ["valkey-server", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in environment}"]
     healthcheck:
-      test: ["CMD", "valkey-cli", "-a", "${REDIS_PASSWORD:-change_me_valkey}", "ping"]
+      test: ["CMD", "valkey-cli", "-a", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in environment}", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -55,16 +57,32 @@ services:
     volumes:
       - zolo_storage:/var/www/html/storage
 
+  scheduler:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: worker
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - zolo_storage:/var/www/html/storage
+
   web:
-    image: nginx:1.27-alpine
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+      target: web
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:80"
     depends_on:
-      - app
-    volumes:
-      - ./public:/var/www/html/public:ro
-      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      app:
+        condition: service_healthy
 
 volumes:
   zolo_mysql_data:

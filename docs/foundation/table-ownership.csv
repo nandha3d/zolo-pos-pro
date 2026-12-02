@@ -1,0 +1,140 @@
+table,scope,ownership_source,unique_indexes_or_fk,write_paths,read_paths,backfill_proof,exceptions
+tbl_companies,TENANT,tbl_companies.id (canonical),PK(id);UQ(public_id);UQ(slug),Onboarding;Settings;PlatformLifecycle,TenantContext;TenantSettingsResolver,F02 migration backfills public_id/slug/lifecycle_status,None
+tbl_outlets,OUTLET,company_id + id,PK(id);UQ(company_id,id);UQ(public_id),OutletController;Onboarding,TenantContext;OutletController,F02 migration backfills public_id/status,None
+tbl_users,TENANT,company_id,PK(id);UQ(email_address via AuthIdentityRepository),UserController;AuthController,AuthIdentityRepository;UserController,Legacy users preserved;Super Admin quarantined,Pre-auth lookup via AuthIdentityRepository
+tbl_roles,TENANT,company_id,PK(id),RoleController,RoleController,Synced to tenant_roles in F02,None
+tbl_role_access,CHILD,role_id -> tbl_roles.id,PK(id),RoleController,RoleController,Synced to tenant_role_permissions in F02,None
+tbl_access,PLATFORM,Global catalog (read-only),PK(id),Seeders/Migrations only,TenantBackfillService,Synced to tenant_permissions excluding platform modules,Legacy read-only
+tbl_main_modules,PLATFORM,Global catalog (read-only),PK(id),Seeders/Migrations only,Legacy reference,Immutable reference catalog,None
+tbl_time_zone,PLATFORM,Global catalog (read-only),PK(id),Seeders/Migrations only,Settings/Signup,Immutable reference catalog,None
+tbl_pricing_plans,PLATFORM,Platform billing catalog,PK(id),PlatformBillingController,AuthController;PaymentController,Adapted by saas_plans in F04,None
+tbl_payment_histories,TENANT,company_id,PK(id),PaymentController,PaymentController,Reconciled with saas_invoices in F04,None
+tbl_settings,TENANT,company_id,PK(id),SettingsController,TenantSettingsResolver,Preserved per company,None
+tbl_plugins,TENANT,company_id,PK(id),PlatformEntitlements,TenantSettingsResolver,Preserved per company,None
+tbl_multiple_currencies,TENANT,company_id,PK(id),OperationsFinanceController,OperationsFinanceController,Preserved per company,None
+tbl_explores,PLATFORM,Global/legacy content,PK(id),Platform only,Public/Admin,Quarantined legacy table,None
+tbl_contacts,PLATFORM,Global/legacy content,PK(id),Public contact only,Platform only,Quarantined legacy table,None
+tbl_galleries,TENANT,company_id,PK(id),Catalog/Media,Catalog/Media,Preserved per company,None
+tbl_attendance,TENANT,company_id,PK(id),OperationsFinanceController,OperationsFinanceController,Preserved per company,None
+tbl_audit_logs,OUTLET,outlet_id -> tbl_outlets.id,PK(id),RbacService,Platform/Tenant Audit,Preserved; supplemented by platform_audit_events,Nullable outlet_id for legacy rows
+tbl_carts,OUTLET,company_id + outlet_id,PK(id),POS/OnlineOrder,POS/OnlineOrder,Preserved per outlet,None
+tbl_areas,OUTLET,company_id + outlet_id,PK(id),AreaController,AreaController;GetPosCatalogAction,Preserved per outlet,None
+tbl_tables,OUTLET,company_id + outlet_id,PK(id),TableController,TableController;GetPosCatalogAction,Preserved per outlet,None
+tbl_counters,OUTLET,company_id + outlet_id,PK(id),CounterController,CounterController;PosController,Preserved per outlet,Legacy outlet_id varchar
+tbl_printers,OUTLET,company_id + outlet_id,PK(id),PrinterController,PrinterController;PrintJobService,Preserved per outlet,None
+tbl_kitchens,OUTLET,company_id + outlet_id,PK(id),KitchenController,KitchenService,Preserved per outlet,None
+tbl_kitchen_categories,OUTLET,outlet_id -> tbl_outlets.id,PK(id),KitchenController,KitchenService,Preserved per outlet,Join via tbl_outlets.company_id
+tbl_units,TENANT,company_id,PK(id),CatalogController,CatalogController,Preserved per company,None
+tbl_ingredient_categories,TENANT,company_id,PK(id),CatalogController,CatalogController,Preserved per company,None
+tbl_ingredients,TENANT,company_id,PK(id),CatalogController,CatalogController;InventoryStockService,Preserved per company,None
+tbl_premade_ingredients,TENANT,company_id,PK(id),CatalogController,InventoryStockService,Preserved per company,None
+tbl_food_menu_categories,TENANT,company_id,PK(id),CatalogController,CatalogController;GetPosCatalogAction,Preserved per company,None
+tbl_food_menus,TENANT,company_id,PK(id),CatalogController,CatalogController;GetPosCatalogAction,Preserved per company,None
+tbl_food_menus_ingredients,TENANT,company_id,PK(id),CatalogController,OrderCalculatorService;FinalizeSaleAction,Preserved per company,None
+tbl_food_menus_modifiers,TENANT,company_id,PK(id),CatalogController,GetPosCatalogAction,Preserved per company,None
+tbl_combo_food_menus,TENANT,company_id,PK(id),CatalogController,OrderCalculatorService;FinalizeSaleAction,Preserved per company,None
+tbl_food_menu_ratings,OUTLET,outlet_id -> tbl_outlets.id,PK(id),PublicOrderController,PublicOrderController,Preserved per outlet,Join via tbl_outlets.company_id
+tbl_modifiers,TENANT,company_id,PK(id),CatalogController,GetPosCatalogAction;OrderCalculatorService,Preserved per company,None
+tbl_modifier_ingredients,TENANT,company_id,PK(id),CatalogController,FinalizeSaleAction,Preserved per company,None
+tbl_promotions,TENANT,company_id,PK(id),CatalogController,CatalogController;OrderCalculatorService,Preserved per company,None
+tbl_delivery_partners,TENANT,company_id,PK(id),CatalogController,CatalogController,Preserved per company,None
+tbl_payment_methods,TENANT,company_id,PK(id),CatalogController,GetPosCatalogAction;FinalizeSaleAction,Preserved per company,None
+tbl_denominations,TENANT,company_id,PK(id),RegisterController,RegisterController,Preserved per company,None
+tbl_customers,TENANT,company_id,PK(id),OperationsFinanceController,GetPosCatalogAction;Sales,Preserved per company,None
+tbl_customer_address,CHILD,customer_id -> tbl_customers.id,PK(id),OperationsFinanceController,OperationsFinanceController,Join parent tbl_customers.company_id,None
+tbl_customer_due_receives,OUTLET,company_id + outlet_id,PK(id),OperationsFinanceController,ReportService,Preserved per outlet,None
+tbl_suppliers,TENANT,company_id,PK(id),OperationsFinanceController,OperationsFinanceController,Preserved per company,None
+tbl_supplier_payments,OUTLET,outlet_id -> tbl_outlets.id,PK(id),OperationsFinanceController,ReportService,Preserved per outlet,Join via tbl_outlets.company_id
+tbl_expense_items,TENANT,company_id,PK(id),OperationsFinanceController,OperationsFinanceController,Preserved per company,None
+tbl_expenses,OUTLET,outlet_id -> tbl_outlets.id,PK(id),OperationsFinanceController,ReportService,Preserved per outlet,Join via tbl_outlets.company_id
+tbl_purchase,OUTLET,outlet_id -> tbl_outlets.id,PK(id),InventoryController,InventoryStockService;ReportService,Preserved per outlet,Join via tbl_outlets.company_id
+tbl_purchase_ingredients,CHILD,purchase_id + outlet_id,PK(id),InventoryController,InventoryStockService,Preserved per outlet,Join parent tbl_outlets.company_id
+tbl_production,OUTLET,outlet_id -> tbl_outlets.id,PK(id),InventoryController,InventoryStockService,Preserved per outlet,Join via tbl_outlets.company_id
+tbl_production_ingredients,CHILD,production_id + outlet_id,PK(id),InventoryController,InventoryStockService,Preserved per outlet,Join parent tbl_outlets.company_id
+tbl_transfer,OUTLET,from_outlet_id / to_outlet_id,PK(id),InventoryController,InventoryStockService,Preserved per company outlets,Verify both outlets belong to company
+tbl_transfer_ingredients,CHILD,transfer_id -> tbl_transfer.id,PK(id),InventoryController,InventoryStockService,Preserved per transfer,Join via tbl_outlets.company_id
+tbl_transfer_received_ingredients,CHILD,transfer_id -> tbl_transfer.id,PK(id),InventoryController,InventoryStockService,Preserved per transfer,Join via tbl_outlets.company_id
+tbl_wastes,OUTLET,outlet_id -> tbl_outlets.id,PK(id),InventoryController,InventoryStockService;ReportService,Preserved per outlet,Join via tbl_outlets.company_id
+tbl_waste_ingredients,CHILD,waste_id + outlet_id,PK(id),InventoryController,InventoryStockService,Preserved per outlet,Join parent tbl_outlets.company_id
+tbl_inventory_adjustment,OUTLET,outlet_id -> tbl_outlets.id,PK(id),InventoryController,InventoryStockService,Preserved per outlet,Join via tbl_outlets.company_id
+tbl_inventory_adjustment_ingredients,CHILD,inventory_adjustment_id + outlet_id,PK(id),InventoryController,InventoryStockService,Preserved per outlet,Join parent tbl_outlets.company_id
+tbl_register,OUTLET,company_id + outlet_id,PK(id),RegisterController;FinalizeSaleAction,RegisterService;ReportService,Preserved per outlet,None
+tbl_reservations,OUTLET,company_id + outlet_id,PK(id),PublicOrderController,PosController,Preserved per outlet,Token-scoped public creation in F03
+tbl_running_orders,CHILD,user_id / sale_no,PK(id),SaveRunningOrderAction,PosController,Legacy scratch table,Company scope via outlet/user
+tbl_running_order_tables,OUTLET,company_id + outlet_id,PK(id),TableAndHoldService,PosController,Preserved per outlet,None
+tbl_orders_table,OUTLET,outlet_id,PK(id),SaveRunningOrderAction,PosController,Join via tbl_outlets.company_id,None
+tbl_holds,OUTLET,company_id + outlet_id,PK(id),TableAndHoldService,PosController,Preserved per outlet,None
+tbl_holds_details,CHILD,holds_id + outlet_id,PK(id),TableAndHoldService,PosController,Join parent tbl_holds,None
+tbl_holds_details_modifiers,CHILD,holds_id + outlet_id,PK(id),TableAndHoldService,PosController,Join parent tbl_holds,None
+tbl_holds_table,CHILD,hold_id + outlet_id,PK(id),TableAndHoldService,PosController,Join parent tbl_holds,None
+tbl_kitchen_sales,OUTLET,company_id + outlet_id,PK(id);IDX(company_id,outlet_id),SaveRunningOrderAction;KitchenService,KitchenController;PublicOrderController,Preserved per outlet,None
+tbl_kitchen_sales_details,CHILD,kitchen_sale_id + outlet_id,PK(id),SaveRunningOrderAction;KitchenService,KitchenController,Join parent tbl_kitchen_sales,None
+tbl_kitchen_sales_details_modifiers,CHILD,kitchen_sale_id + outlet_id,PK(id),SaveRunningOrderAction,KitchenController,Join parent tbl_kitchen_sales,None
+tbl_sales,OUTLET,company_id + outlet_id,PK(id);IDX(company_id,outlet_id,sale_date),FinalizeSaleAction;RefundSaleAction,ReportService;AppPageController,Preserved per outlet;immutable history,None
+tbl_sales_details,CHILD,sales_id + outlet_id,PK(id),FinalizeSaleAction,ReportService,Join parent tbl_sales,None
+tbl_sales_details_modifiers,CHILD,sales_id + outlet_id,PK(id),FinalizeSaleAction,ReportService,Join parent tbl_sales,None
+tbl_sale_payments,CHILD,sale_id + outlet_id,PK(id),FinalizeSaleAction;PaymentWebhookService,ReportService,Join parent tbl_sales,None
+tbl_sale_consumptions,CHILD,sale_id + outlet_id,PK(id),FinalizeSaleAction,InventoryStockService,Join parent tbl_sales,None
+tbl_sale_consumptions_of_menus,CHILD,sales_id + outlet_id,PK(id),FinalizeSaleAction,InventoryStockService,Join parent tbl_sales,None
+tbl_sale_consumptions_of_modifiers_of_menus,CHILD,sales_id + outlet_id,PK(id),FinalizeSaleAction,InventoryStockService,Join parent tbl_sales,None
+tbl_notifications,OUTLET,outlet_id,PK(id),WaiterApiController;KitchenService,WaiterApiController,Join via tbl_outlets.company_id,None
+tbl_notification_bar_kitchen_panel,OUTLET,outlet_id,PK(id),KitchenService,KitchenController,Join via tbl_outlets.company_id,None
+tbl_user_menu_access,CHILD,user_id,PK(id),Legacy only,Legacy only,Quarantined legacy table,None
+tbl_sessions,PLATFORM,Legacy CI sessions,PK(id),Unused (Laravel sessions used),Unused,Legacy read-only,None
+oauth_access_tokens,PLATFORM,Legacy OAuth2,None,Disabled in Laravel,Disabled in Laravel,Legacy read-only,Replaced by Sanctum
+oauth_authorization_codes,PLATFORM,Legacy OAuth2,None,Disabled in Laravel,Disabled in Laravel,Legacy read-only,Replaced by Sanctum
+oauth_clients,PLATFORM,Legacy OAuth2,None,Disabled in Laravel,Disabled in Laravel,Legacy read-only,Replaced by Sanctum
+oauth_jwt,PLATFORM,Legacy OAuth2,None,Disabled in Laravel,Disabled in Laravel,Legacy read-only,Replaced by Sanctum
+oauth_refresh_tokens,PLATFORM,Legacy OAuth2,None,Disabled in Laravel,Disabled in Laravel,Legacy read-only,Replaced by Sanctum
+oauth_scopes,PLATFORM,Legacy OAuth2,None,Disabled in Laravel,Disabled in Laravel,Legacy read-only,Replaced by Sanctum
+oauth_users,PLATFORM,Legacy OAuth2,None,Disabled in Laravel,Disabled in Laravel,Legacy read-only,Replaced by Sanctum
+personal_access_tokens,TENANT,tokenable (ZoloUser/Device),PK(id);UQ(token),AuthController;DevicePairing,Sanctum guard,Laravel Sanctum table,Scoped abilities
+sessions,PLATFORM,Laravel session store,PK(id),Session middleware,Session middleware,Isolated cookie per guard,None
+cache,PLATFORM,Laravel cache (keys tenant-prefixed),PK(key),Cache facade,Cache facade,Keys prefixed env:tenant:outlet,None
+cache_locks,PLATFORM,Laravel atomic locks,PK(key),Cache locks,Cache locks,Keys prefixed env:tenant:outlet,None
+jobs,TENANT,Payload carries company_id/outlet_id,PK(id),Queue dispatchers,TenantJobMiddleware,Establishes & clears TenantContext,None
+job_batches,PLATFORM,Laravel batch metadata,PK(id),Queue batches,Queue batches,No PII stored,None
+failed_jobs,PLATFORM,Laravel failed jobs,PK(id),Queue worker,ZoloQueueAuditFailedCommand,Redacted payload audit,None
+password_reset_tokens,PLATFORM,Normalized email token hash,PK(email),AuthController,AuthController,SHA-256 hashed tokens,None
+zolo_schema_versions,PLATFORM,Schema version audit,PK(id),Migrations;CLI commands,UpdateController;Preflight,Audit trail,None
+zolo_idempotency_keys,OUTLET,company_id + outlet_id + principal + operation,PK(id);UQ(scope),IdempotencyMiddleware,IdempotencyMiddleware,Actor-bound replay protection,None
+zolo_outbox_events,OUTLET,company_id + outlet_id,PK(id),Domain Actions (atomic tx),Outbox Worker,Transactional outbox,None
+zolo_payment_webhook_events,TENANT,company_id + provider + event_id,PK(id);UQ(provider,event_id),PaymentWebhookService,PaymentWebhookService,Webhook deduplication,None
+zolo_print_jobs,OUTLET,company_id + outlet_id,PK(id);UQ(event_key),PrintJobService,PrintJobService,Signed idempotent print queue,None
+zolo_qr_tokens,OUTLET,company_id + outlet_id,PK(id);UQ(token_hash),QrTokenService,PublicOrderController,Purpose-bound hashed tokens,None
+tenant_roles,TENANT,company_id,PK(id);UQ(company_id,slug);FK(company_id),RoleController;TenantBackfillService,RbacService,Backfilled from tbl_roles + system roles,None
+tenant_permissions,PLATFORM,Global tenant capability catalog,PK(id);UQ(permission_key),TenantBackfillService,RbacService,Synced from tbl_access (excl platform modules),None
+tenant_role_permissions,TENANT,company_id + role_id,PK(id);UQ(company_id,role_id,permission_id);FK(company_id,role_id),RoleController;TenantBackfillService,RbacService,Backfilled from tbl_role_access,None
+tenant_memberships,TENANT,company_id + user_id,PK(id);UQ(company_id,user_id);FK(company_id,user_id),UserController;TenantBackfillService,TenantContext;RbacService,Backfilled from tbl_users (Super Admin quarantined),None
+tenant_membership_outlets,OUTLET,company_id + membership_id + outlet_id,PK(id);UQ;Composite FKs both sides,UserController;OutletController;TenantBackfillService,TenantContext;RbacService,Explicit outlet grants (no wildcard),None
+platform_users,PLATFORM,Isolated platform operators,PK(id);UQ(email);UQ(public_id),PlatformBootstrapOwnerCommand;PlatformAuthController,platform guard,Never linked to tbl_users or Super Admin,None
+platform_roles,PLATFORM,Global platform RBAC catalog,PK(id);UQ(slug),F04 migration,PlatformRbacService,7 least-privilege roles,None
+platform_permissions,PLATFORM,Global platform permission catalog,PK(id);UQ(permission_key),F04 migration,RequirePlatformPermission,Deny-by-default endpoints,None
+platform_role_permissions,PLATFORM,Role-to-permission join table,PK(id);UQ(role_id,permission_id),F04 migration,PlatformRbacService,None,None
+platform_role_assignments,PLATFORM,Operator role grants,PK(id);UQ(platform_user_id,role_id),PlatformRbacService,PlatformRbacService,Supports expiration and revocation,None
+platform_mfa_factors,PLATFORM,Encrypted TOTP/WebAuthn factors,PK(id),PlatformTotpService,PlatformTotpService,Secret encrypted via app key,None
+platform_recovery_codes,PLATFORM,Hashed single-use MFA recovery codes,PK(id),PlatformTotpService,PlatformTotpService,Marked used_at atomically,None
+platform_invitations,PLATFORM,Hashed operator invite tokens,PK(id);UQ(token_hash),PlatformPortalController,PlatformAuthController,Single-use expiry,None
+platform_action_requests,PLATFORM,Two-person approval queue,PK(id);UQ(request_uuid);UQ(idempotency_key),PlatformActionApprovalService,PlatformPortalController,Immutable SHA-256 request_hash; no self-approval,None
+tenant_support_sessions,TENANT,Ticket & consent scoped diagnostics,PK(id);UQ(session_uuid);FK(company_id),PlatformPortalController;SubscriptionController,PlatformPortalController,Max 30m TTL; revocable anytime,None
+platform_audit_events,PLATFORM,Append-only redacted control audit,PK(id);UQ(event_uuid),PlatformAuditService,PlatformPortalController,Secrets & PII redacted before persistence,None
+tenant_lifecycle_events,TENANT,State transition log,PK(id);FK(company_id),TenantOnboardingService;PlatformActionApprovalService,PlatformPortalController,Immutable history,None
+platform_feature_flags,PLATFORM,Global or tenant typed flags,PK(id);UQ(flag_key,scope_target_key),PlatformActionApprovalService,PlatformPortalController,Global kill switches require approval,None
+integration_apps,PLATFORM,External app registrations,PK(id);UQ(app_uuid);UQ(slug),PlatformPortalController,PlatformPortalController,Disabled until approved,None
+integration_installations,TENANT,Consented tenant app installs,PK(id);UQ(app_id,company_id,scope_outlet_key);FK(company_id),Future partner flow,PlatformPortalController,Scoped per tenant/outlet,None
+integration_credentials,PLATFORM,Hashed API tokens,PK(id);UQ(token_hash),Future partner flow,PlatformPortalController,Sandbox vs prod isolated,None
+webhook_delivery_attempts,TENANT,Outbound webhook retry/DLQ log,PK(id),Future partner flow,PlatformPortalController,Bounded retries + DLQ,None
+saas_plans,PLATFORM,Commercial plan catalog,PK(id);UQ(code),SaasPlanBackfillService,EntitlementService,Maps legacy_pricing_plan_id cleanly,None
+saas_plan_versions,PLATFORM,Immutable published plan tiers,PK(id);UQ(plan_id,version_number),PlatformPortalController;SaasPlanBackfillService,EntitlementService,Preserves existing subscribers on older versions,None
+saas_plan_entitlements,PLATFORM,Typed boolean/limit/unlimited features,PK(id);UQ(plan_version_id,entitlement_key),PlatformPortalController;SaasPlanBackfillService,EntitlementService,Unknown entitlements fail closed,None
+saas_subscriptions,TENANT,Canonical tenant subscription state,PK(id);UQ(company_id);UQ(subscription_uuid),TenantOnboardingService;SaasBillingWebhookService,EntitlementService;EnforceEntitlementMiddleware,Revision-keyed cache invalidation,None
+saas_subscription_events,TENANT,Subscription lifecycle event log,PK(id);FK(company_id),SaasBillingWebhookService;TenantOnboardingService,Audit/UI,Immutable ledger,None
+saas_invoices,TENANT,Platform SaaS billing invoices,PK(id);UQ(invoice_number);FK(company_id),EntitlementService;SaasBillingWebhookService,SubscriptionController,Separate from merchant tax invoices,None
+saas_invoice_lines,TENANT,SaaS invoice line items,PK(id);FK(invoice_id),EntitlementService,SubscriptionController,Linked to saas_invoices,None
+saas_payment_attempts,TENANT,SaaS payment attempts & captures,PK(id);UQ(provider,provider_payment_id);FK(company_id),SaasBillingWebhookService,PlatformPortalController,Prevents duplicate captures,None
+saas_provider_events,PLATFORM,SaaS webhook deduplication,PK(id);UQ(provider,provider_account,environment,event_id),SaasBillingWebhookService,SaasBillingWebhookService,Replay-safe webhook idempotency,None
+saas_entitlement_overrides,TENANT,Time-bounded approved overrides,PK(id);FK(company_id),PlatformActionApprovalService,EntitlementService,Revocable and auditable,None
+saas_usage_counters,TENANT,Authoritative tenant resource counts,PK(id);UQ(company_id,metric_key);FK(company_id),SaasPlanBackfillService,EntitlementService,Locked during atomic quota checks,None
+saas_device_registrations,OUTLET,Registered POS hardware/terminals,PK(id);UQ(device_uuid);Composite FK(company_id,outlet_id),DeviceLicensingService,DeviceLicensingService;SubscriptionController,Quota-checked pairing + immediate online revoke,None
+saas_device_leases,OUTLET,Ed25519 signed offline capability leases,PK(id);UQ(lease_uuid);FK(device_id,company_id),DeviceLicensingService,DeviceLicensingService,<=24h TTL + clock rollback quarantine,None
+tenant_onboarding_tokens,TENANT,Hashed owner email verification tokens,PK(id);UQ(token_hash);FK(company_id),TenantOnboardingService,SubscriptionController,Single-use 24h expiry,None
