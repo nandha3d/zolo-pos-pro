@@ -2,7 +2,7 @@
     'title' => null,
     'dataTest' => null,
 ])
-<div class="card z-card" @if ($dataTest) data-testid="{{ $dataTest }}" @endif>
+<div {{ $attributes->class(['card', 'z-card']) }} @if ($dataTest) data-testid="{{ $dataTest }}" @endif>
     @if ($title)
         <div class="card-header fw-semibold">{{ $title }}</div>
     @endif

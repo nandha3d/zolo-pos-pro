@@ -2,10 +2,14 @@ import './app';
 import { apiRequest } from './lib/http';
 import { PosCart } from './pos/cart';
 import {
+    applyMenuSize,
     applyPosLayout,
+    initMenuSizeFromStorage,
     initPosLayoutFromStorage,
+    isValidMenuSize,
     isValidPosLayout,
     setActiveMobilePane,
+    type MenuSize,
     type MobilePane,
 } from './pos/layout-switcher';
 import {
@@ -20,6 +24,7 @@ export const POS_API = {
     catalog: '/api/v1/pos/catalog',
     sales: '/api/v1/pos/sales',
     runningOrders: '/api/v1/pos/running-orders',
+    syncRunningOrders: '/api/v1/pos/sync/running-orders',
     holds: '/api/v1/pos/holds',
     offlineSync: '/api/v1/pos/sync/offline-batch',
     registerStatus: '/api/v1/register/status',
@@ -29,10 +34,12 @@ export const POS_API = {
 
 export {
     PosCart,
+    applyMenuSize,
     applyPosLayout,
     enqueueOfflineSale,
     exportPendingOperationsJson,
     getRemainingSyncPreview,
+    initMenuSizeFromStorage,
     initPosLayoutFromStorage,
     replayPendingQueue,
     setActiveMobilePane,
@@ -44,11 +51,36 @@ interface CatalogMenu {
     name: string;
     category_id: number;
     sale_price: number | string;
+    veg_item?: string;
+    beverage_item?: string;
+    is_combo?: number | string;
+    alternative_name?: string;
+}
+
+interface CatalogCustomer {
+    id: number;
+    name: string;
+}
+
+interface CatalogTable {
+    id: number;
+    name: string;
+}
+
+interface RunningOrder {
+    id: number;
+    sale_no?: string;
+    waiter_name?: string;
+    table_name?: string;
+    order_type?: number;
+    total_payable?: number | string;
 }
 
 interface CatalogPayload {
     categories?: Array<{ id: number; category_name: string }>;
     food_menus?: CatalogMenu[];
+    customers?: CatalogCustomer[];
+    tables?: CatalogTable[];
 }
 
 export async function loadPosCatalog(): Promise<CatalogPayload> {
@@ -61,6 +93,8 @@ export function initPosShell(
     syncEndpoint: string = POS_API.offlineSync,
 ): void {
     const activeLayout = initPosLayoutFromStorage();
+    initMenuSizeFromStorage();
+
     const layoutSelect = document.getElementById('pos-layout-select') as HTMLSelectElement | null;
     if (layoutSelect) {
         layoutSelect.value = activeLayout;
@@ -70,6 +104,23 @@ export function initPosShell(
             }
         });
     }
+
+    document.querySelectorAll<HTMLButtonElement>('#pos-menu-size-bar button[data-menu-size-opt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const next = btn.dataset.menuSizeOpt ?? '';
+            if (isValidMenuSize(next)) {
+                applyMenuSize(next as MenuSize);
+            }
+        });
+    });
+
+    document.getElementById('pos-fullscreen-btn')?.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+            void document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+            void document.exitFullscreen?.().catch(() => {});
+        }
+    });
 
     document.querySelectorAll<HTMLButtonElement>('#pos-mobile-tabs button[data-pane]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -154,10 +205,66 @@ function mountPosWorkspace(): void {
     const cartTotalEl = document.getElementById('pos-cart-total');
     const feedbackEl = document.getElementById('pos-order-feedback');
     const searchInput = document.getElementById('pos-menu-search') as HTMLInputElement | null;
+    const runningSearchInput = document.getElementById('pos-running-search') as HTMLInputElement | null;
+    const runningListEl = document.getElementById('pos-running-orders-list');
+    const customerSelect = document.getElementById('pos-customer-select') as HTMLSelectElement | null;
+    const tableSelect = document.getElementById('pos-table-select') as HTMLSelectElement | null;
 
     let allMenus: CatalogMenu[] = [];
+    let runningOrders: RunningOrder[] = [];
+    let selectedRunningId: number | null = null;
     let selectedCategory = 'all';
+    let activeQuickFilter: string | null = null;
     let selectedOrderType = 1;
+
+    const renderRunningOrders = (): void => {
+        if (!runningListEl) return;
+        const term = (runningSearchInput?.value ?? '').trim().toLowerCase();
+        const filtered = runningOrders.filter((ord) => {
+            if (!term) return true;
+            return (
+                (ord.sale_no ?? '').toLowerCase().includes(term) ||
+                (ord.waiter_name ?? '').toLowerCase().includes(term) ||
+                (ord.table_name ?? '').toLowerCase().includes(term)
+            );
+        });
+
+        runningListEl.replaceChildren();
+        if (filtered.length === 0) {
+            const p = document.createElement('p');
+            p.className = 'text-muted small mb-0';
+            p.textContent = 'No active running orders.';
+            runningListEl.appendChild(p);
+            return;
+        }
+
+        for (const ord of filtered) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'pos-running-item';
+            btn.dataset.selected = selectedRunningId === ord.id ? 'true' : 'false';
+
+            const top = document.createElement('div');
+            top.className = 'd-flex justify-content-between fw-semibold small';
+            const title = document.createElement('span');
+            title.textContent = ord.table_name || `Order #${ord.sale_no ?? ord.id}`;
+            const num = document.createElement('span');
+            num.className = 'pos-mono-value';
+            num.textContent = Number(ord.total_payable ?? 0).toFixed(2);
+            top.append(title, num);
+
+            const sub = document.createElement('div');
+            sub.className = 'small text-muted';
+            sub.textContent = ord.waiter_name ? `Waiter: ${ord.waiter_name}` : `#${ord.sale_no ?? ord.id}`;
+
+            btn.append(top, sub);
+            btn.addEventListener('click', () => {
+                selectedRunningId = ord.id;
+                renderRunningOrders();
+            });
+            runningListEl.appendChild(btn);
+        }
+    };
 
     const renderCart = (): void => {
         if (!cartItemsEl || !cartTotalEl) return;
@@ -178,27 +285,65 @@ function mountPosWorkspace(): void {
             const lineTotal = item.unit_price * item.qty;
             subtotal += lineTotal;
             const row = document.createElement('div');
-            row.className = 'pos-cart-row border-bottom py-1';
+            row.className = 'pos-cart-row border-bottom py-2';
             row.dataset.rowUid = item.row_uid;
 
             const label = document.createElement('span');
-            label.className = 'text-truncate';
-            label.textContent = `${item.name} × ${item.qty}`;
+            label.className = 'text-truncate fw-medium';
+            label.textContent = item.name;
+
+            const unit = document.createElement('span');
+            unit.className = 'text-end small pos-mono-value';
+            unit.textContent = item.unit_price.toFixed(2);
+
+            const qtyGroup = document.createElement('div');
+            qtyGroup.className = 'pos-cart-qty-group';
+
+            const minusBtn = document.createElement('button');
+            minusBtn.type = 'button';
+            minusBtn.className = 'btn z-btn z-btn--quiet btn-sm px-2 py-0';
+            minusBtn.textContent = '-';
+            minusBtn.setAttribute('aria-label', `Decrease ${item.name}`);
+            minusBtn.addEventListener('click', () => {
+                if (item.qty <= 1) {
+                    cart.removeItem(item.row_uid);
+                } else {
+                    cart.addItem({ menu_id: item.menu_id, name: item.name, unit_price: item.unit_price, qty: -1 });
+                }
+                renderCart();
+            });
+
+            const qtyVal = document.createElement('span');
+            qtyVal.className = 'small fw-semibold px-1';
+            qtyVal.textContent = String(item.qty);
+
+            const plusBtn = document.createElement('button');
+            plusBtn.type = 'button';
+            plusBtn.className = 'btn z-btn z-btn--quiet btn-sm px-2 py-0';
+            plusBtn.textContent = '+';
+            plusBtn.setAttribute('aria-label', `Increase ${item.name}`);
+            plusBtn.addEventListener('click', () => {
+                cart.addItem({ menu_id: item.menu_id, name: item.name, unit_price: item.unit_price, qty: 1 });
+                renderCart();
+            });
+
+            qtyGroup.append(minusBtn, qtyVal, plusBtn);
 
             const price = document.createElement('span');
-            price.className = 'fw-semibold';
+            price.className = 'text-end fw-semibold pos-mono-value';
             price.textContent = lineTotal.toFixed(2);
 
             const removeBtn = document.createElement('button');
             removeBtn.type = 'button';
             removeBtn.className = 'btn z-btn z-btn--danger btn-sm py-0 px-2';
             removeBtn.textContent = '×';
+            removeBtn.setAttribute('aria-label', `Remove ${item.name}`);
             removeBtn.addEventListener('click', () => {
                 cart.removeItem(item.row_uid);
                 renderCart();
             });
 
-            row.append(label, price, removeBtn);
+            row.append(label, unit, qtyGroup, price, removeBtn);
             cartItemsEl.appendChild(row);
         }
         cartTotalEl.textContent = subtotal.toFixed(2);
@@ -210,7 +355,11 @@ function mountPosWorkspace(): void {
         const filtered = allMenus.filter((m) => {
             const catOk = selectedCategory === 'all' || String(m.category_id) === selectedCategory;
             const termOk = !term || m.name.toLowerCase().includes(term) || (m.code ?? '').toLowerCase().includes(term);
-            return catOk && termOk;
+            let quickOk = true;
+            if (activeQuickFilter === 'veg') quickOk = m.veg_item === 'Veg Yes';
+            else if (activeQuickFilter === 'bev') quickOk = m.beverage_item === 'Bev Yes';
+            else if (activeQuickFilter === 'combo') quickOk = Number(m.is_combo ?? 0) === 1;
+            return catOk && termOk && quickOk;
         });
 
         menuGrid.replaceChildren();
@@ -225,18 +374,37 @@ function mountPosWorkspace(): void {
         for (const menu of filtered) {
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'btn z-btn z-btn--quiet text-start p-2 pos-menu-item-btn';
+            btn.className = 'btn z-btn z-btn--quiet pos-menu-item-btn';
             btn.dataset.menuId = String(menu.id);
+
+            const meta = document.createElement('div');
+            meta.className = 'pos-menu-meta';
+
+            const codeSpan = document.createElement('span');
+            codeSpan.textContent = menu.code ? `#${menu.code}` : `#M${menu.id}`;
+
+            const badge = document.createElement('span');
+            badge.className = 'badge z-badge--info';
+            badge.textContent =
+                Number(menu.is_combo ?? 0) === 1
+                    ? 'COMBO'
+                    : menu.beverage_item === 'Bev Yes'
+                      ? 'BEV'
+                      : menu.veg_item === 'Veg Yes'
+                        ? 'VEG'
+                        : 'ITEM';
+
+            meta.append(codeSpan, badge);
 
             const title = document.createElement('div');
             title.className = 'fw-semibold text-truncate';
             title.textContent = menu.name;
 
             const price = document.createElement('div');
-            price.className = 'small text-muted';
+            price.className = 'pos-menu-price';
             price.textContent = Number(menu.sale_price).toFixed(2);
 
-            btn.append(title, price);
+            btn.append(meta, title, price);
             btn.addEventListener('click', () => {
                 cart.addItem({
                     menu_id: menu.id,
@@ -249,6 +417,21 @@ function mountPosWorkspace(): void {
         }
     };
 
+    const fetchRunningOrders = (): void => {
+        void apiRequest<{ data?: RunningOrder[] }>(POS_API.syncRunningOrders, { method: 'GET' })
+            .then((res) => {
+                runningOrders = Array.isArray(res.data) ? res.data : [];
+                renderRunningOrders();
+            })
+            .catch(() => {
+                runningOrders = [];
+                renderRunningOrders();
+            });
+    };
+
+    document.getElementById('pos-refresh-orders-btn')?.addEventListener('click', fetchRunningOrders);
+    runningSearchInput?.addEventListener('input', renderRunningOrders);
+
     document.getElementById('pos-clear-cart-btn')?.addEventListener('click', () => {
         cart.clear();
         renderCart();
@@ -259,30 +442,57 @@ function mountPosWorkspace(): void {
     document.querySelectorAll<HTMLButtonElement>('#pos-category-tabs button[data-category-id]').forEach((tab) => {
         tab.addEventListener('click', () => {
             selectedCategory = tab.dataset.categoryId ?? 'all';
+            document.querySelectorAll<HTMLButtonElement>('#pos-category-tabs button[data-category-id]').forEach((b) => {
+                const active = b === tab;
+                b.classList.toggle('z-btn--primary', active);
+                b.classList.toggle('z-btn--quiet', !active);
+            });
+            renderMenus();
+        });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('#pos-quick-filters button[data-quick-filter]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            const key = chip.dataset.quickFilter ?? null;
+            activeQuickFilter = activeQuickFilter === key ? null : key;
+            document.querySelectorAll<HTMLButtonElement>('#pos-quick-filters button[data-quick-filter]').forEach((b) => {
+                const active = b.dataset.quickFilter === activeQuickFilter;
+                b.classList.toggle('z-btn--secondary', active);
+                b.classList.toggle('z-btn--quiet', !active);
+                b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
             renderMenus();
         });
     });
 
     document.querySelectorAll<HTMLButtonElement>('button[data-order-type]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            selectedOrderType = Number(btn.dataset.orderType ?? '1') || 1;
+            const rawType = Number(btn.dataset.orderType ?? '1') || 1;
+            selectedOrderType = rawType === 4 ? 1 : rawType;
             document.querySelectorAll<HTMLButtonElement>('button[data-order-type]').forEach((b) => {
-                b.classList.toggle('z-btn--primary', b === btn);
-                b.classList.toggle('z-btn--quiet', b !== btn);
+                const active = b === btn;
+                b.classList.toggle('z-btn--primary', active);
+                b.classList.toggle('z-btn--quiet', !active);
+                b.setAttribute('aria-pressed', active ? 'true' : 'false');
             });
         });
     });
 
     const payBtn = document.getElementById('pos-pay-btn');
     document.getElementById('pos-quick-cash-btn')?.addEventListener('click', () => payBtn?.click());
+    document.getElementById('pos-quick-invoice-btn')?.addEventListener('click', () => payBtn?.click());
 
     payBtn?.addEventListener('click', async () => {
         const items = cart.getItems();
         if (items.length === 0 || !feedbackEl) return;
         const opId = crypto.randomUUID();
+        const customerVal = customerSelect?.value ? Number(customerSelect.value) : null;
+        const tableVal = tableSelect?.value ? Number(tableSelect.value) : null;
         const payload = {
             client_operation_id: opId,
             order_type: selectedOrderType,
+            customer_id: customerVal,
+            table_id: tableVal,
             payment_method_id: 1,
             paid_amount: items.reduce((sum, i) => sum + i.unit_price * i.qty, 0),
             items: items.map((i) => ({
@@ -304,6 +514,7 @@ function mountPosWorkspace(): void {
             feedbackEl.textContent = `Sale finalized: ${res.data?.sale_no ?? 'OK'}`;
             cart.clear();
             renderCart();
+            fetchRunningOrders();
         } catch {
             await enqueueOfflineSale(scope, `OFF-${Date.now()}`, {
                 ...payload,
@@ -322,9 +533,27 @@ function mountPosWorkspace(): void {
         }
     });
 
+    fetchRunningOrders();
+
     void loadPosCatalog()
         .then((catalog) => {
             allMenus = catalog.food_menus ?? [];
+            if (customerSelect && Array.isArray(catalog.customers) && customerSelect.options.length <= 1) {
+                for (const cust of catalog.customers) {
+                    const opt = document.createElement('option');
+                    opt.value = String(cust.id);
+                    opt.textContent = cust.name;
+                    customerSelect.appendChild(opt);
+                }
+            }
+            if (tableSelect && Array.isArray(catalog.tables) && tableSelect.options.length <= 1) {
+                for (const tbl of catalog.tables) {
+                    const opt = document.createElement('option');
+                    opt.value = String(tbl.id);
+                    opt.textContent = tbl.name;
+                    tableSelect.appendChild(opt);
+                }
+            }
             renderMenus();
         })
         .catch(() => {

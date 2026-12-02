@@ -20,7 +20,8 @@
         'md' => '',
         'lg' => 'btn-lg',
     ];
-    $classes = trim(($variants[$variant] ?? $variants['primary']) . ' ' . ($sizes[$size] ?? ''));
+    $extraClass = trim((string) ($attributes->get('class') ?? ''));
+    $classes = trim(($variants[$variant] ?? $variants['primary']) . ' ' . ($sizes[$size] ?? '') . ($extraClass !== '' ? ' ' . $extraClass : ''));
 @endphp
 <button
     type="{{ in_array($type, ['button', 'submit', 'reset'], true) ? $type : 'button' }}"
@@ -28,7 +29,7 @@
     @if ($id) id="{{ $id }}" @endif
     @if ($dataTest) data-testid="{{ $dataTest }}" @endif
     @if ($disabled) disabled @endif
-    {{ $attributes->only(['aria-label', 'data-bs-toggle', 'data-bs-target', 'data-bs-dismiss', 'data-category-id', 'data-status', 'data-pending-count', 'data-tab', 'data-pane', 'data-order-type']) }}
+    {{ $attributes->only(['aria-label', 'aria-pressed', 'title', 'data-bs-toggle', 'data-bs-target', 'data-bs-dismiss', 'data-category-id', 'data-status', 'data-pending-count', 'data-tab', 'data-pane', 'data-order-type', 'data-menu-size-opt', 'data-quick-filter']) }}
 >
     @if ($icon)
         <x-ui.icon :name="$icon" />

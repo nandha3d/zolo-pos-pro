@@ -125,5 +125,15 @@ test('All 20 themes (light & dark) and 10 POS layouts resolve cleanly in Chromiu
             () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
         );
         expect(overflow).toBe(false);
+
+        const quickKeysDisplay = await page.evaluate(() => {
+            const el = document.querySelector('.pos-pane--quickkeys');
+            return el ? getComputedStyle(el).display : 'none';
+        });
+        if (l.id === 'wide-4col' || l.id === 'supermarket-scan') {
+            expect(quickKeysDisplay).toBe('flex');
+        } else {
+            expect(quickKeysDisplay).toBe('none');
+        }
     }
 });

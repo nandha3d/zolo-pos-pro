@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recommendPosLayoutForWidth, isValidPosLayout } from '../../resources/js/pos/layout-switcher';
+import { isValidMenuSize, isValidPosLayout, recommendPosLayoutForWidth } from '../../resources/js/pos/layout-switcher';
 import { isValidThemeId } from '../../resources/js/design-system/theme-switcher';
 import { POS_LAYOUTS, THEME_CATALOG } from '../../resources/js/design-system/tokens.generated';
 
@@ -24,5 +24,12 @@ describe('20 Themes & 10 Responsive POS Layouts', () => {
         expect(recommendPosLayoutForWidth(1024)).toBe('compact-touch');
         expect(recommendPosLayoutForWidth(1366)).toBe('stitch-3col');
         expect(recommendPosLayoutForWidth(1920)).toBe('wide-4col');
+    });
+
+    it('validates menu card size presets (small, medium, large)', () => {
+        expect(isValidMenuSize('sm')).toBe(true);
+        expect(isValidMenuSize('md')).toBe(true);
+        expect(isValidMenuSize('lg')).toBe(true);
+        expect(isValidMenuSize('xl')).toBe(false);
     });
 });

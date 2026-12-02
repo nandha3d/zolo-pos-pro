@@ -1,8 +1,37 @@
 import { POS_LAYOUTS, type PosLayoutId } from '../design-system/tokens.generated';
 
 const LAYOUT_KEY = 'zolo_pos_layout';
+const MENU_SIZE_KEY = 'zolo_pos_menu_size';
 
 export type MobilePane = 'orders' | 'cart' | 'catalog';
+export type MenuSize = 'sm' | 'md' | 'lg';
+
+export function isValidMenuSize(size: string): size is MenuSize {
+    return size === 'sm' || size === 'md' || size === 'lg';
+}
+
+export function applyMenuSize(size: MenuSize): void {
+    const root = document.getElementById('pos-app-root');
+    if (root) {
+        root.setAttribute('data-menu-size', size);
+    }
+    document.querySelectorAll<HTMLButtonElement>('#pos-menu-size-bar button[data-menu-size-opt]').forEach((btn) => {
+        const active = btn.dataset.menuSizeOpt === size;
+        btn.classList.toggle('z-btn--primary', active);
+        btn.classList.toggle('z-btn--quiet', !active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(MENU_SIZE_KEY, size);
+    }
+}
+
+export function initMenuSizeFromStorage(): MenuSize {
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(MENU_SIZE_KEY) : null;
+    const size: MenuSize = saved && isValidMenuSize(saved) ? saved : 'md';
+    applyMenuSize(size);
+    return size;
+}
 
 export function isValidPosLayout(id: string): id is PosLayoutId {
     return POS_LAYOUTS.some((l) => l.id === id);

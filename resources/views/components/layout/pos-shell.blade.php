@@ -54,6 +54,7 @@
     <header class="pos-header-bar z-topbar w-100 px-3 py-2 justify-content-between no-print">
         <div class="d-flex align-items-center gap-2 min-w-0">
             <x-ui.badge variant="info">ZP</x-ui.badge>
+            <span class="pos-live-dot" aria-hidden="true"></span>
             <span class="fw-semibold text-truncate">{{ $outletName }}</span>
             <x-ui.badge variant="info">{{ $counterName }}</x-ui.badge>
         </div>
@@ -62,6 +63,7 @@
             <x-ui.select id="pos-layout-select" name="pos_layout" :options="$layoutOptions" selected="stitch-3col" aria-label="POS Layout" />
             <x-ui.select id="zolo-theme-select" name="zolo_theme" :options="$themeOptions" selected="stitch-ember" aria-label="Theme" />
             <x-ui.button id="zolo-mode-toggle" variant="quiet" size="sm" label="Dark / Light" aria-label="Toggle Dark Mode" />
+            <x-ui.button id="pos-fullscreen-btn" variant="quiet" size="sm" label="Fullscreen" aria-label="Toggle Fullscreen" />
             <x-ui.button
                 id="pos-sync-badge"
                 variant="secondary"
