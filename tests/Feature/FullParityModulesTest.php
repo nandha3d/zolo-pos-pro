@@ -179,11 +179,19 @@ final class FullParityModulesTest extends TestCase
         $this->assertGreaterThan(0, $ingredientId);
 
         $this->post('/inventory/adjustments', [
-            'ingredient_id' => $ingredientId,
-            'consumption_amount' => 5,
-            'consumption_status' => 'Plus',
+            'items' => [
+                [
+                    'ingredient_id' => $ingredientId,
+                    'consumption_amount' => 5,
+                    'consumption_status' => 'Plus',
+                ],
+            ],
             'note' => 'Cycle count reconciliation',
         ])->assertRedirect(route('inventory.adjustments.index'));
+        $adjId = (int) DB::table('tbl_inventory_adjustment')->where('outlet_id', 1)->where('note', 'Cycle count reconciliation')->value('id');
+        $this->assertGreaterThan(0, $adjId);
+        $this->delete("/inventory/adjustments/{$adjId}")->assertRedirect(route('inventory.adjustments.index'));
+        $this->assertDatabaseHas('tbl_inventory_adjustment', ['id' => $adjId, 'del_status' => 'Deleted']);
 
         $this->post('/inventory/wastes', [
             'ingredient_id' => $ingredientId,
@@ -219,6 +227,16 @@ final class FullParityModulesTest extends TestCase
         ])->assertRedirect(route('inventory.transfers.index'));
 
         $this->assertDatabaseHas('tbl_transfer', ['from_outlet_id' => 1, 'to_outlet_id' => $targetOutletId]);
+
+        $this->post('/inventory/adjustments', [
+            'note' => 'Multi-line adjustment',
+            'items' => [
+                ['ingredient_id' => $ingredientId, 'consumption_amount' => 2, 'consumption_status' => 'Plus'],
+            ],
+        ])->assertRedirect(route('inventory.adjustments.index'));
+        $adjId = (int) DB::table('tbl_inventory_adjustment')->where('outlet_id', 1)->where('note', 'Multi-line adjustment')->value('id');
+        $this->delete("/inventory/adjustments/{$adjId}")->assertRedirect(route('inventory.adjustments.index'));
+        $this->assertDatabaseHas('tbl_inventory_adjustment', ['id' => $adjId, 'del_status' => 'Deleted']);
     }
 
     public function test_finance_dues_expenses_currencies_web_workflows(): void
@@ -243,6 +261,14 @@ final class FullParityModulesTest extends TestCase
         ])->assertRedirect(route('customers.index'));
         $customerId = (int) DB::table('tbl_customers')->where('company_id', 1)->where('name', 'Nadia Hassan')->value('id');
 
+        $this->put("/customers/{$customerId}", [
+            'name' => 'Nadia Al-Hassan',
+            'phone' => '0559876543',
+            'email' => 'nadia@zolo.test',
+            'default_discount' => '5%',
+        ])->assertRedirect(route('customers.index'));
+        $this->assertDatabaseHas('tbl_customers', ['id' => $customerId, 'name' => 'Nadia Al-Hassan']);
+
         $paymentId = (int) DB::table('tbl_payment_methods')->where('company_id', 1)->where('del_status', 'Live')->value('id');
         $supplierId = (int) DB::table('tbl_suppliers')->where('company_id', 1)->where('del_status', 'Live')->value('id');
 
@@ -252,7 +278,8 @@ final class FullParityModulesTest extends TestCase
             'amount' => 25.00,
             'note' => 'Settle credit tab',
         ])->assertRedirect(route('finance.customer-dues.index'));
-        $this->assertDatabaseHas('tbl_customer_due_receives', ['company_id' => 1, 'customer_id' => $customerId]);
+        $dueId = (int) DB::table('tbl_customer_due_receives')->where('company_id', 1)->where('customer_id', $customerId)->value('id');
+        $this->assertGreaterThan(0, $dueId);
 
         $this->post('/finance/supplier-payments', [
             'supplier_id' => $supplierId,
@@ -260,7 +287,8 @@ final class FullParityModulesTest extends TestCase
             'amount' => 45.00,
             'note' => 'Partial vendor settlement',
         ])->assertRedirect(route('finance.supplier-payments.index'));
-        $this->assertDatabaseHas('tbl_supplier_payments', ['outlet_id' => 1, 'supplier_id' => $supplierId]);
+        $spId = (int) DB::table('tbl_supplier_payments')->where('outlet_id', 1)->where('supplier_id', $supplierId)->value('id');
+        $this->assertGreaterThan(0, $spId);
 
         $this->post('/expenses/categories', [
             'name' => 'Packaging Supplies',
@@ -274,12 +302,68 @@ final class FullParityModulesTest extends TestCase
             'amount' => 19.50,
             'note' => 'Cup sleeve restock',
         ])->assertRedirect(route('expenses.index'));
+        $expId = (int) DB::table('tbl_expenses')->where('outlet_id', 1)->where('category_id', $expCatId)->value('id');
+        $this->put("/expenses/{$expId}", [
+            'category_id' => $expCatId,
+            'payment_id' => $paymentId,
+            'amount' => 22.00,
+            'note' => 'Updated sleeve restock',
+        ])->assertRedirect(route('expenses.index'));
+        $this->assertDatabaseHas('tbl_expenses', ['id' => $expId, 'amount' => '22.00']);
 
         $this->post('/finance/currencies', [
             'currency' => 'SAR',
             'conversion_rate' => 3.75,
         ])->assertRedirect(route('finance.currencies.index'));
         $this->assertDatabaseHas('tbl_multiple_currencies', ['company_id' => 1, 'currency' => 'SAR']);
+
+        $this->post('/finance/payment-methods', [
+            'name' => 'Corporate Voucher',
+            'order_by' => 9,
+        ])->assertRedirect(route('finance.currencies.index'));
+        $this->assertDatabaseHas('tbl_payment_methods', ['company_id' => 1, 'name' => 'Corporate Voucher']);
+
+        $this->post('/finance/denominations', [
+            'amount' => 500,
+            'description' => '500 Note',
+        ])->assertRedirect(route('finance.currencies.index'));
+        $this->assertDatabaseHas('tbl_denominations', ['company_id' => 1, 'amount' => '500.00']);
+
+        $this->post('/finance/delivery-partners', [
+            'name' => 'Fleet Direct',
+            'aggregator_tran_code' => 'FD-01',
+        ])->assertRedirect(route('finance.currencies.index'));
+        $this->assertDatabaseHas('tbl_delivery_partners', ['company_id' => 1, 'name' => 'Fleet Direct']);
+
+        $this->delete("/finance/customer-dues/{$dueId}")->assertRedirect(route('finance.customer-dues.index'));
+        $this->assertDatabaseHas('tbl_customer_due_receives', ['id' => $dueId, 'del_status' => 'Deleted']);
+        $this->delete("/finance/supplier-payments/{$spId}")->assertRedirect(route('finance.supplier-payments.index'));
+        $this->assertDatabaseHas('tbl_supplier_payments', ['id' => $spId, 'del_status' => 'Deleted']);
+
+        $this->put("/customers/{$customerId}", [
+            'name' => 'Nadia Hassan Updated',
+            'phone' => '0559999999',
+            'email' => 'nadia@zolo.test',
+        ])->assertRedirect(route('customers.index'));
+        $this->assertDatabaseHas('tbl_customers', ['id' => $customerId, 'name' => 'Nadia Hassan Updated']);
+
+        $this->post('/finance/payment-methods', [
+            'name' => 'Apple Pay',
+            'order_by' => 4,
+        ])->assertRedirect(route('finance.currencies.index'));
+        $this->assertDatabaseHas('tbl_payment_methods', ['company_id' => 1, 'name' => 'Apple Pay']);
+
+        $this->post('/finance/denominations', [
+            'amount' => 200,
+            'description' => '200 Note',
+        ])->assertRedirect(route('finance.currencies.index'));
+        $this->assertDatabaseHas('tbl_denominations', ['company_id' => 1, 'description' => '200 Note']);
+
+        $this->post('/finance/delivery-partners', [
+            'name' => 'House Rider',
+            'aggregator_tran_code' => 'HR-01',
+        ])->assertRedirect(route('finance.currencies.index'));
+        $this->assertDatabaseHas('tbl_delivery_partners', ['company_id' => 1, 'name' => 'House Rider']);
     }
 
     public function test_workspace_admin_register_reservations_and_settings_workflows(): void

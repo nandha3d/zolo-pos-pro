@@ -1,7 +1,7 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { MerchantShell } from '@/components/patterns/MerchantShell';
-import { FormField, PageHeader, StatusBadge } from '@/components/patterns/PageTemplates';
+import { ConfirmDangerDialog, FormField, PageHeader, StatusBadge } from '@/components/patterns/PageTemplates';
 import { ZoloIcon } from '@/components/patterns/ZoloIcon';
 import { ActionButton } from '@/components/ui/button-group';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -41,12 +41,14 @@ export default function CustomerDues({
     customerOptions,
     paymentOptions,
     canAdd,
+    canDelete,
     currency,
 }: {
     dues: DueRow[];
     customerOptions: SelectOption[];
     paymentOptions: SelectOption[];
     canAdd: boolean;
+    canDelete: boolean;
     currency: string;
 }) {
     const [search, setSearch] = useState('');
@@ -185,12 +187,13 @@ export default function CustomerDues({
                                     <TableHead>Customer</TableHead>
                                     <TableHead className="text-right">Amount</TableHead>
                                     <TableHead>Note</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {filtered.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                                        <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                                             No customer due receipts recorded.
                                         </TableCell>
                                     </TableRow>
@@ -207,6 +210,17 @@ export default function CustomerDues({
                                                 {Number(due.amount).toFixed(2)}
                                             </TableCell>
                                             <TableCell className="text-muted-foreground">{due.note}</TableCell>
+                                            <TableCell className="text-right">
+                                                {canDelete ? (
+                                                    <ConfirmDangerDialog
+                                                        triggerLabel="Reverse"
+                                                        title={`Reverse receipt ${due.reference_no}?`}
+                                                        description="Reversal marks this receipt deleted in live balances with an immutable audit entry."
+                                                        confirmLabel="Reverse Receipt"
+                                                        onConfirm={() => router.delete(`/finance/customer-dues/${due.id}`)}
+                                                    />
+                                                ) : null}
+                                            </TableCell>
                                         </TableRow>
                                     ))
                                 )}

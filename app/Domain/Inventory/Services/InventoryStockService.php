@@ -441,6 +441,79 @@ final class InventoryStockService
         });
     }
 
+    public function archiveAdjustment(int $companyId, int $outletId, int $userId, int $adjustmentId): void
+    {
+        $this->assertOutletBelongsToCompany($companyId, $outletId);
+        DB::transaction(function () use ($outletId, $userId, $adjustmentId): void {
+            $updated = DB::table('tbl_inventory_adjustment')
+                ->where('id', $adjustmentId)
+                ->where('outlet_id', $outletId)
+                ->where('del_status', 'Live')
+                ->update(['del_status' => 'Deleted']);
+            abort_if($updated === 0, 404);
+            DB::table('tbl_inventory_adjustment_ingredients')
+                ->where('inventory_adjustment_id', $adjustmentId)
+                ->where('outlet_id', $outletId)
+                ->update(['del_status' => 'Deleted']);
+            $this->audit->recordAudit($userId, 'Inventory Adjustment Archived', "Adjustment #{$adjustmentId}", $outletId);
+        });
+    }
+
+    public function archiveWaste(int $companyId, int $outletId, int $userId, int $wasteId): void
+    {
+        $this->assertOutletBelongsToCompany($companyId, $outletId);
+        DB::transaction(function () use ($outletId, $userId, $wasteId): void {
+            $updated = DB::table('tbl_wastes')
+                ->where('id', $wasteId)
+                ->where('outlet_id', $outletId)
+                ->where('del_status', 'Live')
+                ->update(['del_status' => 'Deleted']);
+            abort_if($updated === 0, 404);
+            DB::table('tbl_waste_ingredients')
+                ->where('waste_id', $wasteId)
+                ->where('outlet_id', $outletId)
+                ->update(['del_status' => 'Deleted']);
+            $this->audit->recordAudit($userId, 'Waste Archived', "Waste #{$wasteId}", $outletId);
+        });
+    }
+
+    public function archiveTransfer(int $companyId, int $outletId, int $userId, int $transferId): void
+    {
+        $this->assertOutletBelongsToCompany($companyId, $outletId);
+        DB::transaction(function () use ($outletId, $userId, $transferId): void {
+            $updated = DB::table('tbl_transfer')
+                ->where('id', $transferId)
+                ->where('from_outlet_id', $outletId)
+                ->where('status', 2)
+                ->where('del_status', 'Live')
+                ->update(['del_status' => 'Deleted']);
+            abort_if($updated === 0, 404);
+            DB::table('tbl_transfer_ingredients')
+                ->where('transfer_id', $transferId)
+                ->where('from_outlet_id', $outletId)
+                ->update(['del_status' => 'Deleted']);
+            $this->audit->recordAudit($userId, 'Transfer Archived', "Transfer #{$transferId}", $outletId);
+        });
+    }
+
+    public function archiveProduction(int $companyId, int $outletId, int $userId, int $productionId): void
+    {
+        $this->assertOutletBelongsToCompany($companyId, $outletId);
+        DB::transaction(function () use ($outletId, $userId, $productionId): void {
+            $updated = DB::table('tbl_production')
+                ->where('id', $productionId)
+                ->where('outlet_id', $outletId)
+                ->where('del_status', 'Live')
+                ->update(['del_status' => 'Deleted']);
+            abort_if($updated === 0, 404);
+            DB::table('tbl_production_ingredients')
+                ->where('production_id', $productionId)
+                ->where('outlet_id', $outletId)
+                ->update(['del_status' => 'Deleted']);
+            $this->audit->recordAudit($userId, 'Production Archived', "Production #{$productionId}", $outletId);
+        });
+    }
+
     private function assertOutletBelongsToCompany(int $companyId, int $outletId): void
     {
         $exists = DB::table('tbl_outlets')
