@@ -551,6 +551,7 @@ final class AppPageController extends Controller
                 'categories' => [],
                 'token' => '',
                 'tableId' => null,
+                'emptyMessage' => 'No published menu items are available for this storefront yet.',
             ]);
         }
 

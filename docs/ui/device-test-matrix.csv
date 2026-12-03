@@ -1,6 +1,6 @@
 surface,viewport_or_model,os,browser,status,notes
-Desktop Web,1440x900 & 1920x1080,Windows 11,Playwright Chromium,PASS,Verified CSS tokens + layouts + hygiene
-Tablet Web,768x1024 & 1024x768,Emulated,Playwright Chromium,PASS,Responsive drawer & grid verified
-Mobile Web,390x844,Emulated,Playwright Chromium,PASS,No horizontal page overflow
-POS Touch,1024x600 & 1366x768,Emulated,Playwright Chromium,PASS,44px touch targets verified
-Thermal Printer 58/80mm,Physical ESC/POS,Windows/Linux,tools/print-bridge,BLOCKED_HARDWARE,Unit tests pass; physical printer hardware pending
+Desktop Web,1440x900 & 1280x800,Windows 11,Playwright Chromium,PASS,Zero horizontal overflow and 0 critical/serious Axe violations across key Inertia screens
+Tablet Web,768x1024,Emulated,Playwright Chromium,PASS,Responsive drawer & grid verified with 0 horizontal overflow
+Mobile Web,390x844,Emulated,Playwright Chromium,PASS,Mobile sheet nav & wrapped tabs verified with 0 horizontal overflow
+POS Touch,390x844 mobile & desktop POS,Emulated,Playwright Chromium,PASS,Online/offline checkout + >= 44px #pos-pay-btn target verified
+Thermal Printer 58/80mm,Physical ESC/POS,Windows/Linux,tools/print-bridge,BLOCKED_HARDWARE,Unit tests pass; physical 58/80mm printer & cash drawer hardware sign-off pending

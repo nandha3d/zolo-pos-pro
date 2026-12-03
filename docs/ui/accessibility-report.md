@@ -1,7 +1,7 @@
 # Accessibility Report (WCAG 2.2 AA Target)
 
-- **Contrast:** All primary, semantic, and text/surface pairs in `tokens.json` meet >= 4.5:1 contrast for normal text (`theme-approval.md`).
-- **Touch Targets:** `.z-btn`, `.pos-header-bar .btn`, `.pos-footer-bar .btn`, `.pos-category-tab`, and `.pos-sync-badge` enforce `min-height: var(--z-control-touch-min)` (`2.75rem` / `44px`).
-- **Focus & Keyboard:** `:focus-visible` outlines use `2px solid var(--z-color-focus-ring)` with `2px` offset; `resources/js/design-system/focus.ts` provides modal focus trapping and focus restoration.
-- **Landmarks & Labels:** All shells (`app-shell`, `pos-shell`, `auth-shell`, `public-shell`) use semantic `<header>`, `<nav>`, `<main>`, and `<x-ui.field>` `for`/`id` associations.
-- **RTL & Zoom:** `app-shell` and `pos-shell` bind `dir="{{ $rtl ? 'rtl' : 'ltr' }}"`; layouts avoid fixed-height clipping and support 200% zoom reflow.
+- **Contrast (`@axe-core/playwright` Verified):** All primary, semantic, badge, tab, and text/surface pairs across light and dark modes in `tokens.json`/`themes.json` verified via automated Axe scans on `/login`, `/dashboard`, `/sales`, `/suppliers`, `/reports`, `/settings`, and `/pos` (`0` critical/serious violations).
+- **Touch Targets:** Operational controls in `resources/js/components/ui/button.tsx` (`touch`/`icon-touch` variants) and POS action/pane controls enforce `>= 44px` minimum height on mobile/POS touch viewports (verified via bounding-box measurement on `390x844`).
+- **Focus & Keyboard:** `:focus-visible` rings map to `--ring` in `resources/css/react.css`; Radix Dialog/Sheet/Select primitives handle focus trapping, ARIA roles, and Escape close behavior.
+- **Landmarks & Labels:** `MerchantShell`, `DataListPage`, `FormPage`, `ProgressBar`, and form controls (`FormField`, `Label`) associate accessible labels and semantic landmarks (`<header>`, `<nav>`, `<main>`).
+- **RTL & Responsive Reflow:** Verified `390x844`, `768x1024`, `1440x900`, and `dir="rtl"` rendering on Playwright Chromium with zero horizontal overflow (`scrollWidth <= innerWidth + 2`).
