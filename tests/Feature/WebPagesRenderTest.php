@@ -55,7 +55,7 @@ final class WebPagesRenderTest extends TestCase
             '/Dashboard/dashboard' => 'Dashboard',
             '/Sale/POS' => 'Order Cart',
         ] as $path => $expectedText) {
-            $this->get($path)->assertOk()->assertSee($expectedText);
+            $this->get($path)->assertOk()->assertSee($expectedText, false);
         }
     }
 

@@ -11,7 +11,6 @@ use App\Domain\Identity\Services\TenantContext;
 use App\Domain\Reports\Services\ReportService;
 use App\Domain\Settings\Services\TenantSettingsResolver;
 use App\Http\Controllers\Controller;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +34,7 @@ final class AppPageController extends Controller
         private readonly QrTokenService $qrTokens,
     ) {}
 
-    public function home(Request $request): JsonResponse|Response|View|InertiaResponse
+    public function home(Request $request): JsonResponse|Response|InertiaResponse|SymfonyResponse
     {
         if ($request->expectsJson() || ! $request->acceptsHtml()) {
             return response()->json([
@@ -98,7 +97,7 @@ final class AppPageController extends Controller
         ])->toResponse(request())->setStatusCode(403);
     }
 
-    public function dashboard(Request $request): View|Response|InertiaResponse
+    public function dashboard(Request $request): Response|InertiaResponse
     {
         /** @var ZoloUser $user */
         $user = $request->user();
@@ -142,7 +141,7 @@ final class AppPageController extends Controller
         ]);
     }
 
-    public function pos(Request $request): View|Response
+    public function pos(Request $request): InertiaResponse|SymfonyResponse
     {
         /** @var ZoloUser $user */
         $user = $request->user();
@@ -150,7 +149,8 @@ final class AppPageController extends Controller
         $outletId = $this->context->outletId();
 
         if ($companyId === null || $outletId === null || ! $this->rbac->canAccessOutlet($user, $outletId)) {
-            return response()->view('auth.access-denied', ['message' => 'Outlet access denied.'], 403);
+            return Inertia::render('Auth/AccessDenied', ['message' => 'Outlet access denied.'])
+                ->toResponse($request)->setStatusCode(403);
         }
 
         $outlet = DB::table('tbl_outlets')
@@ -175,7 +175,7 @@ final class AppPageController extends Controller
                 'id' => (int) $row->id,
                 'name' => (string) $row->category_name,
             ])
-            ->all();
+            ->values()->all();
 
         $canApplyDiscount = $this->rbac->hasPermission($user, 73, 'discount') || $user->isAdmin();
 
@@ -189,7 +189,7 @@ final class AppPageController extends Controller
                 'id' => (int) $row->id,
                 'name' => (string) $row->full_name,
             ])
-            ->all();
+            ->values()->all();
 
         $customers = DB::table('tbl_customers')
             ->where('company_id', $companyId)
@@ -201,64 +201,83 @@ final class AppPageController extends Controller
                 'id' => (int) $row->id,
                 'name' => (string) $row->name,
             ])
-            ->all();
+            ->values()->all();
 
-        return response()->view('pos.index', [
+        $paymentMethods = DB::table('tbl_payment_methods')
+            ->where('company_id', $companyId)
+            ->where('del_status', 'Live')
+            ->orderBy('order_by')
+            ->get(['id', 'name'])
+            ->map(static fn (object $row): array => [
+                'id' => (int) $row->id,
+                'name' => (string) $row->name,
+            ])
+            ->values()->all();
+
+        $denominations = DB::table('tbl_denominations')
+            ->where('company_id', $companyId)
+            ->where('del_status', 'Live')
+            ->orderByDesc('amount')
+            ->get(['id', 'amount', 'description'])
+            ->values()->all();
+
+        $deliveryPartners = DB::table('tbl_delivery_partners')
+            ->where('company_id', $companyId)
+            ->where('del_status', 'Live')
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(static fn (object $row): array => [
+                'id' => (int) $row->id,
+                'name' => (string) $row->name,
+            ])
+            ->values()->all();
+
+        $currency = (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '$');
+
+        return Inertia::render('Pos/Index', [
+            'heading' => 'Order Cart',
             'companyId' => $companyId,
             'outletId' => $outletId,
             'userId' => $user->id,
             'outletName' => (string) ($outlet->outlet_name ?? 'Main Outlet'),
             'counterName' => (string) ($counter->name ?? 'Counter 1'),
             'counterId' => $counter->id ?? null,
+            'currency' => $currency,
             'canApplyDiscount' => $canApplyDiscount,
             'categories' => $categories,
             'waiters' => $waiters,
             'customers' => $customers,
+            'paymentMethods' => $paymentMethods,
+            'denominations' => $denominations,
+            'deliveryPartners' => $deliveryPartners,
         ]);
     }
 
-    public function kitchen(Request $request): View|Response
+    public function kitchen(Request $request): InertiaResponse|SymfonyResponse
     {
-        return $this->renderOutletView($request, 'kitchen.panel', [
+        return $this->renderOutletInertia($request, 'Stations/Kitchen', [
             'stationName' => 'Kitchen Display',
         ]);
     }
 
-    public function bar(Request $request): View|Response
+    public function bar(Request $request): InertiaResponse|SymfonyResponse
     {
-        return $this->renderOutletView($request, 'bar.panel', [
+        return $this->renderOutletInertia($request, 'Stations/Bar', [
             'stationName' => 'Bar Display',
         ]);
     }
 
-    public function waiter(Request $request): View|Response
+    public function waiter(Request $request): InertiaResponse|SymfonyResponse
     {
         /** @var ZoloUser $user */
         $user = $request->user();
 
-        return $this->renderOutletView($request, 'waiter.panel', [
+        return $this->renderOutletInertia($request, 'Stations/Waiter', [
             'waiterName' => 'Waiter Panel — '.$user->full_name,
         ]);
     }
 
-    public function tables(Request $request): View|Response
-    {
-        $companyId = (int) $this->context->companyId();
-        $outletId = (int) $this->context->outletId();
-
-        $tables = DB::table('tbl_tables')
-            ->where('company_id', $companyId)
-            ->where('outlet_id', $outletId)
-            ->where('del_status', 'Live')
-            ->orderBy('id')
-            ->get(['id', 'name', 'sit_capacity', 'position']);
-
-        return $this->renderOutletView($request, 'tables.designer', [
-            'tables' => $tables,
-        ]);
-    }
-
-    public function sales(Request $request): View|Response
+    public function sales(Request $request): InertiaResponse|SymfonyResponse
     {
         /** @var ZoloUser $user */
         $user = $request->user();
@@ -266,10 +285,11 @@ final class AppPageController extends Controller
         $outletId = (int) $this->context->outletId();
 
         if (! $this->rbac->canAccessOutlet($user, $outletId)) {
-            return response()->view('auth.access-denied', ['message' => 'Outlet access denied.'], 403);
+            return Inertia::render('Auth/AccessDenied', ['message' => 'Outlet access denied.'])
+                ->toResponse($request)->setStatusCode(403);
         }
 
-        $rows = DB::table('tbl_sales as s')
+        $saleRecords = DB::table('tbl_sales as s')
             ->leftJoin('tbl_customers as c', function ($join) use ($companyId): void {
                 $join->on('c.id', '=', 's.customer_id')
                     ->where('c.company_id', '=', $companyId);
@@ -282,28 +302,69 @@ final class AppPageController extends Controller
             ->where('s.outlet_id', $outletId)
             ->where('s.del_status', 'Live')
             ->orderByDesc('s.id')
-            ->limit(100)
+            ->limit(150)
             ->get([
                 's.id',
                 's.sale_no',
                 's.sale_date',
+                's.order_type',
+                's.order_status',
                 's.total_payable',
+                's.paid_amount',
+                's.due_amount',
                 'c.name as customer_name',
                 'pm.name as payment_name',
-            ])
-            ->map(static fn (object $row): array => [
-                'id' => (int) $row->id,
-                'sale_no' => (string) $row->sale_no,
-                'sale_date' => (string) $row->sale_date,
-                'customer_name' => (string) ($row->customer_name ?? 'Walk-in'),
-                'payment_method_display' => (string) ($row->payment_name ?? 'Cash'),
-                'total_payable' => number_format((float) $row->total_payable, 2, '.', ''),
-                'refund_url' => '#sale-'.$row->id,
-            ])
-            ->all();
+            ]);
 
-        return response()->view('sales.index', [
+        $saleIds = $saleRecords->pluck('id')->all();
+        $detailsBySale = [];
+        if ($saleIds !== []) {
+            $detailRows = DB::table('tbl_sales_details')
+                ->whereIn('sales_id', $saleIds)
+                ->where('del_status', 'Live')
+                ->get(['id', 'sales_id', 'menu_name', 'qty', 'menu_unit_price', 'menu_price_with_discount']);
+
+            foreach ($detailRows as $d) {
+                $detailsBySale[(int) $d->sales_id][] = [
+                    'sale_detail_id' => (int) $d->id,
+                    'menu_name' => (string) $d->menu_name,
+                    'qty' => (float) $d->qty,
+                    'unit_price' => (float) $d->menu_unit_price,
+                    'line_total' => (float) $d->menu_price_with_discount,
+                ];
+            }
+        }
+
+        $rows = $saleRecords->map(static fn (object $row): array => [
+            'id' => (int) $row->id,
+            'sale_no' => (string) $row->sale_no,
+            'sale_date' => (string) $row->sale_date,
+            'order_type' => (int) ($row->order_type ?? 1),
+            'order_status' => (int) ($row->order_status ?? 3),
+            'customer_name' => (string) ($row->customer_name ?? 'Walk-in'),
+            'payment_method_display' => (string) ($row->payment_name ?? 'Cash'),
+            'total_payable' => number_format((float) $row->total_payable, 2, '.', ''),
+            'paid_amount' => number_format((float) ($row->paid_amount ?? 0), 2, '.', ''),
+            'due_amount' => number_format((float) ($row->due_amount ?? 0), 2, '.', ''),
+        ])->values()->all();
+
+        $paymentOptions = DB::table('tbl_payment_methods')
+            ->where('company_id', $companyId)
+            ->where('del_status', 'Live')
+            ->orderBy('order_by')
+            ->get(['id', 'name'])
+            ->map(static fn (object $row): array => ['id' => (string) $row->id, 'name' => (string) $row->name])
+            ->values()->all();
+
+        return Inertia::render('Sales/Index', [
+            'heading' => 'Sale List',
+            'currency' => (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '$'),
             'sales' => $rows,
+            'detailsBySale' => $detailsBySale,
+            'paymentOptions' => $paymentOptions,
+            'canRefund' => $this->policy->accessModule($user, 123, 'refund'),
+            'canVoid' => $this->policy->accessModule($user, 123, 'delete'),
+            'canViewInvoice' => $this->policy->accessModule($user, 123, 'view_invoice'),
         ]);
     }
 
@@ -452,17 +513,21 @@ final class AppPageController extends Controller
         ]);
     }
 
-    public function onlineOrder(Request $request): View
+    public function onlineOrder(Request $request): InertiaResponse
     {
         $rawToken = trim((string) $request->query('token', ''));
         $rawStorefront = strtolower(trim((string) $request->query('storefront', '')));
 
         $company = null;
+        $tokenOutletId = null;
+        $tokenTableId = null;
         if ($rawToken !== '') {
             $qr = $this->qrTokens->resolve($rawToken, 'online_order')
                 ?? $this->qrTokens->resolve($rawToken, 'self_order');
             abort_if($qr === null, 403, 'Invalid or expired online ordering token.');
 
+            $tokenOutletId = data_get($qr, 'outlet_id') !== null ? (int) data_get($qr, 'outlet_id') : null;
+            $tokenTableId = data_get($qr, 'table_id') !== null ? (int) data_get($qr, 'table_id') : null;
             $company = DB::table('tbl_companies')
                 ->where('id', (int) data_get($qr, 'company_id'))
                 ->where('del_status', 'Live')
@@ -479,10 +544,13 @@ final class AppPageController extends Controller
         }
 
         if ($company === null) {
-            return view('online-order.index', [
+            return Inertia::render('Public/OnlineOrder', [
                 'siteName' => 'Online Order — Zolo POS Pro',
                 'currency' => '$',
-                'menus' => collect(),
+                'menus' => [],
+                'categories' => [],
+                'token' => '',
+                'tableId' => null,
             ]);
         }
 
@@ -491,33 +559,48 @@ final class AppPageController extends Controller
             ->where('company_id', $companyId)
             ->where('del_status', 'Live')
             ->orderBy('name')
-            ->limit(60)
-            ->get(['id', 'code', 'name', 'sale_price', 'description']);
+            ->limit(120)
+            ->get(['id', 'code', 'name', 'category_id', 'sale_price', 'description'])
+            ->values()->all();
 
-        return view('online-order.index', [
+        $categories = DB::table('tbl_food_menu_categories')
+            ->where('company_id', $companyId)
+            ->where('del_status', 'Live')
+            ->orderBy('order_by')
+            ->get(['id', 'category_name'])
+            ->values()->all();
+
+        return Inertia::render('Public/OnlineOrder', [
             'siteName' => 'Online Order — '.$company->business_name,
             'currency' => (string) ($company->currency ?? '$'),
             'menus' => $menus,
+            'categories' => $categories,
+            'token' => $rawToken,
+            'outletId' => $tokenOutletId,
+            'tableId' => $tokenTableId,
         ]);
     }
 
-    public function customerDisplay(): View
+    public function customerDisplay(): InertiaResponse
     {
-        return view('pos.customer-display');
+        return Inertia::render('Pos/CustomerDisplay', [
+            'heading' => 'Order Summary',
+        ]);
     }
 
     /**
      * @param  array<string, mixed>  $data
      */
-    private function renderOutletView(Request $request, string $view, array $data = []): View|Response
+    private function renderOutletInertia(Request $request, string $component, array $data = []): InertiaResponse|SymfonyResponse
     {
         /** @var ZoloUser $user */
         $user = $request->user();
         $outletId = $this->context->outletId();
         if ($outletId === null || ! $this->rbac->canAccessOutlet($user, $outletId)) {
-            return response()->view('auth.access-denied', ['message' => 'Outlet access denied.'], 403);
+            return Inertia::render('Auth/AccessDenied', ['message' => 'Outlet access denied.'])
+                ->toResponse($request)->setStatusCode(403);
         }
 
-        return response()->view($view, $data);
+        return Inertia::render($component, $data);
     }
 }

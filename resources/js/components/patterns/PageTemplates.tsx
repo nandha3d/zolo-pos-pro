@@ -56,6 +56,32 @@ export function StatusBadge({
     return <Badge variant={variant}>{children}</Badge>;
 }
 
+export function MetricsRow({
+    metrics,
+}: {
+    metrics: Array<{ label: string; value: string; hint?: string }>;
+}) {
+    return (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {metrics.map((metric) => (
+                <Card key={metric.label} className="border-border/60 shadow-2xs">
+                    <CardHeader className="pb-2">
+                        <CardDescription className="text-xs font-medium uppercase tracking-wide">
+                            {metric.label}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold tabular-nums tracking-tight">{metric.value}</div>
+                        {metric.hint ? (
+                            <p className="mt-1 text-xs text-muted-foreground">{metric.hint}</p>
+                        ) : null}
+                    </CardContent>
+                </Card>
+            ))}
+        </div>
+    );
+}
+
 export function FormField({
     id,
     label,

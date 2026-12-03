@@ -118,6 +118,8 @@ test('all recovered catalog, inventory, finance, workspace, and station routes r
         '/register',
         '/reservations',
         '/settings',
+        '/subscription',
+        '/devices',
         '/kitchen',
         '/bar',
         '/waiter',
