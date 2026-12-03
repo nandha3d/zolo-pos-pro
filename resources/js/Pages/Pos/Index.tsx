@@ -717,7 +717,7 @@ export default function PosWorkspace({
                         variant={pendingRows.length > 0 ? 'destructive' : 'outline'}
                         size="sm"
                         data-pending-count={String(pendingRows.length)}
-                        aria-label="Remaining Sync Sales Data Preview"
+                        aria-label={`Sync: ${pendingRows.length} - Remaining Sync Sales Data Preview`}
                         onClick={() => {
                             void refreshSyncPreview();
                             setSyncModalOpen(true);
@@ -916,7 +916,7 @@ export default function PosWorkspace({
                                     ) : null}
                                 </div>
 
-                                <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label="Order Type">
+                                <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Order Type">
                                     <ToggleButton
                                         size="sm"
                                         className="min-h-11"

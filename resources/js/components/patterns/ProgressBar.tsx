@@ -14,7 +14,15 @@ const WIDTH_BUCKETS = [
     'w-full',
 ] as const;
 
-export function ProgressBar({ percent, className }: { percent: number; className?: string }) {
+export function ProgressBar({
+    percent,
+    label,
+    className,
+}: {
+    percent: number;
+    label?: string;
+    className?: string;
+}) {
     const clamped = Math.max(0, Math.min(100, Math.round(percent)));
     const bucket = WIDTH_BUCKETS[Math.min(10, Math.round(clamped / 10))];
 
@@ -22,6 +30,7 @@ export function ProgressBar({ percent, className }: { percent: number; className
         <div
             className={cn('h-2 w-full overflow-hidden rounded-full bg-muted', className)}
             role="progressbar"
+            aria-label={label ?? 'Progress indicator'}
             aria-valuenow={clamped}
             aria-valuemin={0}
             aria-valuemax={100}

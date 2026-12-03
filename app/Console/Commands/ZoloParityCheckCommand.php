@@ -104,7 +104,18 @@ final class ZoloParityCheckCommand extends Command
                 $this->checkRoute($route, $method, $row, $openApi, $issues);
             }
             foreach (array_filter(explode('|', $row['views'] ?? '')) as $view) {
-                if (! View::exists($view)) {
+                if (str_starts_with($view, 'inertia:')) {
+                    $page = substr($view, strlen('inertia:'));
+                    $pageFile = resource_path('js/Pages/'.str_replace('\\', '/', $page).'.tsx');
+                    $entrypoint = resource_path('js/inertia.tsx');
+                    if (! is_file($pageFile) || ! is_file($entrypoint)) {
+                        $issues[] = "{$id}: Inertia page {$view} or resources/js/inertia.tsx is missing.";
+                    }
+                } elseif (str_ends_with($view, '.tsx') || str_ends_with($view, '.ts')) {
+                    if (! is_file(base_path($view))) {
+                        $issues[] = "{$id}: view script {$view} is missing.";
+                    }
+                } elseif (! View::exists($view)) {
                     $issues[] = "{$id}: view {$view} is missing.";
                 }
             }

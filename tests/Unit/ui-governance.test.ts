@@ -47,6 +47,7 @@ describe('UI Governance, 20 Themes & 10 POS Layouts', () => {
         try {
             fs.mkdirSync(path.join(tmp, 'resources/views/bad'), { recursive: true });
             fs.mkdirSync(path.join(tmp, 'resources/js/bad'), { recursive: true });
+            fs.mkdirSync(path.join(tmp, 'resources/js/Pages/Bad'), { recursive: true });
             fs.mkdirSync(path.join(tmp, 'resources/css'), { recursive: true });
             fs.mkdirSync(path.join(tmp, 'resources/design-system'), { recursive: true });
 
@@ -59,6 +60,10 @@ describe('UI Governance, 20 Themes & 10 POS Layouts', () => {
                 "import Swal from 'sweetalert2'; document.body.innerHTML = 'x';",
             );
             fs.writeFileSync(
+                path.join(tmp, 'resources/js/Pages/Bad/Broken.tsx'),
+                'export default function Broken() { return <button style={{ color: "red" }} className="border-l-2 bg-[#ff0000]">X</button>; }',
+            );
+            fs.writeFileSync(
                 path.join(tmp, 'resources/design-system/tokens.json'),
                 JSON.stringify({ color: { primary: '#9B2F00' } }),
             );
@@ -68,15 +73,19 @@ describe('UI Governance, 20 Themes & 10 POS Layouts', () => {
             );
             fs.writeFileSync(
                 path.join(tmp, 'resources/css/bad.css'),
-                '.raw { color: #ff0000; }',
+                '.raw { color: #ff0000; border-left: 4px solid var(--z-border-default); }',
             );
 
             const uiViolations = runUiLint(tmp);
-            expect(uiViolations.some((v: { rule: string }) => v.rule === 'UI002')).toBe(true);
+            expect(uiViolations.some((v: { rule: string; file: string }) => v.rule === 'UI002' && v.file.endsWith('.blade.php'))).toBe(true);
+            expect(uiViolations.some((v: { rule: string; file: string }) => v.rule === 'UI002' && v.file.endsWith('.tsx'))).toBe(true);
+            expect(uiViolations.some((v: { rule: string; file: string }) => v.rule === 'UI009' && v.file.endsWith('.tsx'))).toBe(true);
+            expect(uiViolations.some((v: { rule: string; file: string }) => v.rule === 'UI001' && v.file.endsWith('.tsx'))).toBe(true);
             expect(uiViolations.some((v: { rule: string }) => v.rule === 'UI003')).toBe(true);
 
             const themeViolations = runThemeCheck(tmp);
             expect(themeViolations.some((v: { rule: string }) => v.rule === 'UI001')).toBe(true);
+            expect(themeViolations.some((v: { rule: string }) => v.rule === 'UI009')).toBe(true);
         } finally {
             fs.rmSync(tmp, { recursive: true, force: true });
         }

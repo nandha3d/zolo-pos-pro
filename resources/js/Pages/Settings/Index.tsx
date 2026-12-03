@@ -89,7 +89,7 @@ export default function SettingsIndex({
             />
 
             <Tabs defaultValue="general" className="space-y-4">
-                <TabsList>
+                <TabsList className="h-auto max-w-full flex-wrap justify-start">
                     <TabsTrigger value="general">General, Tax &amp; Messaging</TabsTrigger>
                     <TabsTrigger value="plugins">Plugins ({plugins.length})</TabsTrigger>
                     <TabsTrigger value="partners">Delivery Partners ({deliveryPartners.length})</TabsTrigger>

@@ -32,6 +32,7 @@ shadcn.label,resources/js/components/ui/label.tsx,React UI,Radix label primitive
 shadcn.select,resources/js/components/ui/select.tsx,React UI,Radix accessible listbox select,mapped to --popover and --accent
 shadcn.native-select,resources/js/components/ui/native-select.tsx,React UI,accessible native HTML select styled to Zolo tokens,keyboard & form-data compatible select
 patterns.progress-bar,resources/js/components/patterns/ProgressBar.tsx,React Patterns,discrete tailwind width progress bar,zero inline styles + ARIA progressbar
+patterns.zolo-icon,resources/js/components/patterns/ZoloIcon.tsx,React Patterns,single Lucide icon registry (lucide-react),aria-hidden decorative or aria-label when semantic
 shadcn.table,resources/js/components/ui/table.tsx,React UI,Table/TableHeader/TableBody/TableRow/TableCell,semantic responsive table
 shadcn.dialog,resources/js/components/ui/dialog.tsx,React UI,Radix focus-trapped dialog,Esc close + accessible title/description
 shadcn.alert,resources/js/components/ui/alert.tsx,React UI,default|destructive,role=alert status banner

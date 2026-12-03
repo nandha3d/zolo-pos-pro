@@ -5,6 +5,7 @@ import { ZoloIcon } from '@/components/patterns/ZoloIcon';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup, DangerButton } from '@/components/ui/button-group';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { ProgressBar } from '@/components/patterns/ProgressBar';
 import {
     Table,
@@ -146,7 +147,7 @@ export default function DashboardIndex({
             </div>
 
             <div className="mb-6 grid gap-6 lg:grid-cols-12">
-                <Card className="border-border/60 shadow-2xs lg:col-span-4">
+                <Card className="min-w-0 border-border/60 shadow-2xs lg:col-span-4">
                     <CardHeader className="border-b border-border/60 pb-4">
                         <CardTitle className="text-base font-semibold">Operator Profile</CardTitle>
                     </CardHeader>
@@ -183,7 +184,7 @@ export default function DashboardIndex({
                                 </a>
                             </Button>
                             <form method="POST" action="/logout" className="mt-2">
-                                <input type="hidden" name="_token" value={props.csrfToken} />
+                                <Input type="hidden" name="_token" value={props.csrfToken} />
                                 <DangerButton
                                     mode="soft"
                                     type="submit"
@@ -197,7 +198,7 @@ export default function DashboardIndex({
                     </CardContent>
                 </Card>
 
-                <Card className="border-border/60 shadow-2xs lg:col-span-8">
+                <Card className="min-w-0 border-border/60 shadow-2xs lg:col-span-8">
                     <CardHeader className="border-b border-border/60 pb-4">
                         <CardTitle className="text-base font-semibold">Recent Sales</CardTitle>
                     </CardHeader>

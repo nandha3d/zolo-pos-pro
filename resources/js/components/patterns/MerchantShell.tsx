@@ -151,12 +151,13 @@ function SidebarTree({
                                 const isOpen = Boolean(query) || Boolean(openGroups[entry.id] ?? entry.active);
                                 return (
                                     <div key={entry.id} className="space-y-0.5">
-                                        <button
+                                        <Button
                                             type="button"
+                                            variant="ghost"
                                             aria-expanded={isOpen}
                                             onClick={() => toggleGroup(entry.id)}
                                             className={cn(
-                                                'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors',
+                                                'h-auto w-full justify-between gap-2 px-2.5 py-2 text-left text-sm font-normal',
                                                 entry.active
                                                     ? 'bg-accent text-accent-foreground font-medium'
                                                     : 'text-foreground hover:bg-accent/70 hover:text-accent-foreground',
@@ -172,7 +173,7 @@ function SidebarTree({
                                                     className="size-3.5 text-muted-foreground"
                                                 />
                                             ) : null}
-                                        </button>
+                                        </Button>
                                         {isOpen && !collapsed ? (
                                             <div className="ml-4 space-y-0.5 pl-2">
                                                 {entry.children.map((child) => (
@@ -323,7 +324,7 @@ export function MerchantShell({
 
                     {user ? (
                         <form method="POST" action="/logout" className="mt-3 border-t border-border/60 pt-3">
-                            <input type="hidden" name="_token" value={props.csrfToken} />
+                            <Input type="hidden" name="_token" value={props.csrfToken} />
                             <DangerButton
                                 mode="soft"
                                 type="submit"
@@ -442,7 +443,7 @@ export function MerchantShell({
                         </div>
                     </header>
 
-                    <main className="flex-1 p-4 md:p-6">
+                    <main className="min-w-0 flex-1 p-4 md:p-6">
                         {props.flash?.status ? (
                             <Alert className="mb-4 border-border/80 bg-card" role="status">
                                 <ZoloIcon name="check" />
