@@ -116,7 +116,7 @@ final class CatalogOperationsController extends Controller
             ->map(static fn (object $row): array => ['id' => (int) $row->id, 'name' => (string) $row->name, 'price' => (string) $row->price])
             ->values()->all();
 
-        $currency = (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '$');
+        $currency = (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '₹');
 
         return Inertia::render('Catalog/Menus', [
             'heading' => 'Food Menus',

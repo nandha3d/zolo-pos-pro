@@ -32,7 +32,7 @@ final class PrintJobService
             'company' => [
                 'business_name' => $company->business_name ?? '',
                 'tax_registration_no' => $company->tax_registration_no ?? '',
-                'currency' => $company->currency ?? '$',
+                'currency' => $company->currency ?? '₹',
                 'invoice_footer' => $company->invoice_footer ?? '',
             ],
             'outlet' => [

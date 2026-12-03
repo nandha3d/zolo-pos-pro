@@ -166,7 +166,7 @@ final class SaasPlanBackfillService
                         'plan_id' => $planId,
                         'version_number' => 1,
                         'state' => 'published',
-                        'currency_code' => (string) config('zolo.saas_billing.default_currency', 'USD'),
+                        'currency_code' => (string) config('zolo.saas_billing.default_currency', 'INR'),
                         'billing_interval' => 'monthly',
                         'price_minor' => max(0, $priceMinor),
                         'trial_days' => max(0, (int) ($legacy->trail_days ?? 14)),

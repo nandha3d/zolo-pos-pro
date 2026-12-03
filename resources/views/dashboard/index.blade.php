@@ -1,6 +1,6 @@
 @props([
     'siteName' => 'Zolo POS Pro',
-    'currency' => '$',
+    'currency' => '₹',
     'dailySummary' => [],
     'lowStockCount' => 0,
     'topMenus' => [],

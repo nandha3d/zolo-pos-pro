@@ -104,7 +104,7 @@ export default function PosWorkspace({
     outletName,
     counterName,
     counterId,
-    currency = '$',
+    currency = '₹',
     canApplyDiscount,
     categories: initialCategories,
     waiters,

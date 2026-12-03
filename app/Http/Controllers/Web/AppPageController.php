@@ -133,7 +133,7 @@ final class AppPageController extends Controller
         return Inertia::render('Dashboard/Index', [
             'recentSalesHeading' => 'Recent Sales',
             'siteName' => (string) ($settings['business_name'] ?? 'Zolo POS Pro'),
-            'currency' => (string) ($settings['currency'] ?? '$'),
+            'currency' => (string) ($settings['currency'] ?? '₹'),
             'dailySummary' => $daily['summary'],
             'lowStockCount' => (int) ($alerts['summary']['count'] ?? 0),
             'topMenus' => array_slice($topMenus['rows'], 0, 8),
@@ -232,7 +232,7 @@ final class AppPageController extends Controller
             ])
             ->values()->all();
 
-        $currency = (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '$');
+        $currency = (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '₹');
 
         return Inertia::render('Pos/Index', [
             'heading' => 'Order Cart',
@@ -358,7 +358,7 @@ final class AppPageController extends Controller
 
         return Inertia::render('Sales/Index', [
             'heading' => 'Sale List',
-            'currency' => (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '$'),
+            'currency' => (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '₹'),
             'sales' => $rows,
             'detailsBySale' => $detailsBySale,
             'paymentOptions' => $paymentOptions,
@@ -401,7 +401,7 @@ final class AppPageController extends Controller
         return Inertia::render('Settings/Index', [
             'heading' => 'System & ZATCA Settings',
             'siteName' => (string) ($whiteLabel['site_name'] ?? $resolved['business_name'] ?? 'Zolo POS Pro'),
-            'currency' => (string) ($resolved['currency'] ?? '$'),
+            'currency' => (string) ($resolved['currency'] ?? '₹'),
             'collectTax' => ! empty($resolved['collect_tax']) ? 'Yes' : 'No',
             'taxIsGst' => ! empty($resolved['tax_is_gst']) ? 'Yes' : 'No',
             'secondaryLanguage' => (string) ($resolved['invoice_secondary_language'] ?? 'none'),
@@ -546,7 +546,7 @@ final class AppPageController extends Controller
         if ($company === null) {
             return Inertia::render('Public/OnlineOrder', [
                 'siteName' => 'Online Order — Zolo POS Pro',
-                'currency' => '$',
+                'currency' => '₹',
                 'menus' => [],
                 'categories' => [],
                 'token' => '',
@@ -573,7 +573,7 @@ final class AppPageController extends Controller
 
         return Inertia::render('Public/OnlineOrder', [
             'siteName' => 'Online Order — '.$company->business_name,
-            'currency' => (string) ($company->currency ?? '$'),
+            'currency' => (string) ($company->currency ?? '₹'),
             'menus' => $menus,
             'categories' => $categories,
             'token' => $rawToken,

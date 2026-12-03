@@ -23,7 +23,7 @@ return [
         'stripe_secret' => env('ZOLO_SAAS_STRIPE_WEBHOOK_SECRET'),
         'razorpay_secret' => env('ZOLO_SAAS_RAZORPAY_WEBHOOK_SECRET'),
         'paypal_webhook_id' => env('ZOLO_SAAS_PAYPAL_WEBHOOK_ID'),
-        'default_currency' => env('ZOLO_SAAS_DEFAULT_CURRENCY', 'USD'),
+        'default_currency' => env('ZOLO_SAAS_DEFAULT_CURRENCY', 'INR'),
         'grace_period_days' => (int) env('ZOLO_SAAS_GRACE_DAYS', 7),
     ],
     'platform' => [

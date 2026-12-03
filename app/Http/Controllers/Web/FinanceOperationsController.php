@@ -118,7 +118,7 @@ final class FinanceOperationsController extends Controller
             ->values()
             ->all();
 
-        $currency = (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '$');
+        $currency = (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '₹');
 
         return Inertia::render('Finance/CustomerDues', [
             'title' => 'Customer Due Receive',
@@ -194,7 +194,7 @@ final class FinanceOperationsController extends Controller
             ->values()
             ->all();
 
-        $currency = (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '$');
+        $currency = (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '₹');
 
         return Inertia::render('Finance/SupplierPayments', [
             'heading' => 'Supplier Due Payments',
@@ -267,7 +267,7 @@ final class FinanceOperationsController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'description']);
 
-        $currency = (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '$');
+        $currency = (string) (DB::table('tbl_companies')->where('id', $companyId)->value('currency') ?? '₹');
 
         return Inertia::render('Finance/Expenses', [
             'heading' => 'Expenses',

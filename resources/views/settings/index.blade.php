@@ -1,8 +1,8 @@
 @props([
     'siteName' => 'Zolo POS Pro',
-    'currency' => '$',
+    'currency' => '₹',
     'collectTax' => 'Yes',
-    'taxIsGst' => 'No',
+    'taxIsGst' => 'Yes',
     'secondaryLanguage' => 'none',
     'zatcaStatus' => 'unknown',
     'zatcaEnvironment' => 'sandbox',

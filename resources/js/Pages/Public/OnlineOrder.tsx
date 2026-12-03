@@ -25,7 +25,7 @@ interface PublicCategory {
 
 export default function PublicOnlineOrder({
     siteName = 'Online Order — Zolo POS Pro',
-    currency = '$',
+    currency = '₹',
     menus = [],
     categories = [],
     token = '',

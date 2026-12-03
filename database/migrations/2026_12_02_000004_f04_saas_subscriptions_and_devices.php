@@ -28,7 +28,7 @@ return new class extends Migration
                 $table->unsignedBigInteger('plan_id');
                 $table->unsignedInteger('version_number');
                 $table->string('state', 30)->default('draft'); // draft, published, retired
-                $table->char('currency_code', 3)->default('USD');
+                $table->char('currency_code', 3)->default('INR');
                 $table->string('billing_interval', 20)->default('monthly'); // monthly, yearly, trial
                 $table->unsignedBigInteger('price_minor')->default(0);
                 $table->unsignedInteger('trial_days')->default(14);
@@ -107,7 +107,7 @@ return new class extends Migration
                 $table->integer('company_id');
                 $table->unsignedBigInteger('subscription_id');
                 $table->unsignedBigInteger('plan_version_id');
-                $table->char('currency_code', 3)->default('USD');
+                $table->char('currency_code', 3)->default('INR');
                 $table->unsignedBigInteger('subtotal_minor');
                 $table->unsignedBigInteger('tax_minor')->default(0);
                 $table->unsignedBigInteger('total_minor');

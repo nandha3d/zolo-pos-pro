@@ -1,6 +1,6 @@
 @props([
     'siteName' => 'Online Order — Zolo POS Pro',
-    'currency' => '$',
+    'currency' => '₹',
     'menus' => collect(),
 ])
 <x-layout.public-shell :title="$siteName">
