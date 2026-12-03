@@ -32,7 +32,7 @@ final class FullParityModulesTest extends TestCase
             '/catalog/pre-made-foods' => 'Pre-Made Foods',
             '/promotions' => 'Promotions',
         ] as $uri => $text) {
-            $this->get($uri)->assertOk()->assertSee($text);
+            $this->get($uri)->assertOk()->assertSee($text, false);
         }
 
         $this->post('/catalog/categories', [
@@ -172,7 +172,7 @@ final class FullParityModulesTest extends TestCase
             '/inventory/transfers' => 'Outlet Transfers',
             '/inventory/productions' => 'Pre-Made Productions',
         ] as $uri => $text) {
-            $this->get($uri)->assertOk()->assertSee($text);
+            $this->get($uri)->assertOk()->assertSee($text, false);
         }
 
         $ingredientId = (int) DB::table('tbl_ingredients')->where('company_id', 1)->where('del_status', 'Live')->value('id');
@@ -251,7 +251,7 @@ final class FullParityModulesTest extends TestCase
             '/expenses' => 'Expenses',
             '/finance/currencies' => 'Currencies',
         ] as $uri => $text) {
-            $this->get($uri)->assertOk()->assertSee($text);
+            $this->get($uri)->assertOk()->assertSee($text, false);
         }
 
         $this->post('/customers', [
@@ -379,9 +379,11 @@ final class FullParityModulesTest extends TestCase
             '/attendance' => 'Attendance',
             '/register' => 'Cash Register',
             '/reservations' => 'Reservations',
+            '/subscription' => 'Subscription & Billing',
+            '/devices' => 'POS Devices & Offline Leases',
             '/settings' => 'System & ZATCA Settings',
         ] as $uri => $text) {
-            $this->get($uri)->assertOk()->assertSee($text);
+            $this->get($uri)->assertOk()->assertSee($text, false);
         }
 
         $this->post('/outlets/sub/area', ['area_name' => 'Patio Deck'])->assertRedirect(route('outlets'));
@@ -395,8 +397,10 @@ final class FullParityModulesTest extends TestCase
         $this->assertDatabaseHas('tbl_counters', ['company_id' => 1, 'name' => 'Express Counter 2']);
         $this->assertDatabaseHas('tbl_printers', ['company_id' => 1, 'title' => 'Kitchen Thermal 80mm']);
 
-        $this->post('/tables', ['name' => 'T-99', 'sit_capacity' => 6])->assertRedirect(route('tables'));
+        $this->post('/tables', ['name' => 'T-99', 'sit_capacity' => 6, 'position' => 'Patio'])->assertRedirect(route('tables'));
         $tableId = (int) DB::table('tbl_tables')->where('company_id', 1)->where('name', 'T-99')->value('id');
+        $this->put("/tables/{$tableId}", ['name' => 'T-99 VIP', 'sit_capacity' => 8, 'position' => 'Window'])->assertRedirect(route('tables'));
+        $this->assertDatabaseHas('tbl_tables', ['id' => $tableId, 'name' => 'T-99 VIP', 'sit_capacity' => '8']);
         $this->post("/tables/{$tableId}/qr")->assertRedirect(route('tables'))->assertSessionHas('issued_qr_url');
 
         $this->post('/roles', ['role_name' => 'Shift Supervisor'])->assertRedirect(route('roles.index'));
@@ -413,7 +417,10 @@ final class FullParityModulesTest extends TestCase
             'reservation_date' => '2026-12-20',
             'reservation_time' => '19:30',
         ])->assertRedirect(route('reservations.index'));
-        $this->assertDatabaseHas('tbl_reservations', ['company_id' => 1, 'name' => 'Omar Khaled']);
+        $resId = (int) DB::table('tbl_reservations')->where('company_id', 1)->where('name', 'Omar Khaled')->value('id');
+        $this->assertGreaterThan(0, $resId);
+        $this->post("/reservations/{$resId}/status", ['status' => 'Seated'])->assertRedirect(route('reservations.index'));
+        $this->assertDatabaseHas('tbl_reservations', ['id' => $resId, 'status' => 'Seated']);
 
         $counterId = (int) DB::table('tbl_counters')->where('company_id', 1)->where('del_status', 'Live')->value('id');
         if (DB::table('tbl_register')->where('company_id', 1)->where('outlet_id', 1)->where('register_status', 1)->exists()) {
@@ -429,6 +436,10 @@ final class FullParityModulesTest extends TestCase
             'currency' => 'SAR',
             'collect_tax' => 'Yes',
             'tax_is_gst' => 'No',
+            'sms_enabled' => true,
+            'whatsapp_enabled' => false,
+            'sms_sender_id' => 'ZOLOBIS',
+            'zatca_environment' => 'sandbox',
         ])->assertRedirect(route('settings'));
         $this->assertDatabaseHas('tbl_companies', ['id' => 1, 'currency' => 'SAR']);
     }

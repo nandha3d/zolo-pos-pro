@@ -34,7 +34,9 @@ final class HandleInertiaRequests extends Middleware
             'auth' => fn (): array => [
                 'user' => $this->resolveUserSummary($request),
             ],
-            'tenant' => fn (): array => $this->resolveTenantSummary(),
+            'tenant' => fn (): array => str_starts_with($request->path(), 'platform')
+                ? $this->neutralTenantSummary()
+                : $this->resolveTenantSummary(),
             'navigationSections' => fn (): array => $this->navigation->forUser(
                 $request->user() instanceof ZoloUser ? $request->user() : null
             ),
@@ -71,16 +73,7 @@ final class HandleInertiaRequests extends Middleware
     {
         $companyId = $this->context->companyId();
         if ($companyId === null || $companyId <= 0) {
-            return [
-                'companyId' => null,
-                'outletId' => null,
-                'businessName' => 'Zolo POS Pro',
-                'shortName' => 'Z',
-                'currency' => '$',
-                'rtl' => app()->getLocale() === 'ar',
-                'subscriptionStatus' => 'active',
-                'graceDaysLeft' => null,
-            ];
+            return $this->neutralTenantSummary();
         }
 
         $company = DB::table('tbl_companies')
@@ -113,6 +106,23 @@ final class HandleInertiaRequests extends Middleware
             'rtl' => in_array(app()->getLocale(), ['ar', 'he', 'ur', 'fa'], true),
             'subscriptionStatus' => $status,
             'graceDaysLeft' => $graceDaysLeft,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function neutralTenantSummary(): array
+    {
+        return [
+            'companyId' => null,
+            'outletId' => null,
+            'businessName' => 'Zolo POS Pro',
+            'shortName' => 'Z',
+            'currency' => '$',
+            'rtl' => app()->getLocale() === 'ar',
+            'subscriptionStatus' => 'active',
+            'graceDaysLeft' => null,
         ];
     }
 }

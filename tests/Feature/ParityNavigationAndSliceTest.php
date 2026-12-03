@@ -93,9 +93,17 @@ final class ParityNavigationAndSliceTest extends TestCase
         ])->assertRedirectContains('/purchases/');
         $this->assertDatabaseHas('tbl_purchase', ['supplier_id' => $supplierId, 'note' => 'Vertical slice intake']);
 
-        // Customers + Expenses
-        $this->get('/customers')->assertOk()->assertSee('Customer List');
-        $this->get('/expenses')->assertOk()->assertSee('Expense Ledger');
+        // Customers + Expenses (Inertia/React/shadcn)
+        $this->get('/customers')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Finance/Customers')
+                ->where('heading', 'Customer List'));
+        $this->get('/expenses')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Finance/Expenses')
+                ->where('heading', 'Expenses'));
 
         // 36-Report Explorer routes (Inertia/React/shadcn)
         $this->get('/reports')

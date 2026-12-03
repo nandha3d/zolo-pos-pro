@@ -18,6 +18,75 @@ final class WorkspaceSetupService
         private readonly SafeUrlValidator $urlValidator,
     ) {}
 
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    public function createOutlet(int $companyId, int $actorId, array $input): int
+    {
+        return DB::transaction(function () use ($companyId, $actorId, $input): int {
+            $seq = ((int) DB::table('tbl_outlets')->where('company_id', $companyId)->count()) + 1;
+            $code = trim((string) ($input['outlet_code'] ?? ''));
+            if ($code === '') {
+                $code = 'BR-'.str_pad((string) $seq, 3, '0', STR_PAD_LEFT);
+            }
+
+            $id = (int) DB::table('tbl_outlets')->insertGetId([
+                'outlet_code' => $code,
+                'outlet_name' => trim((string) $input['outlet_name']),
+                'phone' => trim((string) ($input['phone'] ?? '')),
+                'email' => trim((string) ($input['email'] ?? '')),
+                'address' => trim((string) ($input['address'] ?? '')),
+                'active_status' => 'active',
+                'company_id' => $companyId,
+                'del_status' => 'Live',
+            ]);
+
+            $membershipId = DB::table('tenant_memberships')
+                ->where('company_id', $companyId)
+                ->where('user_id', $actorId)
+                ->where('state', 'active')
+                ->whereNull('revoked_at')
+                ->value('id');
+            if ($membershipId !== null) {
+                DB::table('tenant_membership_outlets')->insertOrIgnore([
+                    'company_id' => $companyId,
+                    'membership_id' => (int) $membershipId,
+                    'outlet_id' => $id,
+                    'created_at' => now(),
+                ]);
+            }
+
+            $this->audit->recordAudit($actorId, 'Outlet Created', trim((string) $input['outlet_name']), $id);
+
+            return $id;
+        }, 3);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    public function updateOutlet(int $companyId, int $outletId, int $actorId, array $input): void
+    {
+        DB::transaction(function () use ($companyId, $outletId, $actorId, $input): void {
+            $updated = DB::table('tbl_outlets')
+                ->where('id', $outletId)
+                ->where('company_id', $companyId)
+                ->where('del_status', 'Live')
+                ->update([
+                    'outlet_name' => trim((string) $input['outlet_name']),
+                    'outlet_code' => trim((string) ($input['outlet_code'] ?? '')),
+                    'phone' => trim((string) ($input['phone'] ?? '')),
+                    'email' => trim((string) ($input['email'] ?? '')),
+                    'address' => trim((string) ($input['address'] ?? '')),
+                    'active_status' => in_array((string) ($input['active_status'] ?? 'active'), ['active', 'inactive'], true)
+                        ? (string) $input['active_status']
+                        : 'active',
+                ]);
+            abort_if($updated === 0, 404);
+            $this->audit->recordAudit($actorId, 'Outlet Updated', trim((string) $input['outlet_name']), $outletId);
+        }, 3);
+    }
+
     public function createArea(int $companyId, int $outletId, int $actorId, string $areaName): int
     {
         return DB::transaction(function () use ($companyId, $outletId, $actorId, $areaName): int {
@@ -33,6 +102,141 @@ final class WorkspaceSetupService
             $this->audit->recordAudit($actorId, 'Area Created', trim($areaName), $outletId);
 
             return $id;
+        }, 3);
+    }
+
+    public function updateArea(int $companyId, int $outletId, int $actorId, int $areaId, string $areaName): void
+    {
+        DB::transaction(function () use ($companyId, $outletId, $actorId, $areaId, $areaName): void {
+            $updated = DB::table('tbl_areas')
+                ->where('id', $areaId)
+                ->where('company_id', $companyId)
+                ->where('outlet_id', $outletId)
+                ->where('del_status', 'Live')
+                ->update(['area_name' => trim($areaName)]);
+            abort_if($updated === 0, 404);
+            $this->audit->recordAudit($actorId, 'Area Updated', trim($areaName), $outletId);
+        }, 3);
+    }
+
+    public function archiveArea(int $companyId, int $outletId, int $actorId, int $areaId): void
+    {
+        DB::transaction(function () use ($companyId, $outletId, $actorId, $areaId): void {
+            $updated = DB::table('tbl_areas')
+                ->where('id', $areaId)
+                ->where('company_id', $companyId)
+                ->where('outlet_id', $outletId)
+                ->where('del_status', 'Live')
+                ->update(['del_status' => 'Deleted']);
+            abort_if($updated === 0, 404);
+            $this->audit->recordAudit($actorId, 'Area Archived', "ID {$areaId}", $outletId);
+        }, 3);
+    }
+
+    public function archiveCounter(int $companyId, int $outletId, int $actorId, int $counterId): void
+    {
+        DB::transaction(function () use ($companyId, $outletId, $actorId, $counterId): void {
+            $updated = DB::table('tbl_counters')
+                ->where('id', $counterId)
+                ->where('company_id', $companyId)
+                ->where('outlet_id', (string) $outletId)
+                ->where('del_status', 'Live')
+                ->update(['del_status' => 'Deleted']);
+            abort_if($updated === 0, 404);
+            $this->audit->recordAudit($actorId, 'Counter Archived', "ID {$counterId}", $outletId);
+        }, 3);
+    }
+
+    public function archivePrinter(int $companyId, int $outletId, int $actorId, int $printerId): void
+    {
+        DB::transaction(function () use ($companyId, $outletId, $actorId, $printerId): void {
+            $updated = DB::table('tbl_printers')
+                ->where('id', $printerId)
+                ->where('company_id', $companyId)
+                ->where('outlet_id', $outletId)
+                ->where('del_status', 'Live')
+                ->update(['del_status' => 'Deleted']);
+            abort_if($updated === 0, 404);
+            $this->audit->recordAudit($actorId, 'Printer Archived', "ID {$printerId}", $outletId);
+        }, 3);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    public function updateTable(int $companyId, int $outletId, int $actorId, int $tableId, array $input): void
+    {
+        $areaId = isset($input['area']) && $input['area'] !== '' ? (int) $input['area'] : null;
+
+        DB::transaction(function () use ($companyId, $outletId, $actorId, $tableId, $input, $areaId): void {
+            $this->assertOutletExists($companyId, $outletId);
+            if ($areaId !== null) {
+                $areaExists = DB::table('tbl_areas')
+                    ->where('id', $areaId)
+                    ->where('company_id', $companyId)
+                    ->where('outlet_id', $outletId)
+                    ->where('del_status', 'Live')
+                    ->exists();
+                if (! $areaExists) {
+                    throw ValidationException::withMessages(['area' => ['Selected area does not belong to this outlet.']]);
+                }
+            }
+
+            $updated = DB::table('tbl_tables')
+                ->where('id', $tableId)
+                ->where('company_id', $companyId)
+                ->where('outlet_id', $outletId)
+                ->where('del_status', 'Live')
+                ->update([
+                    'name' => trim((string) $input['name']),
+                    'sit_capacity' => (string) $input['sit_capacity'],
+                    'area' => $areaId,
+                    'position' => (string) ($input['position'] ?? 'Center'),
+                ]);
+            abort_if($updated === 0, 404);
+            $this->audit->recordAudit($actorId, 'Table Updated', trim((string) $input['name']), $outletId);
+        }, 3);
+    }
+
+    public function archiveTable(int $companyId, int $outletId, int $actorId, int $tableId): void
+    {
+        DB::transaction(function () use ($companyId, $outletId, $actorId, $tableId): void {
+            $updated = DB::table('tbl_tables')
+                ->where('id', $tableId)
+                ->where('company_id', $companyId)
+                ->where('outlet_id', $outletId)
+                ->where('del_status', 'Live')
+                ->update(['del_status' => 'Deleted']);
+            abort_if($updated === 0, 404);
+            $this->audit->recordAudit($actorId, 'Table Archived', "ID {$tableId}", $outletId);
+        }, 3);
+    }
+
+    public function updateReservationStatus(int $companyId, int $outletId, int $actorId, int $reservationId, string $status): void
+    {
+        DB::transaction(function () use ($companyId, $outletId, $actorId, $reservationId, $status): void {
+            $updated = DB::table('tbl_reservations')
+                ->where('id', $reservationId)
+                ->where('company_id', $companyId)
+                ->where('outlet_id', $outletId)
+                ->where('del_status', 'Live')
+                ->update(['status' => $status]);
+            abort_if($updated === 0, 404);
+            $this->audit->recordAudit($actorId, 'Reservation Status Updated', "#{$reservationId} -> {$status}", $outletId);
+        }, 3);
+    }
+
+    public function archiveReservation(int $companyId, int $outletId, int $actorId, int $reservationId): void
+    {
+        DB::transaction(function () use ($companyId, $outletId, $actorId, $reservationId): void {
+            $updated = DB::table('tbl_reservations')
+                ->where('id', $reservationId)
+                ->where('company_id', $companyId)
+                ->where('outlet_id', $outletId)
+                ->where('del_status', 'Live')
+                ->update(['del_status' => 'Deleted']);
+            abort_if($updated === 0, 404);
+            $this->audit->recordAudit($actorId, 'Reservation Archived', "ID {$reservationId}", $outletId);
         }, 3);
     }
 

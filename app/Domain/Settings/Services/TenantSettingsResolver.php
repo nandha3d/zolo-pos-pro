@@ -6,6 +6,7 @@ use App\Domain\Identity\Models\Company;
 use App\Domain\Identity\Support\TenantQuery;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Resolves company/outlet settings, tax profiles, white-label metadata,
@@ -70,10 +71,16 @@ final class TenantSettingsResolver
             'is_loyalty_enable' => $company->is_loyalty_enable === 'enable' || $company->is_loyalty_enable === 'Yes',
             'minimum_point_to_redeem' => (int) $company->minimum_point_to_redeem,
             'loyalty_rate' => (float) ($company->loyalty_rate ?? 0),
+            'invoice_secondary_language' => (string) ($whiteLabel['invoice_secondary_language'] ?? 'none'),
             'white_label' => [
                 'site_name' => $siteName ?? ($whiteLabel['site_name'] ?? $company->business_name),
                 'footer' => $footer ?? ($whiteLabel['footer'] ?? $company->business_name),
                 'system_logo' => $systemLogo ?? ($whiteLabel['system_logo'] ?? null),
+                'sms_enabled' => ! empty($whiteLabel['sms_enabled']),
+                'whatsapp_enabled' => ! empty($whiteLabel['whatsapp_enabled']),
+                'sms_sender_id' => (string) ($whiteLabel['sms_sender_id'] ?? ''),
+                'zatca_status' => (string) ($whiteLabel['zatca_status'] ?? 'unknown'),
+                'zatca_environment' => (string) ($whiteLabel['zatca_environment'] ?? 'sandbox'),
             ],
             'outlet' => $outlet !== null ? (array) $outlet : null,
             'active_plugins' => $activePlugins,
@@ -137,5 +144,25 @@ final class TenantSettingsResolver
         $decoded = json_decode($json, true);
 
         return is_array($decoded) ? $decoded : [];
+    }
+
+    public function togglePlugin(int $companyId, int $pluginId): bool
+    {
+        $row = DB::table('tbl_plugins')
+            ->where('id', $pluginId)
+            ->where('del_status', 'Live')
+            ->where(function ($q) use ($companyId): void {
+                $q->where('company_id', $companyId)->orWhereNull('company_id');
+            })
+            ->first(['id', 'active_status']);
+
+        abort_if($row === null, 404);
+        $nextActive = $row->active_status !== 'Active';
+
+        DB::table('tbl_plugins')
+            ->where('id', $pluginId)
+            ->update(['active_status' => $nextActive ? 'Active' : 'Inactive']);
+
+        return $nextActive;
     }
 }

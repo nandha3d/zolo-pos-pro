@@ -3,12 +3,19 @@
 use App\Http\Controllers\Platform\PlatformAuthController;
 use App\Http\Controllers\Platform\PlatformPortalController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::prefix('platform')->name('platform.')->group(function (): void {
-    // UI Routes (F05 Blade shell; API data loaded over /platform/api/v1)
-    Route::get('/login', static fn () => view('platform.login'))->name('login');
-    Route::get('/mfa', static fn () => view('platform.mfa'))->middleware('platform.auth')->name('mfa');
-    Route::get('/', static fn () => view('platform.index'))->middleware(['platform.auth', 'platform.mfa'])->name('index');
+    // UI Routes (Inertia 3 + React 19 shell; API data loaded over /platform/api/v1)
+    Route::get('/login', static fn () => Inertia::render('Platform/Login', [
+        'appEnv' => (string) config('app.env'),
+    ]))->name('login');
+    Route::get('/mfa', static fn () => Inertia::render('Platform/Mfa', [
+        'appEnv' => (string) config('app.env'),
+    ]))->middleware('platform.auth')->name('mfa');
+    Route::get('/', static fn () => Inertia::render('Platform/Index', [
+        'appEnv' => (string) config('app.env'),
+    ]))->middleware(['platform.auth', 'platform.mfa'])->name('index');
 
     Route::prefix('api/v1')->name('api.')->group(function (): void {
         Route::middleware('throttle:platform-auth')->group(function (): void {

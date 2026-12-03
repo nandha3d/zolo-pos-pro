@@ -19,6 +19,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Renders authenticated tenant POS, KDS, admin, and public web views.
@@ -48,38 +49,53 @@ final class AppPageController extends Controller
             return $this->dashboard($request);
         }
 
-        return response()->view('auth.login');
+        return Inertia::render('Auth/Login', [
+            'siteName' => 'Zolo POS Pro',
+            'submitLabel' => 'Login to Continue',
+        ]);
     }
 
-    public function loginForm(Request $request): View|RedirectResponse
+    public function loginForm(Request $request): InertiaResponse|RedirectResponse
     {
         if ($request->user() instanceof ZoloUser) {
             return redirect()->route('dashboard');
         }
 
-        return view('auth.login');
+        return Inertia::render('Auth/Login', [
+            'siteName' => 'Zolo POS Pro',
+            'submitLabel' => 'Login to Continue',
+        ]);
     }
 
-    public function forgotPasswordForm(): View
+    public function forgotPasswordForm(): InertiaResponse
     {
-        return view('auth.forgot-password');
+        return Inertia::render('Auth/ForgotPassword', [
+            'heading' => 'Reset Password',
+        ]);
     }
 
-    public function signupForm(): View
+    public function signupForm(): InertiaResponse
     {
         $plans = DB::table('saas_plans as p')
             ->join('saas_plan_versions as pv', 'pv.plan_id', '=', 'p.id')
             ->where('p.status', 'active')
             ->where('pv.state', 'published')
             ->orderBy('pv.price_minor')
-            ->get(['p.id', 'p.code', 'p.name', 'pv.currency_code', 'pv.billing_interval', 'pv.price_minor', 'pv.trial_days']);
+            ->get(['p.id', 'p.code', 'p.name', 'pv.currency_code', 'pv.billing_interval', 'pv.price_minor', 'pv.trial_days'])
+            ->values()
+            ->all();
 
-        return view('auth.signup', ['plans' => $plans]);
+        return Inertia::render('Auth/Signup', [
+            'heading' => 'Create Your Zolo POS Pro Workspace',
+            'plans' => $plans,
+        ]);
     }
 
-    public function accessDenied(): View|Response
+    public function accessDenied(): SymfonyResponse
     {
-        return response()->view('auth.access-denied', [], 403);
+        return Inertia::render('Auth/AccessDenied', [
+            'heading' => 'Access Denied',
+        ])->toResponse(request())->setStatusCode(403);
     }
 
     public function dashboard(Request $request): View|Response|InertiaResponse
@@ -291,7 +307,7 @@ final class AppPageController extends Controller
         ]);
     }
 
-    public function settings(Request $request): View|Response
+    public function settings(Request $request): InertiaResponse|Response
     {
         /** @var ZoloUser $actor */
         $actor = $request->user();
@@ -310,24 +326,32 @@ final class AppPageController extends Controller
             ->where('company_id', $companyId)
             ->where('del_status', 'Live')
             ->orderBy('name')
-            ->get(['id', 'name', 'description']);
+            ->get(['id', 'name', 'description'])
+            ->values()
+            ->all();
 
         $plugins = DB::table('tbl_plugins')
             ->where('del_status', 'Live')
             ->orderBy('name')
-            ->get(['id', 'name', 'active_status']);
+            ->get(['id', 'name', 'active_status'])
+            ->values()
+            ->all();
 
-        return response()->view('settings.index', [
+        return Inertia::render('Settings/Index', [
+            'heading' => 'System & ZATCA Settings',
             'siteName' => (string) ($whiteLabel['site_name'] ?? $resolved['business_name'] ?? 'Zolo POS Pro'),
             'currency' => (string) ($resolved['currency'] ?? '$'),
             'collectTax' => ! empty($resolved['collect_tax']) ? 'Yes' : 'No',
             'taxIsGst' => ! empty($resolved['tax_is_gst']) ? 'Yes' : 'No',
             'secondaryLanguage' => (string) ($resolved['invoice_secondary_language'] ?? 'none'),
-            'zatcaStatus' => 'unknown',
-            'zatcaEnvironment' => 'sandbox',
-            'saveAction' => route('settings.save'),
+            'smsEnabled' => ! empty($whiteLabel['sms_enabled']),
+            'whatsappEnabled' => ! empty($whiteLabel['whatsapp_enabled']),
+            'smsSenderId' => (string) ($whiteLabel['sms_sender_id'] ?? ''),
+            'zatcaStatus' => (string) ($whiteLabel['zatca_status'] ?? 'unknown'),
+            'zatcaEnvironment' => (string) ($whiteLabel['zatca_environment'] ?? 'sandbox'),
             'deliveryPartners' => $deliveryPartners,
             'plugins' => $plugins,
+            'canEdit' => $this->policy->accessModule($actor, 31, 'update'),
         ]);
     }
 
@@ -345,6 +369,10 @@ final class AppPageController extends Controller
             'currency' => ['nullable', 'string', 'max:50'],
             'collect_tax' => ['nullable', 'in:Yes,No'],
             'tax_is_gst' => ['nullable', 'in:Yes,No'],
+            'sms_enabled' => ['nullable', 'boolean'],
+            'whatsapp_enabled' => ['nullable', 'boolean'],
+            'sms_sender_id' => ['nullable', 'string', 'max:60'],
+            'zatca_environment' => ['nullable', 'in:sandbox,simulation,production'],
         ]);
 
         /** @var Company $company */
@@ -353,6 +381,10 @@ final class AppPageController extends Controller
         $company->white_label = json_encode(array_merge($current, [
             'site_name' => $validated['site_name'],
             'invoice_secondary_language' => $validated['invoice_secondary_language'],
+            'sms_enabled' => (bool) ($validated['sms_enabled'] ?? ($current['sms_enabled'] ?? false)),
+            'whatsapp_enabled' => (bool) ($validated['whatsapp_enabled'] ?? ($current['whatsapp_enabled'] ?? false)),
+            'sms_sender_id' => (string) ($validated['sms_sender_id'] ?? ($current['sms_sender_id'] ?? '')),
+            'zatca_environment' => (string) ($validated['zatca_environment'] ?? ($current['zatca_environment'] ?? 'sandbox')),
         ]), JSON_THROW_ON_ERROR);
         if (isset($validated['currency']) && $validated['currency'] !== '') {
             $company->currency = $validated['currency'];
@@ -370,19 +402,54 @@ final class AppPageController extends Controller
         return redirect()->route('settings')->with('status', 'Settings updated successfully.');
     }
 
-    public function subscriptionLocked(): View
+    public function togglePlugin(Request $request, int $plugin): RedirectResponse|Response
     {
-        return view('subscription.locked');
+        /** @var ZoloUser $actor */
+        $actor = $request->user();
+        if (! $this->policy->accessModule($actor, 31, 'update')) {
+            return response()->view('auth.access-denied', ['message' => 'Plugin update denied.'], 403);
+        }
+
+        $companyId = $this->context->requireCompanyId();
+        $nextActive = $this->settingsResolver->togglePlugin($companyId, $plugin);
+        $this->rbac->recordAudit($actor->id, 'Plugin Toggled', "Plugin #{$plugin} -> ".($nextActive ? 'Active' : 'Inactive'), $this->context->outletId());
+
+        return redirect()->route('settings')->with('status', 'Plugin status updated.');
     }
 
-    public function subscription(Request $request): View|Response
+    public function subscriptionLocked(): InertiaResponse
     {
-        return $this->renderOutletView($request, 'subscription.index');
+        return Inertia::render('Auth/SubscriptionLocked', [
+            'heading' => 'Subscription Renewal Required',
+        ]);
     }
 
-    public function devices(Request $request): View|Response
+    public function subscription(Request $request): InertiaResponse|Response
     {
-        return $this->renderOutletView($request, 'devices.index');
+        /** @var ZoloUser $user */
+        $user = $request->user();
+        $outletId = $this->context->outletId();
+        if ($outletId === null || ! $this->rbac->canAccessOutlet($user, $outletId)) {
+            return response()->view('auth.access-denied', ['message' => 'Outlet access denied.'], 403);
+        }
+
+        return Inertia::render('Settings/Subscription', [
+            'heading' => 'Subscription & Billing',
+        ]);
+    }
+
+    public function devices(Request $request): InertiaResponse|Response
+    {
+        /** @var ZoloUser $user */
+        $user = $request->user();
+        $outletId = $this->context->outletId();
+        if ($outletId === null || ! $this->rbac->canAccessOutlet($user, $outletId)) {
+            return response()->view('auth.access-denied', ['message' => 'Outlet access denied.'], 403);
+        }
+
+        return Inertia::render('Settings/Devices', [
+            'heading' => 'POS Devices & Offline Leases',
+        ]);
     }
 
     public function onlineOrder(Request $request): View

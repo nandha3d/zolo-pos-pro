@@ -57,6 +57,8 @@ Route::middleware(['auth', 'tenant.context', 'demo.guard'])->group(function (): 
     Route::get('/waiter', [AppPageController::class, 'waiter'])->middleware('entitled:read')->name('waiter');
     Route::get('/tables', [WorkspaceAdminController::class, 'tables'])->middleware('entitled:read')->name('tables');
     Route::post('/tables', [WorkspaceAdminController::class, 'storeTable'])->middleware('entitled:admin_write')->name('tables.store');
+    Route::put('/tables/{table}', [WorkspaceAdminController::class, 'updateTable'])->whereNumber('table')->middleware('entitled:admin_write')->name('tables.update');
+    Route::delete('/tables/{table}', [WorkspaceAdminController::class, 'archiveTable'])->whereNumber('table')->middleware('entitled:admin_write')->name('tables.archive');
     Route::post('/tables/{table}/qr', [WorkspaceAdminController::class, 'issueTableQr'])->whereNumber('table')->middleware('entitled:admin_write')->name('tables.qr.issue');
     Route::get('/sales', [AppPageController::class, 'sales'])->middleware('entitled:read')->name('sales');
     Route::get('/catalog', [CatalogOperationsController::class, 'menus'])->middleware('entitled:read')->name('catalog');
@@ -156,22 +158,34 @@ Route::middleware(['auth', 'tenant.context', 'demo.guard'])->group(function (): 
     Route::get('/reports/{reportKey}', [ReportController::class, 'show'])->middleware('entitled:read')->name('reports.show');
     Route::get('/reports/{reportKey}/export', [ReportController::class, 'show'])->middleware('entitled:export_reporting,export_reporting')->name('reports.export');
     Route::get('/outlets', [WorkspaceAdminController::class, 'outlets'])->middleware('entitled:read')->name('outlets');
+    Route::post('/outlets', [WorkspaceAdminController::class, 'storeOutlet'])->middleware('entitled:admin_write')->name('outlets.store');
+    Route::put('/outlets/{outlet}', [WorkspaceAdminController::class, 'updateOutlet'])->whereNumber('outlet')->middleware('entitled:admin_write')->name('outlets.update');
+    Route::post('/outlets/{outlet}/switch', [WorkspaceAdminController::class, 'switchOutlet'])->whereNumber('outlet')->middleware('entitled:read')->name('outlets.switch');
     Route::post('/outlets/sub/{kind}', [WorkspaceAdminController::class, 'storeOutletSubResource'])->whereIn('kind', ['area', 'counter', 'printer'])->middleware('entitled:admin_write')->name('outlets.sub.store');
+    Route::delete('/outlets/sub/{kind}/{id}', [WorkspaceAdminController::class, 'archiveOutletSubResource'])->whereIn('kind', ['area', 'counter', 'printer'])->whereNumber('id')->middleware('entitled:admin_write')->name('outlets.sub.archive');
     Route::get('/users', [WorkspaceAdminController::class, 'users'])->middleware('entitled:read')->name('users');
     Route::post('/users', [WorkspaceAdminController::class, 'storeUser'])->middleware('entitled:admin_write')->name('users.store');
+    Route::put('/users/{user}', [WorkspaceAdminController::class, 'updateUserStatus'])->whereNumber('user')->middleware('entitled:admin_write')->name('users.update');
+    Route::delete('/users/{user}', [WorkspaceAdminController::class, 'archiveUser'])->whereNumber('user')->middleware('entitled:admin_write')->name('users.archive');
     Route::get('/roles', [WorkspaceAdminController::class, 'roles'])->middleware('entitled:read')->name('roles.index');
     Route::post('/roles', [WorkspaceAdminController::class, 'storeRole'])->middleware('entitled:admin_write')->name('roles.store');
+    Route::put('/roles/{role}', [WorkspaceAdminController::class, 'updateRole'])->whereNumber('role')->middleware('entitled:admin_write')->name('roles.update');
+    Route::delete('/roles/{role}', [WorkspaceAdminController::class, 'archiveRole'])->whereNumber('role')->middleware('entitled:admin_write')->name('roles.archive');
     Route::get('/attendance', [WorkspaceAdminController::class, 'attendance'])->middleware('entitled:read')->name('attendance.index');
     Route::post('/attendance/punch', [WorkspaceAdminController::class, 'punchAttendance'])->middleware('entitled:admin_write')->name('attendance.punch');
+    Route::delete('/attendance/{attendance}', [WorkspaceAdminController::class, 'archiveAttendance'])->whereNumber('attendance')->middleware('entitled:admin_write')->name('attendance.archive');
     Route::get('/register', [WorkspaceAdminController::class, 'register'])->middleware('entitled:read')->name('register');
     Route::post('/register/open', [WorkspaceAdminController::class, 'openRegister'])->middleware('entitled:new_sale')->name('register.open');
     Route::post('/register/close', [WorkspaceAdminController::class, 'closeRegister'])->middleware('entitled:in_flight_fulfillment')->name('register.close');
     Route::get('/reservations', [WorkspaceAdminController::class, 'reservations'])->middleware('entitled:read')->name('reservations.index');
     Route::post('/reservations', [WorkspaceAdminController::class, 'storeReservation'])->middleware('entitled:new_sale')->name('reservations.store');
+    Route::post('/reservations/{reservation}/status', [WorkspaceAdminController::class, 'updateReservationStatus'])->whereNumber('reservation')->middleware('entitled:new_sale')->name('reservations.status');
+    Route::delete('/reservations/{reservation}', [WorkspaceAdminController::class, 'archiveReservation'])->whereNumber('reservation')->middleware('entitled:admin_write')->name('reservations.archive');
     Route::get('/subscription', [AppPageController::class, 'subscription'])->middleware('entitled:read')->name('subscription');
     Route::get('/devices', [AppPageController::class, 'devices'])->middleware('entitled:read')->name('devices');
     Route::get('/settings', [AppPageController::class, 'settings'])->middleware('entitled:read')->name('settings');
     Route::post('/settings', [AppPageController::class, 'saveSettings'])->middleware('entitled:admin_write')->name('settings.save');
+    Route::post('/settings/plugins/{plugin}/toggle', [AppPageController::class, 'togglePlugin'])->whereNumber('plugin')->middleware('entitled:admin_write')->name('settings.plugins.toggle');
 
     // Explicit legacy CodeIgniter screen aliases
     Route::get('/Dashboard/dashboard', [AppPageController::class, 'dashboard'])->middleware('entitled:read')->name('legacy.dashboard');
