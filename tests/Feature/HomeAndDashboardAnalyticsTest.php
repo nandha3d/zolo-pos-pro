@@ -124,6 +124,14 @@ final class HomeAndDashboardAnalyticsTest extends TestCase
             ->where('outlet_id', 1)
             ->where('del_status', 'Live')
             ->value('id');
+        $modifierId = (int) DB::table('tbl_modifiers')->insertGetId([
+            'name' => 'Extra Ghee',
+            'price' => 25,
+            'description' => 'Extra ghee topping',
+            'user_id' => $admin->id,
+            'company_id' => 1,
+            'del_status' => 'Live',
+        ]);
 
         $saveResponse = $this->withHeaders([
             'X-Idempotency-Key' => (string) Str::uuid(),
@@ -135,6 +143,7 @@ final class HomeAndDashboardAnalyticsTest extends TestCase
                     'food_menu_id' => $menuId,
                     'qty' => 2,
                     'menu_note' => 'Less spicy',
+                    'modifiers' => [['modifier_id' => $modifierId]],
                 ],
             ],
         ]);
@@ -142,6 +151,21 @@ final class HomeAndDashboardAnalyticsTest extends TestCase
         $saveResponse->assertCreated();
         $kitchenSaleId = (int) $saveResponse->json('data.kitchen_sale_id');
         $this->assertGreaterThan(0, $kitchenSaleId);
+
+        // Legacy flat modifier id array must also be accepted cleanly without HTTP 422
+        $legacyModResponse = $this->withHeaders([
+            'X-Idempotency-Key' => (string) Str::uuid(),
+        ])->postJson('/api/v1/pos/running-orders', [
+            'order_type' => 2,
+            'items' => [
+                [
+                    'food_menu_id' => $menuId,
+                    'qty' => 1,
+                    'modifiers' => [$modifierId],
+                ],
+            ],
+        ]);
+        $legacyModResponse->assertCreated();
 
         $pullResponse = $this->getJson('/api/v1/pos/sync/running-orders');
         $pullResponse->assertOk();

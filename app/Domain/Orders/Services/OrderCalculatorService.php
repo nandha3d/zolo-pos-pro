@@ -46,7 +46,7 @@ final class OrderCalculatorService
         $modifierIds = [];
         foreach ($itemsInput as $item) {
             foreach ((array) ($item['modifiers'] ?? []) as $mod) {
-                $modifierIds[] = (int) ($mod['modifier_id'] ?? 0);
+                $modifierIds[] = is_array($mod) ? (int) ($mod['modifier_id'] ?? 0) : (int) $mod;
             }
         }
         $modifiers = $modifierIds !== []
@@ -75,7 +75,7 @@ final class OrderCalculatorService
             $resolvedModifiers = [];
 
             foreach ((array) ($item['modifiers'] ?? []) as $mIdx => $modInput) {
-                $modId = (int) ($modInput['modifier_id'] ?? 0);
+                $modId = is_array($modInput) ? (int) ($modInput['modifier_id'] ?? 0) : (int) $modInput;
                 $modRow = $modifiers->get($modId);
                 if ($modRow === null) {
                     throw ValidationException::withMessages(["items.{$idx}.modifiers.{$mIdx}.modifier_id" => ['Invalid modifier for this company.']]);

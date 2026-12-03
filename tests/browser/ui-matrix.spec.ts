@@ -114,15 +114,21 @@ test.describe('Developer 2 Device, Theme, RTL & WCAG 2.2 AA Matrix', () => {
         await runningOrderCard.click();
         await expect(page.locator('#pos-cart-items')).toContainText('Classic Burger');
 
-        // Customization modal toggles List mode, 2-col cart, and hides Waiter/Table cleanly
+        // Customization modal toggles List 2/3-col mode, dark/light color shades, shadows, 2-col cart, and hides Waiter cleanly
         await page.click('#pos-customize-btn');
         await page.selectOption('#cust_view_mode', 'list');
+        await page.selectOption('#cust_list_cols', '3');
+        await page.getByRole('group', { name: 'Menu Box Color Shade' }).getByRole('button', { name: 'dark' }).click();
+        await page.getByRole('group', { name: 'Section Header Color Shade' }).getByRole('button', { name: 'dark' }).click();
+        await page.click('#cust_item_shadow');
+        await page.click('#cust_shadow_cart');
         await page.click('#cust_cart_cols');
         await page.click('#cust_waiter');
         await page.getByRole('button', { name: 'Done' }).click();
         await expect(page.locator('#pos-waiter-select')).toHaveCount(0);
+        await expect(page.locator('#pos-list-cols-header')).toHaveValue('3');
 
-        const posAxe = await new AxeBuilder({ page }).disableRules(['region']).analyze();
-        expect(posAxe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([]);
+        const posAxeDarkShade = await new AxeBuilder({ page }).disableRules(['region']).analyze();
+        expect(posAxeDarkShade.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([]);
     });
 });

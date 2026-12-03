@@ -63,7 +63,19 @@ export async function apiRequest<T>(url: string, options: RequestOptions = {}): 
         }
 
         if (!response.ok) {
-            const err = new Error(`HTTP ${response.status}`) as HttpError;
+            let message = `HTTP ${response.status}`;
+            if (data && typeof data === 'object') {
+                const body = data as { message?: unknown; errors?: Record<string, unknown> };
+                if (typeof body.message === 'string' && body.message.trim() !== '') {
+                    message = body.message;
+                } else if (body.errors && typeof body.errors === 'object') {
+                    const first = Object.values(body.errors).flat()[0];
+                    if (typeof first === 'string' && first.trim() !== '') {
+                        message = first;
+                    }
+                }
+            }
+            const err = new Error(message) as HttpError;
             err.status = response.status;
             err.payload = data;
             if (response.status === 419 || response.status === 401) {

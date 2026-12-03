@@ -94,12 +94,22 @@ interface RunningOrder {
     items?: Array<{ id: number; food_menu_id: number; menu_name: string; qty: number; unit_price?: number; menu_note?: string }>;
 }
 
+type ColorShade = 'light' | 'medium' | 'dark';
+
 interface PosPreferences {
     catalogView: 'grid' | 'list';
     boxSize: 1 | 2 | 3 | 4 | 5;
     menuCols: 0 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+    listCols: 1 | 2 | 3;
     showItemCode: boolean;
     colorfulCards: boolean;
+    cardShade: ColorShade;
+    headerShade: ColorShade;
+    shadowOrders: boolean;
+    shadowCart: boolean;
+    shadowCatalog: boolean;
+    shadowQuickKeys: boolean;
+    shadowMenuItems: boolean;
     showWaiterField: boolean;
     showCustomerField: boolean;
     showTableField: boolean;
@@ -115,8 +125,16 @@ const DEFAULT_POS_PREFS: PosPreferences = {
     catalogView: 'grid',
     boxSize: 3,
     menuCols: 0,
+    listCols: 1,
     showItemCode: true,
     colorfulCards: true,
+    cardShade: 'light',
+    headerShade: 'light',
+    shadowOrders: true,
+    shadowCart: true,
+    shadowCatalog: true,
+    shadowQuickKeys: true,
+    shadowMenuItems: false,
     showWaiterField: true,
     showCustomerField: true,
     showTableField: true,
@@ -124,6 +142,12 @@ const DEFAULT_POS_PREFS: PosPreferences = {
     showRunningOrders: true,
     ordersColSpan: 2,
     cartColSpan: 4,
+};
+
+const LIST_COLS_BY_COUNT: Record<1 | 2 | 3, string> = {
+    1: 'grid-cols-1',
+    2: 'grid-cols-1 sm:grid-cols-2',
+    3: 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3',
 };
 
 const GRID_COLS_BY_COUNT: Record<2 | 3 | 4 | 5 | 6 | 7 | 8, string> = {
@@ -203,8 +227,19 @@ function loadInitialPosPrefs(): PosPreferences {
                 Number(parsed.menuCols) !== 1
                     ? (Number(parsed.menuCols) as PosPreferences['menuCols'])
                     : 0,
+            listCols:
+                parsed.listCols === 2 || parsed.listCols === 3 ? parsed.listCols : 1,
             showItemCode: typeof parsed.showItemCode === 'boolean' ? parsed.showItemCode : true,
             colorfulCards: typeof parsed.colorfulCards === 'boolean' ? parsed.colorfulCards : true,
+            cardShade:
+                parsed.cardShade === 'medium' || parsed.cardShade === 'dark' ? parsed.cardShade : 'light',
+            headerShade:
+                parsed.headerShade === 'medium' || parsed.headerShade === 'dark' ? parsed.headerShade : 'light',
+            shadowOrders: typeof parsed.shadowOrders === 'boolean' ? parsed.shadowOrders : true,
+            shadowCart: typeof parsed.shadowCart === 'boolean' ? parsed.shadowCart : true,
+            shadowCatalog: typeof parsed.shadowCatalog === 'boolean' ? parsed.shadowCatalog : true,
+            shadowQuickKeys: typeof parsed.shadowQuickKeys === 'boolean' ? parsed.shadowQuickKeys : true,
+            shadowMenuItems: typeof parsed.shadowMenuItems === 'boolean' ? parsed.shadowMenuItems : false,
             showWaiterField: typeof parsed.showWaiterField === 'boolean' ? parsed.showWaiterField : true,
             showCustomerField: typeof parsed.showCustomerField === 'boolean' ? parsed.showCustomerField : true,
             showTableField: typeof parsed.showTableField === 'boolean' ? parsed.showTableField : true,
@@ -222,36 +257,153 @@ function loadInitialPosPrefs(): PosPreferences {
     }
 }
 
-function getMenuTintMeta(menu: CatalogMenu, colorful: boolean): { cardClass: string; dotClass: string } {
+function getSectionHeaderClass(
+    tone: 'warning' | 'primary' | 'info' | 'purple',
+    shade: ColorShade,
+): string {
+    if (shade === 'dark') {
+        if (tone === 'warning') return 'border-warning bg-warning text-warning-foreground';
+        if (tone === 'info') return 'border-info bg-info text-info-foreground';
+        if (tone === 'purple') return 'border-purple bg-purple text-purple-foreground';
+        return 'border-primary bg-primary text-primary-foreground';
+    }
+    if (shade === 'medium') {
+        if (tone === 'warning') return 'border-warning/40 bg-warning/20 text-foreground';
+        if (tone === 'info') return 'border-info/40 bg-info/20 text-foreground';
+        if (tone === 'purple') return 'border-purple/40 bg-purple/20 text-foreground';
+        return 'border-primary/40 bg-primary/20 text-foreground';
+    }
+    if (tone === 'warning') return 'border-warning/25 bg-warning/10 text-foreground';
+    if (tone === 'info') return 'border-info/25 bg-info/10 text-foreground';
+    if (tone === 'purple') return 'border-purple/25 bg-purple/10 text-foreground';
+    return 'border-primary/25 bg-primary/10 text-foreground';
+}
+
+function getMenuTintMeta(
+    menu: CatalogMenu,
+    colorful: boolean,
+    shade: ColorShade,
+): {
+    cardClass: string;
+    dotClass: string;
+    titleClass: string;
+    codeClass: string;
+    priceClass: string;
+} {
     if (!colorful) {
+        if (shade === 'dark') {
+            return {
+                cardClass: 'border-border bg-secondary hover:bg-secondary/80',
+                dotClass: 'bg-secondary-foreground/70',
+                titleClass: 'text-secondary-foreground',
+                codeClass: 'text-secondary-foreground/80',
+                priceClass: 'border-border/60 bg-background text-foreground',
+            };
+        }
+        if (shade === 'medium') {
+            return {
+                cardClass: 'border-border bg-muted/70 hover:bg-muted',
+                dotClass: 'bg-muted-foreground',
+                titleClass: 'text-foreground',
+                codeClass: 'text-muted-foreground',
+                priceClass: 'border-border/70 bg-card text-foreground',
+            };
+        }
         return {
             cardClass: 'border-border/70 bg-card hover:border-primary/40 hover:bg-accent/50',
             dotClass: 'bg-muted-foreground',
+            titleClass: 'text-foreground',
+            codeClass: 'text-muted-foreground',
+            priceClass: 'border-border/60 bg-muted/50 text-foreground',
         };
     }
+
     const isBev = menu.beverage_item === 'Beverage Yes' || menu.beverage_item === 'Bev Yes';
-    if (isBev) {
-        return {
-            cardClass: 'border-info/30 bg-info/5 hover:border-info/60 hover:bg-info/10',
-            dotClass: 'bg-info',
-        };
-    }
     const isCombo = Number(menu.product_type ?? 1) === 2 || Number(menu.is_combo ?? 0) === 1;
-    if (isCombo) {
+    const isVeg = menu.veg_item === 'Veg Yes';
+    const categoryTone: 'info' | 'purple' | 'success' | 'warning' = isBev
+        ? 'info'
+        : isCombo
+            ? 'purple'
+            : isVeg
+                ? 'success'
+                : 'warning';
+
+    if (shade === 'dark') {
+        const darkMap = {
+            info: 'border-info bg-info hover:bg-info/90',
+            purple: 'border-purple bg-purple hover:bg-purple/90',
+            success: 'border-success bg-success hover:bg-success/90',
+            warning: 'border-warning bg-warning hover:bg-warning/90',
+        } as const;
+        const textMap = {
+            info: 'text-info-foreground',
+            purple: 'text-purple-foreground',
+            success: 'text-success-foreground',
+            warning: 'text-warning-foreground',
+        } as const;
         return {
-            cardClass: 'border-purple/30 bg-purple/5 hover:border-purple/60 hover:bg-purple/10',
-            dotClass: 'bg-purple',
+            cardClass: darkMap[categoryTone],
+            dotClass: 'bg-background',
+            titleClass: textMap[categoryTone],
+            codeClass: `${textMap[categoryTone]} opacity-90`,
+            priceClass: 'border-transparent bg-background text-foreground',
         };
     }
-    if (menu.veg_item === 'Veg Yes') {
+
+    if (shade === 'medium') {
+        const medMap = {
+            info: {
+                card: 'border-info/45 bg-info/15 hover:border-info/70 hover:bg-info/25',
+                dot: 'bg-info',
+            },
+            purple: {
+                card: 'border-purple/45 bg-purple/15 hover:border-purple/70 hover:bg-purple/25',
+                dot: 'bg-purple',
+            },
+            success: {
+                card: 'border-success/45 bg-success/15 hover:border-success/70 hover:bg-success/25',
+                dot: 'bg-success',
+            },
+            warning: {
+                card: 'border-warning/45 bg-warning/15 hover:border-warning/70 hover:bg-warning/25',
+                dot: 'bg-warning',
+            },
+        } as const;
         return {
-            cardClass: 'border-success/30 bg-success/5 hover:border-success/60 hover:bg-success/10',
-            dotClass: 'bg-success',
+            cardClass: medMap[categoryTone].card,
+            dotClass: medMap[categoryTone].dot,
+            titleClass: 'text-foreground',
+            codeClass: 'text-foreground/75',
+            priceClass: 'border-border/70 bg-background text-foreground',
         };
     }
+
+    const lightMap = {
+        info: {
+            card: 'border-info/25 bg-info/5 hover:border-info/55 hover:bg-info/10',
+            dot: 'bg-info',
+        },
+        purple: {
+            card: 'border-purple/25 bg-purple/5 hover:border-purple/55 hover:bg-purple/10',
+            dot: 'bg-purple',
+        },
+        success: {
+            card: 'border-success/25 bg-success/5 hover:border-success/55 hover:bg-success/10',
+            dot: 'bg-success',
+        },
+        warning: {
+            card: 'border-warning/25 bg-warning/5 hover:border-warning/55 hover:bg-warning/10',
+            dot: 'bg-warning',
+        },
+    } as const;
+
     return {
-        cardClass: 'border-warning/30 bg-warning/5 hover:border-warning/60 hover:bg-warning/10',
-        dotClass: 'bg-warning',
+        cardClass: lightMap[categoryTone].card,
+        dotClass: lightMap[categoryTone].dot,
+        titleClass: 'text-foreground',
+        codeClass: 'text-muted-foreground',
+        priceClass: 'border-border/60 bg-card text-foreground',
     };
 }
 
@@ -576,7 +728,7 @@ export default function PosWorkspace({
             discount_type:
                 item.discount_value > 0 ? (item.discount_type === 'percent' ? ('percentage' as const) : ('fixed' as const)) : undefined,
             menu_note: item.note || undefined,
-            modifiers: item.modifiers.map((m) => m.id),
+            modifiers: item.modifiers.map((m) => ({ modifier_id: m.id })),
         })),
     });
 
@@ -833,10 +985,10 @@ export default function PosWorkspace({
     }, [isWide4Col, isBottomDock]);
 
     const menuCardColsClass = useMemo(() => {
-        if (prefs.catalogView === 'list') return 'grid-cols-1';
+        if (prefs.catalogView === 'list') return LIST_COLS_BY_COUNT[prefs.listCols];
         if (prefs.menuCols !== 0) return GRID_COLS_BY_COUNT[prefs.menuCols];
         return AUTO_GRID_COLS_BY_BOX_SIZE[prefs.boxSize];
-    }, [prefs.catalogView, prefs.menuCols, prefs.boxSize]);
+    }, [prefs.catalogView, prefs.listCols, prefs.menuCols, prefs.boxSize]);
 
     const enabledCartSelectorsCount = [
         prefs.showWaiterField,
@@ -1022,28 +1174,39 @@ export default function PosWorkspace({
                             isCatalogFirst && 'order-3',
                         )}
                     >
-                        <Card className="flex h-full min-h-0 flex-col gap-0 overflow-hidden border-border/60 py-0 shadow-2xs">
-                            <CardHeader className="gap-0 border-b border-warning/25 bg-warning/10 px-3 py-2">
-                                <div className="flex items-center justify-between gap-2">
-                                    <div className="flex min-w-0 items-center gap-1.5">
-                                        <CardTitle className="truncate text-xs font-bold uppercase tracking-wide text-foreground">
-                                            Running Orders
-                                        </CardTitle>
-                                        <Badge variant="secondary" className="h-5 px-1.5 font-mono text-[11px]">
-                                            {runningOrders.length}
-                                        </Badge>
-                                    </div>
-                                    <IconButton
-                                        type="button"
-                                        variant="outline"
-                                        size="icon-xs"
-                                        className="bg-background"
-                                        ariaLabel="Refresh Running Orders"
-                                        onClick={() => void fetchRunningOrders()}
+                        <Card
+                            className={cn(
+                                'flex h-full min-h-0 flex-col gap-0 overflow-hidden border-border/60 py-0',
+                                prefs.shadowOrders ? 'shadow-md' : 'shadow-none',
+                            )}
+                        >
+                            <CardHeader
+                                className={cn(
+                                    'flex flex-row items-center justify-between gap-2 border-b px-3 py-2',
+                                    getSectionHeaderClass('warning', prefs.headerShade),
+                                )}
+                            >
+                                <div className="flex min-w-0 items-center gap-1.5">
+                                    <CardTitle className="truncate text-xs font-bold uppercase tracking-wide text-current">
+                                        Running Orders
+                                    </CardTitle>
+                                    <Badge
+                                        variant="secondary"
+                                        className="h-5 border border-border/60 bg-background px-1.5 font-mono text-[11px] text-foreground"
                                     >
-                                        <ZoloIcon name="refresh" />
-                                    </IconButton>
+                                        {runningOrders.length}
+                                    </Badge>
                                 </div>
+                                <IconButton
+                                    type="button"
+                                    variant="outline"
+                                    size="icon-xs"
+                                    className="h-7 w-7 shrink-0 border-border/70 bg-card text-foreground hover:bg-accent"
+                                    ariaLabel="Refresh Running Orders"
+                                    onClick={() => void fetchRunningOrders()}
+                                >
+                                    <ZoloIcon name="refresh" />
+                                </IconButton>
                             </CardHeader>
                             <div className="border-b border-border/60 bg-card p-2">
                                 <Input
@@ -1157,39 +1320,57 @@ export default function PosWorkspace({
                             isCatalogFirst && 'order-2',
                         )}
                     >
-                        <Card className="flex h-full min-h-0 flex-col gap-0 overflow-hidden border-border/60 py-0 shadow-2xs">
-                            <CardHeader className="gap-0 border-b border-primary/25 bg-primary/10 px-3 py-2">
-                                <div className="flex items-center justify-between gap-2">
-                                    <div className="flex min-w-0 items-center gap-1.5">
-                                        <CardTitle className="truncate text-xs font-bold uppercase tracking-wide text-foreground">
-                                            Order Cart
-                                        </CardTitle>
-                                        <Badge variant="secondary" className="h-5 px-1.5 font-mono text-[11px]">
-                                            {items.length}
-                                        </Badge>
-                                        {selectedRunningId ? (
-                                            <Badge variant="default" className="h-5 px-1.5 text-[11px]">
-                                                Editing #{selectedRunningOrder?.sale_no ?? selectedRunningId}
-                                            </Badge>
-                                        ) : null}
-                                    </div>
-                                    <Button
-                                        type="button"
-                                        variant={prefs.cartTwoColumns ? 'default' : 'outline'}
-                                        size="xs"
-                                        className={cn('h-6 px-2 text-[11px]', !prefs.cartTwoColumns && 'bg-background')}
-                                        onClick={() => updatePrefs({ cartTwoColumns: !prefs.cartTwoColumns })}
+                        <Card
+                            className={cn(
+                                'flex h-full min-h-0 flex-col gap-0 overflow-hidden border-border/60 py-0',
+                                prefs.shadowCart ? 'shadow-md' : 'shadow-none',
+                            )}
+                        >
+                            <CardHeader
+                                className={cn(
+                                    'flex flex-row items-center justify-between gap-2 border-b px-3 py-2',
+                                    getSectionHeaderClass('primary', prefs.headerShade),
+                                )}
+                            >
+                                <div className="flex min-w-0 items-center gap-1.5">
+                                    <CardTitle className="truncate text-xs font-bold uppercase tracking-wide text-current">
+                                        Order Cart
+                                    </CardTitle>
+                                    <Badge
+                                        variant="secondary"
+                                        className="h-5 border border-border/60 bg-background px-1.5 font-mono text-[11px] text-foreground"
                                     >
-                                        <ZoloIcon name={prefs.cartTwoColumns ? 'grid' : 'list'} />
-                                        <span>{prefs.cartTwoColumns ? '2 Col' : '1 Col'}</span>
-                                    </Button>
+                                        {items.length}
+                                    </Badge>
+                                    {selectedRunningId ? (
+                                        <Badge
+                                            variant="secondary"
+                                            className="h-5 border border-border/60 bg-background px-1.5 text-[11px] text-foreground"
+                                        >
+                                            Editing #{selectedRunningOrder?.sale_no ?? selectedRunningId}
+                                        </Badge>
+                                    ) : null}
                                 </div>
+                                <Button
+                                    id="pos-cart-cols-btn"
+                                    type="button"
+                                    variant={prefs.cartTwoColumns ? 'confirm' : 'outline'}
+                                    size="xs"
+                                    className={cn(
+                                        'inline-flex h-7 shrink-0 flex-row items-center gap-1 whitespace-nowrap px-2.5 text-xs font-medium',
+                                        !prefs.cartTwoColumns && 'border-border/70 bg-card text-foreground hover:bg-accent',
+                                    )}
+                                    onClick={() => updatePrefs({ cartTwoColumns: !prefs.cartTwoColumns })}
+                                >
+                                    <ZoloIcon name={prefs.cartTwoColumns ? 'grid' : 'list'} className="size-3.5" />
+                                    <span>{prefs.cartTwoColumns ? '2 Col' : '1 Col'}</span>
+                                </Button>
                             </CardHeader>
 
                             <div className="space-y-2 border-b border-border/60 bg-card p-2.5">
-                                {/* Single Capsule Order Type Selector */}
+                                {/* Connected Capsule Order Type Bar: outer corners rounded only, center straight both sides */}
                                 <div
-                                    className="grid grid-cols-3 gap-1 rounded-full border border-border/70 bg-muted/70 p-1"
+                                    className="grid grid-cols-3 divide-x divide-border/70 overflow-hidden rounded-full border border-border/70 bg-muted/60"
                                     role="group"
                                     aria-label="Order Type"
                                 >
@@ -1198,7 +1379,10 @@ export default function PosWorkspace({
                                         size="sm"
                                         variant={orderType === 1 ? 'confirm' : 'ghost'}
                                         aria-pressed={orderType === 1}
-                                        className="min-h-9 w-full rounded-full px-2 text-xs font-semibold sm:min-h-8"
+                                        className={cn(
+                                            'min-h-9 w-full rounded-none rounded-l-full px-2 text-xs font-semibold sm:min-h-8',
+                                            orderType !== 1 && 'text-foreground hover:bg-muted',
+                                        )}
                                         onClick={() => setOrderType(1)}
                                     >
                                         Dine In
@@ -1208,7 +1392,10 @@ export default function PosWorkspace({
                                         size="sm"
                                         variant={orderType === 2 ? 'info' : 'ghost'}
                                         aria-pressed={orderType === 2}
-                                        className="min-h-9 w-full rounded-full px-2 text-xs font-semibold sm:min-h-8"
+                                        className={cn(
+                                            'min-h-9 w-full rounded-none px-2 text-xs font-semibold sm:min-h-8',
+                                            orderType !== 2 && 'text-foreground hover:bg-muted',
+                                        )}
                                         onClick={() => setOrderType(2)}
                                     >
                                         Take Away
@@ -1218,7 +1405,10 @@ export default function PosWorkspace({
                                         size="sm"
                                         variant={orderType === 3 ? 'draft' : 'ghost'}
                                         aria-pressed={orderType === 3}
-                                        className="min-h-9 w-full rounded-full px-2 text-xs font-semibold sm:min-h-8"
+                                        className={cn(
+                                            'min-h-9 w-full rounded-none rounded-r-full px-2 text-xs font-semibold sm:min-h-8',
+                                            orderType !== 3 && 'text-foreground hover:bg-muted',
+                                        )}
                                         onClick={() => setOrderType(3)}
                                     >
                                         Delivery
@@ -1307,10 +1497,10 @@ export default function PosWorkspace({
                             <CardContent
                                 id="pos-cart-items"
                                 className={cn(
-                                    'flex-1 overflow-y-auto',
+                                    'flex-1 overflow-y-auto px-2.5 py-1',
                                     prefs.cartTwoColumns
-                                        ? 'grid auto-rows-max grid-cols-1 gap-1.5 p-2 sm:grid-cols-2'
-                                        : 'divide-y divide-border/60 p-2.5',
+                                        ? 'grid auto-rows-max grid-cols-1 gap-x-3 sm:grid-cols-2'
+                                        : 'divide-y divide-border/60',
                                 )}
                             >
                                 {items.length === 0 ? (
@@ -1321,49 +1511,50 @@ export default function PosWorkspace({
                                     items.map((item) => {
                                         const modSum = item.modifiers.reduce((s, m) => s + Number(m.price || 0), 0);
                                         const lineTotal = (item.unit_price + modSum) * item.qty;
-                                        return prefs.cartTwoColumns ? (
+                                        return (
                                             <div
                                                 key={item.row_uid}
-                                                className="flex flex-col justify-between gap-1.5 rounded-lg border border-border/60 bg-muted/20 p-2"
+                                                className={cn(
+                                                    'flex items-center justify-between gap-1.5 py-1.5',
+                                                    prefs.cartTwoColumns && 'border-b border-border/60',
+                                                )}
                                             >
-                                                <div className="flex items-start justify-between gap-1.5">
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="truncate text-xs font-semibold">{item.name}</div>
-                                                        <div className="truncate text-[11px] text-muted-foreground">
-                                                            {currency} {item.unit_price.toFixed(2)}
-                                                            {item.note ? ` · ${item.note}` : ''}
-                                                        </div>
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="truncate text-xs font-semibold text-foreground">
+                                                        {item.name}
                                                     </div>
-                                                    <span className="shrink-0 font-mono text-xs font-bold tabular-nums">
-                                                        {lineTotal.toFixed(2)}
-                                                    </span>
+                                                    <div className="truncate text-[11px] text-muted-foreground">
+                                                        {currency} {item.unit_price.toFixed(2)}
+                                                        {item.modifiers.length > 0
+                                                            ? ` + ${item.modifiers.map((m) => m.name).join(', ')}`
+                                                            : ''}
+                                                        {item.note ? ` · "${item.note}"` : ''}
+                                                    </div>
                                                 </div>
-                                                <div className="flex items-center justify-between gap-1">
-                                                    <div className="flex items-center gap-1">
-                                                        <Button
-                                                            type="button"
-                                                            variant="outline"
-                                                            size="xs"
-                                                            className="h-7 w-7 px-0"
-                                                            aria-label={`Decrease ${item.name}`}
-                                                            onClick={() => updateCartLineQty(item.row_uid, -1)}
-                                                        >
-                                                            -
-                                                        </Button>
-                                                        <span className="w-5 text-center font-mono text-xs font-semibold">
-                                                            {item.qty}
-                                                        </span>
-                                                        <Button
-                                                            type="button"
-                                                            variant="outline"
-                                                            size="xs"
-                                                            className="h-7 w-7 px-0"
-                                                            aria-label={`Increase ${item.name}`}
-                                                            onClick={() => updateCartLineQty(item.row_uid, 1)}
-                                                        >
-                                                            +
-                                                        </Button>
-                                                    </div>
+                                                <div className="flex shrink-0 items-center gap-1">
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="xs"
+                                                        className="h-7 w-7 px-0"
+                                                        aria-label={`Decrease ${item.name}`}
+                                                        onClick={() => updateCartLineQty(item.row_uid, -1)}
+                                                    >
+                                                        -
+                                                    </Button>
+                                                    <span className="w-5 text-center font-mono text-xs font-semibold">
+                                                        {item.qty}
+                                                    </span>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="xs"
+                                                        className="h-7 w-7 px-0"
+                                                        aria-label={`Increase ${item.name}`}
+                                                        onClick={() => updateCartLineQty(item.row_uid, 1)}
+                                                    >
+                                                        +
+                                                    </Button>
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
@@ -1374,54 +1565,7 @@ export default function PosWorkspace({
                                                         Note
                                                     </Button>
                                                 </div>
-                                            </div>
-                                        ) : (
-                                            <div key={item.row_uid} className="flex items-center justify-between gap-2 py-2">
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="truncate text-sm font-medium">{item.name}</div>
-                                                    <div className="text-xs text-muted-foreground">
-                                                        {currency} {item.unit_price.toFixed(2)}
-                                                        {item.modifiers.length > 0
-                                                            ? ` + ${item.modifiers.map((m) => m.name).join(', ')}`
-                                                            : ''}
-                                                        {item.note ? ` · "${item.note}"` : ''}
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center gap-1">
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className="min-h-11 px-2.5"
-                                                        aria-label={`Decrease ${item.name}`}
-                                                        onClick={() => updateCartLineQty(item.row_uid, -1)}
-                                                    >
-                                                        -
-                                                    </Button>
-                                                    <span className="w-6 text-center font-mono text-xs font-semibold">
-                                                        {item.qty}
-                                                    </span>
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className="min-h-11 px-2.5"
-                                                        aria-label={`Increase ${item.name}`}
-                                                        onClick={() => updateCartLineQty(item.row_uid, 1)}
-                                                    >
-                                                        +
-                                                    </Button>
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        className="min-h-11 px-2 text-xs"
-                                                        onClick={() => openModifiersModal(item.row_uid)}
-                                                    >
-                                                        Note
-                                                    </Button>
-                                                </div>
-                                                <div className="w-16 text-right font-mono text-xs font-semibold tabular-nums">
+                                                <div className="w-14 shrink-0 text-right font-mono text-xs font-semibold tabular-nums">
                                                     {lineTotal.toFixed(2)}
                                                 </div>
                                             </div>
@@ -1544,59 +1688,87 @@ export default function PosWorkspace({
                             isCatalogFirst && 'order-1',
                         )}
                     >
-                        <Card className="flex h-full min-h-0 flex-col gap-0 overflow-hidden border-border/60 py-0 shadow-2xs">
-                            <CardHeader className="gap-0 border-b border-info/25 bg-info/10 px-3 py-2">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2">
-                                        <CardTitle className="text-xs font-bold uppercase tracking-wide text-foreground">
-                                            Catalog
-                                        </CardTitle>
-                                        <Badge variant="secondary" className="h-5 px-1.5 font-mono text-[11px]">
-                                            {filteredMenus.length}
-                                        </Badge>
+                        <Card
+                            className={cn(
+                                'flex h-full min-h-0 flex-col gap-0 overflow-hidden border-border/60 py-0',
+                                prefs.shadowCatalog ? 'shadow-md' : 'shadow-none',
+                            )}
+                        >
+                            <CardHeader
+                                className={cn(
+                                    'flex flex-row flex-wrap items-center justify-between gap-2 border-b px-3 py-2',
+                                    getSectionHeaderClass('info', prefs.headerShade),
+                                )}
+                            >
+                                <div className="flex items-center gap-2">
+                                    <CardTitle className="text-xs font-bold uppercase tracking-wide text-current">
+                                        Catalog
+                                    </CardTitle>
+                                    <Badge
+                                        variant="secondary"
+                                        className="h-5 border border-border/60 bg-background px-1.5 font-mono text-[11px] text-foreground"
+                                    >
+                                        {filteredMenus.length}
+                                    </Badge>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <div className="flex items-center gap-1.5 rounded-md border border-border/60 bg-card px-2 py-0.5 text-foreground">
+                                        <Label htmlFor="pos-box-size-slider" className="text-[11px] font-medium text-muted-foreground">
+                                            Size
+                                        </Label>
+                                        <Input
+                                            id="pos-box-size-slider"
+                                            type="range"
+                                            min={1}
+                                            max={5}
+                                            step={1}
+                                            aria-label="Menu Box Size Slider"
+                                            className="h-5 w-20 cursor-pointer border-0 bg-transparent px-0 py-0 accent-primary shadow-none"
+                                            value={prefs.boxSize}
+                                            onChange={(e) =>
+                                                updatePrefs({
+                                                    boxSize: Number(e.target.value) as 1 | 2 | 3 | 4 | 5,
+                                                })
+                                            }
+                                        />
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <div className="flex items-center gap-1.5 rounded-md border border-border/60 bg-background px-2 py-0.5">
-                                            <Label htmlFor="pos-box-size-slider" className="text-[11px] font-medium text-muted-foreground">
-                                                Box Size
-                                            </Label>
-                                            <Input
-                                                id="pos-box-size-slider"
-                                                type="range"
-                                                min={1}
-                                                max={5}
-                                                step={1}
-                                                aria-label="Menu Box Size Slider"
-                                                className="h-5 w-20 cursor-pointer border-0 bg-transparent px-0 py-0 accent-primary shadow-none"
-                                                value={prefs.boxSize}
-                                                onChange={(e) =>
-                                                    updatePrefs({
-                                                        boxSize: Number(e.target.value) as 1 | 2 | 3 | 4 | 5,
-                                                    })
-                                                }
-                                            />
-                                        </div>
-                                        <ButtonGroup ariaLabel="Catalog View Mode" className="bg-background">
-                                            <ToggleButton
-                                                size="xs"
-                                                className="h-6 px-2 text-xs"
-                                                pressed={prefs.catalogView === 'grid'}
-                                                onClick={() => updatePrefs({ catalogView: 'grid' })}
-                                            >
-                                                <ZoloIcon name="grid" className="size-3.5" />
-                                                <span>Grid</span>
-                                            </ToggleButton>
-                                            <ToggleButton
-                                                size="xs"
-                                                className="h-6 px-2 text-xs"
-                                                pressed={prefs.catalogView === 'list'}
-                                                onClick={() => updatePrefs({ catalogView: 'list' })}
-                                            >
-                                                <ZoloIcon name="list" className="size-3.5" />
-                                                <span>List</span>
-                                            </ToggleButton>
-                                        </ButtonGroup>
-                                    </div>
+                                    {prefs.catalogView === 'list' ? (
+                                        <NativeSelect
+                                            id="pos-list-cols-header"
+                                            aria-label="List Columns"
+                                            className="h-7 w-20 bg-card px-2 py-0 text-xs text-foreground"
+                                            value={String(prefs.listCols)}
+                                            onChange={(e) =>
+                                                updatePrefs({
+                                                    listCols: Number(e.target.value) as 1 | 2 | 3,
+                                                })
+                                            }
+                                        >
+                                            <option value="1">1 Col</option>
+                                            <option value="2">2 Col</option>
+                                            <option value="3">3 Col</option>
+                                        </NativeSelect>
+                                    ) : null}
+                                    <ButtonGroup ariaLabel="Catalog View Mode" className="bg-card text-foreground">
+                                        <ToggleButton
+                                            size="xs"
+                                            icon={<ZoloIcon name="grid" className="size-3.5" />}
+                                            className="inline-flex h-7 flex-row items-center gap-1 whitespace-nowrap px-2.5 text-xs"
+                                            pressed={prefs.catalogView === 'grid'}
+                                            onClick={() => updatePrefs({ catalogView: 'grid' })}
+                                        >
+                                            Grid
+                                        </ToggleButton>
+                                        <ToggleButton
+                                            size="xs"
+                                            icon={<ZoloIcon name="list" className="size-3.5" />}
+                                            className="inline-flex h-7 flex-row items-center gap-1 whitespace-nowrap px-2.5 text-xs"
+                                            pressed={prefs.catalogView === 'list'}
+                                            onClick={() => updatePrefs({ catalogView: 'list' })}
+                                        >
+                                            List
+                                        </ToggleButton>
+                                    </ButtonGroup>
                                 </div>
                             </CardHeader>
 
@@ -1660,7 +1832,8 @@ export default function PosWorkspace({
                             <CardContent className="flex-1 overflow-y-auto p-2.5">
                                 <div id="pos-menu-grid" className={cn('grid min-w-0 gap-2', menuCardColsClass)}>
                                     {filteredMenus.map((menu) => {
-                                        const cardTint = getMenuTintMeta(menu, prefs.colorfulCards);
+                                        const cardTint = getMenuTintMeta(menu, prefs.colorfulCards, prefs.cardShade);
+                                        const itemShadowClass = prefs.shadowMenuItems ? 'shadow-sm hover:shadow-md' : 'shadow-none';
                                         if (prefs.catalogView === 'list') {
                                             return (
                                                 <Button
@@ -1670,6 +1843,7 @@ export default function PosWorkspace({
                                                     className={cn(
                                                         'h-auto w-full min-w-0 items-center justify-between gap-2 overflow-hidden whitespace-normal text-left transition-all',
                                                         BOX_SIZE_LIST_CLASSES[prefs.boxSize],
+                                                        itemShadowClass,
                                                         cardTint.cardClass,
                                                     )}
                                                     onClick={() => handleAddMenu(menu)}
@@ -1679,18 +1853,18 @@ export default function PosWorkspace({
                                                             className={cn('size-2 shrink-0 rounded-full', cardTint.dotClass)}
                                                             aria-hidden="true"
                                                         />
-                                                        <span className="min-w-0 flex-1 truncate font-semibold text-foreground">
+                                                        <span className={cn('min-w-0 flex-1 truncate font-semibold', cardTint.titleClass)}>
                                                             {menu.name}
                                                         </span>
                                                         {prefs.showItemCode ? (
-                                                            <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                                                            <span className={cn('shrink-0 font-mono text-[11px]', cardTint.codeClass)}>
                                                                 {menu.code || `#${menu.id}`}
                                                             </span>
                                                         ) : null}
                                                     </div>
                                                     <Badge
                                                         variant="secondary"
-                                                        className="shrink-0 border border-border/60 bg-card px-2 py-0.5 font-mono text-xs font-bold text-foreground"
+                                                        className={cn('shrink-0 border px-2 py-0.5 font-mono text-xs font-bold', cardTint.priceClass)}
                                                     >
                                                         {currency} {channelPrice(menu).toFixed(2)}
                                                     </Badge>
@@ -1706,11 +1880,12 @@ export default function PosWorkspace({
                                                 className={cn(
                                                     'h-auto w-full min-w-0 flex-col items-start justify-between overflow-hidden whitespace-normal text-left transition-all',
                                                     BOX_SIZE_CARD_CLASSES[prefs.boxSize],
+                                                    itemShadowClass,
                                                     cardTint.cardClass,
                                                 )}
                                                 onClick={() => handleAddMenu(menu)}
                                             >
-                                                <span className="line-clamp-2 w-full break-words font-semibold leading-snug text-foreground">
+                                                <span className={cn('line-clamp-2 w-full break-words font-semibold leading-snug', cardTint.titleClass)}>
                                                     {menu.name}
                                                 </span>
                                                 <div className="flex w-full min-w-0 items-center justify-between gap-1.5 text-xs">
@@ -1720,14 +1895,14 @@ export default function PosWorkspace({
                                                             aria-hidden="true"
                                                         />
                                                         {prefs.showItemCode ? (
-                                                            <span className="truncate font-mono text-[11px] text-muted-foreground">
+                                                            <span className={cn('truncate font-mono text-[11px]', cardTint.codeClass)}>
                                                                 {menu.code || `#${menu.id}`}
                                                             </span>
                                                         ) : null}
                                                     </div>
                                                     <Badge
                                                         variant="secondary"
-                                                        className="ml-auto shrink-0 border border-border/60 bg-card px-1.5 py-0.5 font-mono text-[11px] font-bold text-foreground"
+                                                        className={cn('ml-auto shrink-0 border px-1.5 py-0.5 font-mono text-[11px] font-bold', cardTint.priceClass)}
                                                     >
                                                         {currency} {channelPrice(menu).toFixed(2)}
                                                     </Badge>
@@ -1744,9 +1919,19 @@ export default function PosWorkspace({
                 {/* Quick Keys Rail (shown on Wide 4-Col) */}
                 {showQuickKeys && (!isMobileLayout || mobilePane === 'cart') ? (
                     <section aria-label="Quick Keys" className="min-h-0 min-w-0 xl:col-span-2">
-                        <Card className="flex h-full min-h-0 flex-col gap-0 overflow-hidden border-border/60 py-0 shadow-2xs">
-                            <CardHeader className="gap-0 border-b border-purple/25 bg-purple/10 px-3 py-2">
-                                <CardTitle className="text-xs font-bold uppercase tracking-wide text-foreground">
+                        <Card
+                            className={cn(
+                                'flex h-full min-h-0 flex-col gap-0 overflow-hidden border-border/60 py-0',
+                                prefs.shadowQuickKeys ? 'shadow-md' : 'shadow-none',
+                            )}
+                        >
+                            <CardHeader
+                                className={cn(
+                                    'flex flex-row items-center justify-between gap-2 border-b px-3 py-2',
+                                    getSectionHeaderClass('purple', prefs.headerShade),
+                                )}
+                            >
+                                <CardTitle className="text-xs font-bold uppercase tracking-wide text-current">
                                     Quick Keys
                                 </CardTitle>
                             </CardHeader>
@@ -2157,20 +2342,22 @@ export default function PosWorkspace({
 
             {/* Customize POS Workspace Modal */}
             <Dialog open={customizeOpen} onOpenChange={setCustomizeOpen}>
-                <DialogContent className="max-w-lg">
+                <DialogContent className="max-w-xl">
                     <DialogHeader>
                         <DialogTitle>Customize POS Screen</DialogTitle>
                     </DialogHeader>
-                    <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1 text-xs">
-                        <div className="space-y-2 rounded-lg border border-border/60 bg-muted/20 p-3">
+                    <div className="max-h-[72vh] space-y-3 overflow-y-auto pr-1 text-xs">
+                        {/* Menu Catalog Controls */}
+                        <div className="space-y-3 rounded-lg border border-border/60 bg-muted/20 p-3.5">
                             <div className="font-semibold uppercase tracking-wide text-muted-foreground">
-                                Menu Catalog
+                                Menu Catalog &amp; Colors
                             </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <div>
+                            <div className="grid gap-3 sm:grid-cols-3">
+                                <div className="flex flex-col gap-1.5">
                                     <Label htmlFor="cust_view_mode">Display Mode</Label>
                                     <NativeSelect
                                         id="cust_view_mode"
+                                        className="h-8 text-xs"
                                         value={prefs.catalogView}
                                         onChange={(e) =>
                                             updatePrefs({ catalogView: e.target.value === 'list' ? 'list' : 'grid' })
@@ -2180,10 +2367,11 @@ export default function PosWorkspace({
                                         <option value="list">Compact List</option>
                                     </NativeSelect>
                                 </div>
-                                <div>
-                                    <Label htmlFor="cust_cols">Items Per Row (Grid)</Label>
+                                <div className="flex flex-col gap-1.5">
+                                    <Label htmlFor="cust_cols">Grid Columns</Label>
                                     <NativeSelect
                                         id="cust_cols"
+                                        className="h-8 text-xs"
                                         value={String(prefs.menuCols)}
                                         onChange={(e) =>
                                             updatePrefs({
@@ -2191,7 +2379,7 @@ export default function PosWorkspace({
                                             })
                                         }
                                     >
-                                        <option value="0">Auto (by Box Size)</option>
+                                        <option value="0">Auto (by Size)</option>
                                         {[2, 3, 4, 5, 6, 7, 8].map((n) => (
                                             <option key={n} value={String(n)}>
                                                 {n} columns
@@ -2199,10 +2387,62 @@ export default function PosWorkspace({
                                         ))}
                                     </NativeSelect>
                                 </div>
+                                <div className="flex flex-col gap-1.5">
+                                    <Label htmlFor="cust_list_cols">List Columns</Label>
+                                    <NativeSelect
+                                        id="cust_list_cols"
+                                        className="h-8 text-xs"
+                                        value={String(prefs.listCols)}
+                                        onChange={(e) =>
+                                            updatePrefs({
+                                                listCols: Number(e.target.value) as 1 | 2 | 3,
+                                            })
+                                        }
+                                    >
+                                        <option value="1">1 column</option>
+                                        <option value="2">2 columns</option>
+                                        <option value="3">3 columns</option>
+                                    </NativeSelect>
+                                </div>
                             </div>
 
-                            <div>
-                                <div className="mb-1 flex items-center justify-between">
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="flex flex-col gap-1.5">
+                                    <Label htmlFor="cust_card_shade">Menu Box Color (Light to Dark)</Label>
+                                    <ButtonGroup ariaLabel="Menu Box Color Shade" className="w-full bg-card">
+                                        {(['light', 'medium', 'dark'] as ColorShade[]).map((sh) => (
+                                            <ToggleButton
+                                                key={sh}
+                                                size="xs"
+                                                className="h-7 flex-1 capitalize"
+                                                pressed={prefs.cardShade === sh}
+                                                onClick={() => updatePrefs({ cardShade: sh })}
+                                            >
+                                                {sh}
+                                            </ToggleButton>
+                                        ))}
+                                    </ButtonGroup>
+                                </div>
+                                <div className="flex flex-col gap-1.5">
+                                    <Label htmlFor="cust_header_shade">Section Header Color</Label>
+                                    <ButtonGroup ariaLabel="Section Header Color Shade" className="w-full bg-card">
+                                        {(['light', 'medium', 'dark'] as ColorShade[]).map((sh) => (
+                                            <ToggleButton
+                                                key={sh}
+                                                size="xs"
+                                                className="h-7 flex-1 capitalize"
+                                                pressed={prefs.headerShade === sh}
+                                                onClick={() => updatePrefs({ headerShade: sh })}
+                                            >
+                                                {sh}
+                                            </ToggleButton>
+                                        ))}
+                                    </ButtonGroup>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col gap-1">
+                                <div className="flex items-center justify-between">
                                     <Label htmlFor="cust_box_size">Item Box Size</Label>
                                     <span className="font-mono text-xs">{prefs.boxSize} / 5</span>
                                 </div>
@@ -2212,7 +2452,7 @@ export default function PosWorkspace({
                                     min={1}
                                     max={5}
                                     step={1}
-                                    className="h-6 cursor-pointer border-0 bg-transparent px-0 accent-primary shadow-none"
+                                    className="h-5 w-full cursor-pointer border-0 bg-transparent px-0 py-0 accent-primary shadow-none"
                                     value={prefs.boxSize}
                                     onChange={(e) =>
                                         updatePrefs({
@@ -2222,14 +2462,14 @@ export default function PosWorkspace({
                                 />
                             </div>
 
-                            <div className="grid gap-2 pt-1 sm:grid-cols-2">
+                            <div className="grid gap-2.5 pt-1 sm:grid-cols-3">
                                 <div className="flex items-center gap-2">
                                     <Checkbox
                                         id="cust_show_code"
                                         checked={prefs.showItemCode}
                                         onCheckedChange={(v) => updatePrefs({ showItemCode: v === true })}
                                     />
-                                    <Label htmlFor="cust_show_code">Show Item Code (SKU)</Label>
+                                    <Label htmlFor="cust_show_code">Show Item Code</Label>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <Checkbox
@@ -2237,16 +2477,25 @@ export default function PosWorkspace({
                                         checked={prefs.colorfulCards}
                                         onCheckedChange={(v) => updatePrefs({ colorfulCards: v === true })}
                                     />
-                                    <Label htmlFor="cust_color_cards">Mild Theme Item Colors</Label>
+                                    <Label htmlFor="cust_color_cards">Category Colors</Label>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Checkbox
+                                        id="cust_item_shadow"
+                                        checked={prefs.shadowMenuItems}
+                                        onCheckedChange={(v) => updatePrefs({ shadowMenuItems: v === true })}
+                                    />
+                                    <Label htmlFor="cust_item_shadow">Menu Box Shadows</Label>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="space-y-2 rounded-lg border border-border/60 bg-muted/20 p-3">
+                        {/* Order Cart Controls */}
+                        <div className="space-y-3 rounded-lg border border-border/60 bg-muted/20 p-3.5">
                             <div className="font-semibold uppercase tracking-wide text-muted-foreground">
                                 Order Cart Options
                             </div>
-                            <div className="grid gap-2 sm:grid-cols-2">
+                            <div className="grid gap-2.5 sm:grid-cols-2">
                                 <div className="flex items-center gap-2">
                                     <Checkbox
                                         id="cust_waiter"
@@ -2277,22 +2526,23 @@ export default function PosWorkspace({
                                         checked={prefs.cartTwoColumns}
                                         onCheckedChange={(v) => updatePrefs({ cartTwoColumns: v === true })}
                                     />
-                                    <Label htmlFor="cust_cart_cols">2-Column Cart Items</Label>
+                                    <Label htmlFor="cust_cart_cols">2-Column Cart List</Label>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="space-y-2 rounded-lg border border-border/60 bg-muted/20 p-3">
+                        {/* Layout Container Widths & Shadows */}
+                        <div className="space-y-3 rounded-lg border border-border/60 bg-muted/20 p-3.5">
                             <div className="flex items-center justify-between">
                                 <span className="font-semibold uppercase tracking-wide text-muted-foreground">
-                                    Section Box Widths (12-Col Grid)
+                                    Container Widths &amp; Shadows
                                 </span>
                                 <span className="font-mono text-[11px] text-muted-foreground">
                                     Catalog auto-fills {activeCatalogCols} cols
                                 </span>
                             </div>
 
-                            <div className="flex items-center gap-2 pb-1">
+                            <div className="flex items-center gap-2">
                                 <Checkbox
                                     id="cust_show_orders"
                                     checked={prefs.showRunningOrders}
@@ -2302,8 +2552,8 @@ export default function PosWorkspace({
                             </div>
 
                             {prefs.showRunningOrders ? (
-                                <div>
-                                    <div className="mb-1 flex items-center justify-between">
+                                <div className="flex flex-col gap-1">
+                                    <div className="flex items-center justify-between">
                                         <Label htmlFor="cust_orders_span">Running Orders Width</Label>
                                         <span className="font-mono text-xs">{prefs.ordersColSpan} / 12 cols</span>
                                     </div>
@@ -2313,7 +2563,7 @@ export default function PosWorkspace({
                                         min={2}
                                         max={4}
                                         step={1}
-                                        className="h-6 cursor-pointer border-0 bg-transparent px-0 accent-primary shadow-none"
+                                        className="h-5 w-full cursor-pointer border-0 bg-transparent px-0 py-0 accent-primary shadow-none"
                                         value={prefs.ordersColSpan}
                                         onChange={(e) =>
                                             updatePrefs({
@@ -2324,8 +2574,8 @@ export default function PosWorkspace({
                                 </div>
                             ) : null}
 
-                            <div>
-                                <div className="mb-1 flex items-center justify-between">
+                            <div className="flex flex-col gap-1">
+                                <div className="flex items-center justify-between">
                                     <Label htmlFor="cust_cart_span">Order Cart Width</Label>
                                     <span className="font-mono text-xs">{activeCartCols} / 12 cols</span>
                                 </div>
@@ -2335,7 +2585,7 @@ export default function PosWorkspace({
                                     min={3}
                                     max={6}
                                     step={1}
-                                    className="h-6 cursor-pointer border-0 bg-transparent px-0 accent-primary shadow-none"
+                                    className="h-5 w-full cursor-pointer border-0 bg-transparent px-0 py-0 accent-primary shadow-none"
                                     value={prefs.cartColSpan}
                                     onChange={(e) =>
                                         updatePrefs({
@@ -2343,6 +2593,41 @@ export default function PosWorkspace({
                                         })
                                     }
                                 />
+                            </div>
+
+                            <div className="grid gap-2.5 border-t border-border/60 pt-2.5 sm:grid-cols-2">
+                                <div className="flex items-center gap-2">
+                                    <Checkbox
+                                        id="cust_shadow_orders"
+                                        checked={prefs.shadowOrders}
+                                        onCheckedChange={(v) => updatePrefs({ shadowOrders: v === true })}
+                                    />
+                                    <Label htmlFor="cust_shadow_orders">Running Orders Shadow</Label>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Checkbox
+                                        id="cust_shadow_cart"
+                                        checked={prefs.shadowCart}
+                                        onCheckedChange={(v) => updatePrefs({ shadowCart: v === true })}
+                                    />
+                                    <Label htmlFor="cust_shadow_cart">Order Cart Shadow</Label>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Checkbox
+                                        id="cust_shadow_catalog"
+                                        checked={prefs.shadowCatalog}
+                                        onCheckedChange={(v) => updatePrefs({ shadowCatalog: v === true })}
+                                    />
+                                    <Label htmlFor="cust_shadow_catalog">Catalog Shadow</Label>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Checkbox
+                                        id="cust_shadow_quick"
+                                        checked={prefs.shadowQuickKeys}
+                                        onCheckedChange={(v) => updatePrefs({ shadowQuickKeys: v === true })}
+                                    />
+                                    <Label htmlFor="cust_shadow_quick">Quick Keys Shadow</Label>
+                                </div>
                             </div>
                         </div>
                     </div>
