@@ -613,14 +613,13 @@ export default function PosWorkspace({
     const isBottomDock = layoutId === 'bottom-dock';
     const isWide4Col = layoutId === 'wide-4col';
     const isCatalogFirst = layoutId === 'catalog-first' || layoutId === 'kiosk-grid';
-    const showQuickKeys = isWide4Col || layoutId === 'stitch-3col';
+    const showQuickKeys = isWide4Col;
 
     const gridContainerClass = useMemo(() => {
-        if (isWide4Col) return 'grid gap-3 xl:grid-cols-12';
-        if (isBottomDock) return 'flex flex-col gap-3';
-        if (layoutId === 'classic-2col') return 'grid gap-3 lg:grid-cols-12';
-        return 'grid gap-3 lg:grid-cols-12';
-    }, [isWide4Col, isBottomDock, layoutId]);
+        if (isWide4Col) return 'grid gap-2.5 xl:grid-cols-12';
+        if (isBottomDock) return 'flex flex-col gap-2.5';
+        return 'grid gap-2.5 lg:grid-cols-12';
+    }, [isWide4Col, isBottomDock]);
 
     const menuCardColsClass =
         menuSize === 'sm'
@@ -630,27 +629,27 @@ export default function PosWorkspace({
                 : 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-4';
 
     return (
-        <div className="flex min-h-screen flex-col bg-background text-foreground">
+        <div className="flex min-h-screen flex-col bg-background text-foreground lg:h-dvh lg:overflow-hidden">
             <Head title={`POS — ${outletName}`} />
 
-            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="default" className="font-mono">
+            <header className="flex h-11 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border/60 bg-card px-3">
+                <div className="flex min-w-0 shrink-0 items-center gap-2">
+                    <Badge variant="default" className="h-6 px-1.5 font-mono text-[11px]">
                         ZP
                     </Badge>
-                    <span className="text-sm font-semibold">
+                    <span className="max-w-48 truncate text-xs font-semibold sm:max-w-xs">
                         {outletName} · {counterName}
                     </span>
-                    <Badge variant={isOnline ? 'secondary' : 'destructive'}>
+                    <Badge variant={isOnline ? 'secondary' : 'destructive'} className="h-5 px-2 text-[11px]">
                         {isOnline ? 'Online' : 'Offline Mode'}
                     </Badge>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
                     <NativeSelect
                         id="pos-layout-select"
                         aria-label="POS Layout"
-                        className="h-9 text-xs"
+                        className="h-7 w-40 shrink-0 px-2 py-0 text-xs"
                         value={layoutId}
                         onChange={(e) => handleLayoutChange(e.target.value as PosLayoutId)}
                     >
@@ -663,7 +662,7 @@ export default function PosWorkspace({
 
                     <NativeSelect
                         aria-label="Theme"
-                        className="h-9 text-xs"
+                        className="h-7 w-32 shrink-0 px-2 py-0 text-xs"
                         value={themeState.themeId}
                         onChange={(e) => {
                             const next = { ...themeState, themeId: e.target.value as ThemeId };
@@ -678,11 +677,12 @@ export default function PosWorkspace({
                         ))}
                     </NativeSelect>
 
-                    <Button
+                    <IconButton
                         type="button"
                         variant="outline"
-                        size="sm"
-                        aria-label="Toggle Dark Mode"
+                        size="icon-xs"
+                        className="h-7 w-7 shrink-0"
+                        ariaLabel="Toggle Dark Mode"
                         onClick={() => {
                             const next = {
                                 ...themeState,
@@ -693,12 +693,13 @@ export default function PosWorkspace({
                         }}
                     >
                         <ZoloIcon name={themeState.mode === 'dark' ? 'sun' : 'moon'} />
-                    </Button>
+                    </IconButton>
 
                     <Button
                         type="button"
                         variant="outline"
-                        size="sm"
+                        size="xs"
+                        className="h-7 shrink-0 px-2 text-xs"
                         aria-label="Toggle Fullscreen"
                         onClick={() => {
                             if (!document.fullscreenElement) {
@@ -708,14 +709,16 @@ export default function PosWorkspace({
                             }
                         }}
                     >
-                        Fullscreen
+                        <ZoloIcon name="display" />
+                        <span className="hidden xl:inline">Fullscreen</span>
                     </Button>
 
                     <Button
                         id="pos-sync-badge"
                         type="button"
                         variant={pendingRows.length > 0 ? 'destructive' : 'outline'}
-                        size="sm"
+                        size="xs"
+                        className="h-7 shrink-0 px-2 font-mono text-xs"
                         data-pending-count={String(pendingRows.length)}
                         aria-label={`Sync: ${pendingRows.length} - Remaining Sync Sales Data Preview`}
                         onClick={() => {
@@ -726,17 +729,17 @@ export default function PosWorkspace({
                         Sync: {pendingRows.length}
                     </Button>
 
-                    <Button variant="outline" size="sm" asChild>
+                    <Button variant="outline" size="xs" className="h-7 shrink-0 px-2 text-xs" asChild>
                         <Link href="/customer-display" target="_blank">
-                            <ZoloIcon name="display" />
-                            Display
+                            <ZoloIcon name="user" />
+                            <span>Display</span>
                         </Link>
                     </Button>
 
-                    <Button variant="ghost" size="sm" asChild>
+                    <Button variant="ghost" size="xs" className="h-7 shrink-0 px-2 text-xs" asChild>
                         <Link href="/dashboard">
                             <ZoloIcon name="dashboard" />
-                            Dashboard
+                            <span>Dashboard</span>
                         </Link>
                     </Button>
                 </div>
@@ -775,7 +778,7 @@ export default function PosWorkspace({
 
             <main
                 id="pos-app-root"
-                className={cn('flex-1 p-3', gridContainerClass)}
+                className={cn('min-h-0 flex-1 p-2.5 lg:overflow-hidden', gridContainerClass)}
                 data-pos-layout={layoutId}
                 data-menu-size={menuSize}
             >
@@ -783,16 +786,22 @@ export default function PosWorkspace({
                 {(!isMobileLayout || mobilePane === 'orders') && layoutId !== 'classic-2col' && layoutId !== 'kiosk-grid' ? (
                     <section
                         aria-label="Running Orders"
-                        className={cn(isWide4Col ? 'xl:col-span-2' : 'lg:col-span-3', isCatalogFirst && 'order-3')}
+                        className={cn(
+                            'min-h-0',
+                            isWide4Col ? 'xl:col-span-2' : 'lg:col-span-2',
+                            isCatalogFirst && 'order-3',
+                        )}
                     >
-                        <Card className="flex h-full flex-col border-border/60 shadow-2xs">
-                            <CardHeader className="border-b border-border/60 pb-3">
+                        <Card className="flex h-full min-h-0 flex-col border-border/60 shadow-2xs">
+                            <CardHeader className="space-y-2 border-b border-border/60 p-2.5">
                                 <div className="flex items-center justify-between gap-2">
-                                    <CardTitle className="text-sm font-semibold">Running Orders</CardTitle>
+                                    <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                        Running Orders
+                                    </CardTitle>
                                     <IconButton
                                         type="button"
                                         variant="outline"
-                                        size="icon-sm"
+                                        size="icon-xs"
                                         ariaLabel="Refresh Running Orders"
                                         onClick={() => void fetchRunningOrders()}
                                     >
@@ -802,6 +811,7 @@ export default function PosWorkspace({
                                 <Input
                                     id="pos-running-search"
                                     type="search"
+                                    className="h-8 text-xs"
                                     placeholder="Table, Order #, Waiter"
                                     aria-label="Filter Orders"
                                     value={runningSearch}
@@ -899,18 +909,21 @@ export default function PosWorkspace({
                     <section
                         aria-label="Order Cart"
                         className={cn(
+                            'min-h-0',
                             isWide4Col
-                                ? 'xl:col-span-4'
+                                ? 'xl:col-span-3'
                                 : layoutId === 'classic-2col'
-                                    ? 'lg:col-span-5'
+                                    ? 'lg:col-span-4'
                                     : 'lg:col-span-4',
                             isCatalogFirst && 'order-2',
                         )}
                     >
-                        <Card className="flex h-full flex-col border-border/60 shadow-2xs">
-                            <CardHeader className="space-y-2 border-b border-border/60 pb-3">
+                        <Card className="flex h-full min-h-0 flex-col border-border/60 shadow-2xs">
+                            <CardHeader className="space-y-2 border-b border-border/60 p-2.5">
                                 <div className="flex items-center justify-between">
-                                    <CardTitle className="text-sm font-semibold">Order Cart</CardTitle>
+                                    <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                        Order Cart
+                                    </CardTitle>
                                     {selectedRunningId ? (
                                         <Badge variant="secondary">Editing #{selectedRunningOrder?.sale_no ?? selectedRunningId}</Badge>
                                     ) : null}
@@ -1167,26 +1180,36 @@ export default function PosWorkspace({
                     <section
                         aria-label="Menu Catalog"
                         className={cn(
+                            'min-h-0',
                             isWide4Col
-                                ? 'xl:col-span-4'
+                                ? 'xl:col-span-5'
                                 : layoutId === 'classic-2col'
-                                    ? 'lg:col-span-7'
-                                    : showQuickKeys
-                                        ? 'lg:col-span-5'
-                                        : 'lg:col-span-5',
+                                    ? 'lg:col-span-8'
+                                    : 'lg:col-span-6',
                             isCatalogFirst && 'order-1',
                         )}
                     >
-                        <Card className="flex h-full flex-col border-border/60 shadow-2xs">
-                            <CardHeader className="space-y-2 border-b border-border/60 pb-3">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <CardTitle className="text-sm font-semibold">Catalog</CardTitle>
+                        <Card className="flex h-full min-h-0 flex-col border-border/60 shadow-2xs">
+                            <CardHeader className="space-y-2 border-b border-border/60 p-2.5">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                        Catalog
+                                    </CardTitle>
+                                    <Input
+                                        id="pos-menu-search"
+                                        type="search"
+                                        className="h-8 min-w-44 flex-1 text-xs"
+                                        placeholder="Name, Code, Category or Barcode"
+                                        aria-label="Search Menu Items"
+                                        value={menuSearch}
+                                        onChange={(e) => setMenuSearch(e.target.value)}
+                                    />
                                     <div id="pos-menu-size-bar">
                                         <ButtonGroup ariaLabel="Menu Item Card Size">
                                             {(['sm', 'md', 'lg'] as MenuSize[]).map((sz) => (
                                                 <ToggleButton
                                                     key={sz}
-                                                    size="sm"
+                                                    size="xs"
                                                     pressed={menuSize === sz}
                                                     onClick={() => handleMenuSizeChange(sz)}
                                                 >
@@ -1197,55 +1220,48 @@ export default function PosWorkspace({
                                     </div>
                                 </div>
 
-                                <Input
-                                    id="pos-menu-search"
-                                    type="search"
-                                    placeholder="Name, Code, Category or Barcode"
-                                    aria-label="Search Menu Items"
-                                    value={menuSearch}
-                                    onChange={(e) => setMenuSearch(e.target.value)}
-                                />
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    <div className="flex items-center gap-1" role="group" aria-label="Catalog Quick Filters">
+                                        {(
+                                            [
+                                                ['veg', 'Veg'],
+                                                ['bev', 'Beverage'],
+                                                ['combo', 'Combo'],
+                                            ] as const
+                                        ).map(([key, label]) => (
+                                            <ToggleButton
+                                                key={key}
+                                                className="h-7 rounded-full px-2.5 text-xs"
+                                                size="xs"
+                                                pressed={quickFilter === key}
+                                                onClick={() => setQuickFilter(quickFilter === key ? null : key)}
+                                            >
+                                                {label}
+                                            </ToggleButton>
+                                        ))}
+                                    </div>
 
-                                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Catalog Quick Filters">
-                                    {(
-                                        [
-                                            ['veg', 'Veg'],
-                                            ['bev', 'Beverage'],
-                                            ['combo', 'Combo'],
-                                        ] as const
-                                    ).map(([key, label]) => (
+                                    <div className="flex flex-wrap items-center gap-1" id="pos-category-tabs">
                                         <ToggleButton
-                                            key={key}
-                                            className="rounded-full"
-                                            size="sm"
-                                            pressed={quickFilter === key}
-                                            onClick={() => setQuickFilter(quickFilter === key ? null : key)}
+                                            className="h-7 rounded-full px-2.5 text-xs"
+                                            size="xs"
+                                            pressed={selectedCategory === 'all'}
+                                            onClick={() => setSelectedCategory('all')}
                                         >
-                                            {label}
+                                            All
                                         </ToggleButton>
-                                    ))}
-                                </div>
-
-                                <div className="flex flex-wrap gap-1.5" id="pos-category-tabs">
-                                    <ToggleButton
-                                        className="rounded-full"
-                                        size="sm"
-                                        pressed={selectedCategory === 'all'}
-                                        onClick={() => setSelectedCategory('all')}
-                                    >
-                                        All
-                                    </ToggleButton>
-                                    {initialCategories.map((cat) => (
-                                        <ToggleButton
-                                            key={cat.id}
-                                            className="rounded-full"
-                                            size="sm"
-                                            pressed={selectedCategory === String(cat.id)}
-                                            onClick={() => setSelectedCategory(String(cat.id))}
-                                        >
-                                            {cat.name}
-                                        </ToggleButton>
-                                    ))}
+                                        {initialCategories.map((cat) => (
+                                            <ToggleButton
+                                                key={cat.id}
+                                                className="h-7 rounded-full px-2.5 text-xs"
+                                                size="xs"
+                                                pressed={selectedCategory === String(cat.id)}
+                                                onClick={() => setSelectedCategory(String(cat.id))}
+                                            >
+                                                {cat.name}
+                                            </ToggleButton>
+                                        ))}
+                                    </div>
                                 </div>
                             </CardHeader>
 
@@ -1274,53 +1290,125 @@ export default function PosWorkspace({
                     </section>
                 ) : null}
 
-                {/* Quick Keys Rail (shown on Wide 4-Col or non-mobile when wide) */}
-                {isWide4Col && (!isMobileLayout || mobilePane === 'cart') ? (
-                    <section aria-label="Quick Keys" className="xl:col-span-2">
-                        <Card className="border-border/60 shadow-2xs">
-                            <CardHeader className="border-b border-border/60 pb-3">
-                                <CardTitle className="text-sm font-semibold">Quick Keys</CardTitle>
+                {/* Quick Keys Rail (shown on Wide 4-Col) */}
+                {showQuickKeys && (!isMobileLayout || mobilePane === 'cart') ? (
+                    <section aria-label="Quick Keys" className="min-h-0 xl:col-span-2">
+                        <Card className="flex h-full min-h-0 flex-col border-border/60 shadow-2xs">
+                            <CardHeader className="border-b border-border/60 p-2.5">
+                                <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                    Quick Keys
+                                </CardTitle>
                             </CardHeader>
-                            <CardContent className="grid gap-2 p-3">
-                                <ActionButton
-                                    type="button"
-                                    size="sm"
-                                    className="min-h-11 justify-start"
-                                    icon={<ZoloIcon name="wallet" />}
-                                    disabled={busyPay || items.length === 0}
-                                    onClick={() => void finalizeCheckout(false)}
-                                >
-                                    Exact Cash
-                                </ActionButton>
-                                <Button
-                                    type="button"
-                                    variant="secondary"
-                                    size="sm"
-                                    className="min-h-11 justify-start"
-                                    disabled={busyPay || items.length === 0}
-                                    onClick={() => {
-                                        setGivenAmount(netTotal.toFixed(2));
-                                        setTenderModalOpen(true);
-                                    }}
-                                >
-                                    <ZoloIcon name="credit" />
-                                    Card / Split
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    className="min-h-11 justify-start"
-                                    onClick={() =>
-                                        setFeedback({
-                                            tone: 'default',
-                                            text: 'Print Bridge drawer kick requires paired hardware device on /devices.',
-                                        })
-                                    }
-                                >
-                                    <ZoloIcon name="printer" />
-                                    Open Drawer
-                                </Button>
+                            <CardContent className="flex flex-1 flex-col gap-3 overflow-y-auto p-2.5">
+                                <div className="grid gap-1.5">
+                                    <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                                        Settlement
+                                    </span>
+                                    <ActionButton
+                                        type="button"
+                                        size="sm"
+                                        className="min-h-11 justify-start"
+                                        icon={<ZoloIcon name="wallet" />}
+                                        disabled={busyPay || items.length === 0}
+                                        onClick={() => void finalizeCheckout(false)}
+                                    >
+                                        Exact Cash
+                                    </ActionButton>
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        size="sm"
+                                        className="min-h-11 justify-start"
+                                        disabled={busyPay || items.length === 0}
+                                        onClick={() => {
+                                            setGivenAmount(netTotal.toFixed(2));
+                                            setTenderModalOpen(true);
+                                        }}
+                                    >
+                                        <ZoloIcon name="credit" />
+                                        Card / Split
+                                    </Button>
+                                </div>
+
+                                {canApplyDiscount ? (
+                                    <div className="grid gap-1.5">
+                                        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                                            Quick Discount
+                                        </span>
+                                        <div className="grid grid-cols-2 gap-1.5">
+                                            {(['0', '5', '10', '15'] as const).map((pct) => (
+                                                <ToggleButton
+                                                    key={pct}
+                                                    size="sm"
+                                                    className="min-h-11 font-mono text-xs"
+                                                    pressed={String(discPct) === pct}
+                                                    onClick={() => {
+                                                        setOrderDiscountPct(pct);
+                                                        setFeedback({
+                                                            tone: 'default',
+                                                            text: pct === '0' ? 'Discount cleared.' : `Applied ${pct}% discount.`,
+                                                        });
+                                                    }}
+                                                >
+                                                    {pct === '0' ? 'None' : `${pct}%`}
+                                                </ToggleButton>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : null}
+
+                                {denominations.length > 0 ? (
+                                    <div className="grid gap-1.5">
+                                        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                                            Cash Tender
+                                        </span>
+                                        <div className="grid grid-cols-2 gap-1.5">
+                                            {denominations.slice(0, 6).map((d) => (
+                                                <Button
+                                                    key={d.id}
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="min-h-11 font-mono text-xs"
+                                                    disabled={items.length === 0}
+                                                    onClick={() => {
+                                                        setGivenAmount(String(d.amount));
+                                                        setTenderModalOpen(true);
+                                                    }}
+                                                >
+                                                    {currency} {d.amount}
+                                                </Button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : null}
+
+                                <div className="mt-auto grid gap-1.5 border-t border-border/60 pt-2.5">
+                                    <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                                        Hardware &amp; Shift
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="min-h-11 justify-start"
+                                        onClick={() =>
+                                            setFeedback({
+                                                tone: 'default',
+                                                text: 'Print Bridge drawer kick requires paired hardware device on /devices.',
+                                            })
+                                        }
+                                    >
+                                        <ZoloIcon name="printer" />
+                                        Open Drawer
+                                    </Button>
+                                    <Button variant="outline" size="sm" className="min-h-11 justify-start" asChild>
+                                        <Link href="/register">
+                                            <ZoloIcon name="wallet" />
+                                            Cash Register
+                                        </Link>
+                                    </Button>
+                                </div>
                             </CardContent>
                         </Card>
                     </section>

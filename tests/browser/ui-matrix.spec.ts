@@ -82,4 +82,18 @@ test.describe('Developer 2 Device, Theme, RTL & WCAG 2.2 AA Matrix', () => {
         const rtlFatal = rtlAxe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
         expect(rtlFatal).toEqual([]);
     });
+
+    test('POS desktop header stays single-line compact across 3-col and 4-col layouts', async ({ page }) => {
+        await loginAdmin(page);
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto('/pos');
+        await expect(page.locator('#pos-layout-select')).toBeVisible();
+
+        for (const layout of ['stitch-3col', 'wide-4col']) {
+            await page.selectOption('#pos-layout-select', layout);
+            const headerBox = await page.locator('header').boundingBox();
+            expect(headerBox).not.toBeNull();
+            expect(headerBox!.height).toBeLessThanOrEqual(48);
+        }
+    });
 });
