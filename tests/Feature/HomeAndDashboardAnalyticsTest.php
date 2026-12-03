@@ -110,6 +110,49 @@ final class HomeAndDashboardAnalyticsTest extends TestCase
         $this->assertSame(50, $count);
     }
 
+    public function test_pos_place_order_persists_and_returns_enriched_running_order(): void
+    {
+        $admin = $this->adminUser();
+        $this->actingAs($admin);
+
+        $menuId = (int) DB::table('tbl_food_menus')
+            ->where('company_id', 1)
+            ->where('del_status', 'Live')
+            ->value('id');
+        $tableId = (int) DB::table('tbl_tables')
+            ->where('company_id', 1)
+            ->where('outlet_id', 1)
+            ->where('del_status', 'Live')
+            ->value('id');
+
+        $saveResponse = $this->withHeaders([
+            'X-Idempotency-Key' => (string) Str::uuid(),
+        ])->postJson('/api/v1/pos/running-orders', [
+            'order_type' => 1,
+            'table_id' => $tableId > 0 ? $tableId : null,
+            'items' => [
+                [
+                    'food_menu_id' => $menuId,
+                    'qty' => 2,
+                    'menu_note' => 'Less spicy',
+                ],
+            ],
+        ]);
+
+        $saveResponse->assertCreated();
+        $kitchenSaleId = (int) $saveResponse->json('data.kitchen_sale_id');
+        $this->assertGreaterThan(0, $kitchenSaleId);
+
+        $pullResponse = $this->getJson('/api/v1/pos/sync/running-orders');
+        $pullResponse->assertOk();
+        $orders = $pullResponse->json('data');
+        $this->assertIsArray($orders);
+        $matched = collect($orders)->firstWhere('id', $kitchenSaleId);
+        $this->assertNotNull($matched);
+        $this->assertSame(1, count($matched['items']));
+        $this->assertSame('Less spicy', $matched['items'][0]['menu_note']);
+    }
+
     private function adminUser(): ZoloUser
     {
         /** @var ZoloUser $admin */

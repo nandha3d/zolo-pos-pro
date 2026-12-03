@@ -95,5 +95,34 @@ test.describe('Developer 2 Device, Theme, RTL & WCAG 2.2 AA Matrix', () => {
             expect(headerBox).not.toBeNull();
             expect(headerBox!.height).toBeLessThanOrEqual(48);
         }
+
+        // Catalog cards wrap without horizontal overflow inside #pos-menu-grid
+        const catalogGridOverflow = await page.evaluate(() => {
+            const el = document.getElementById('pos-menu-grid');
+            return el ? el.scrollWidth > el.clientWidth + 2 : false;
+        });
+        expect(catalogGridOverflow).toBe(false);
+
+        // Place Order -> creates visible Running Order in #pos-running-orders-list and loads back on click
+        await page.getByRole('button', { name: /Classic Burger/ }).click();
+        await page.click('#pos-place-kot-btn');
+        await expect(page.locator('#pos-order-feedback')).toContainText('Placed in Running Orders:', {
+            timeout: 10000,
+        });
+        const runningOrderCard = page.locator('#pos-running-orders-list button').first();
+        await expect(runningOrderCard).toBeVisible();
+        await runningOrderCard.click();
+        await expect(page.locator('#pos-cart-items')).toContainText('Classic Burger');
+
+        // Customization modal toggles List mode, 2-col cart, and hides Waiter/Table cleanly
+        await page.click('#pos-customize-btn');
+        await page.selectOption('#cust_view_mode', 'list');
+        await page.click('#cust_cart_cols');
+        await page.click('#cust_waiter');
+        await page.getByRole('button', { name: 'Done' }).click();
+        await expect(page.locator('#pos-waiter-select')).toHaveCount(0);
+
+        const posAxe = await new AxeBuilder({ page }).disableRules(['region']).analyze();
+        expect(posAxe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([]);
     });
 });

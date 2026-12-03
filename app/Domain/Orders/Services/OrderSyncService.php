@@ -19,18 +19,82 @@ final class OrderSyncService
     ) {}
 
     /**
-     * @return array<int, object>
+     * @return array<int, array<string, mixed>>
      */
     public function pullRunningOrders(int $companyId, int $outletId): array
     {
-        return DB::table('tbl_kitchen_sales')
-            ->where('company_id', $companyId)
+        $orders = DB::table('tbl_kitchen_sales AS ks')
+            ->leftJoin('tbl_tables AS t', 't.id', '=', 'ks.table_id')
+            ->leftJoin('tbl_users AS w', 'w.id', '=', 'ks.waiter_id')
+            ->leftJoin('tbl_customers AS c', 'c.id', '=', 'ks.customer_id')
+            ->where('ks.company_id', $companyId)
+            ->where('ks.outlet_id', $outletId)
+            ->where('ks.del_status', 'Live')
+            ->where('ks.order_status', '!=', 3)
+            ->orderByDesc('ks.id')
+            ->select([
+                'ks.id',
+                'ks.sale_no',
+                'ks.order_type',
+                'ks.customer_id',
+                'ks.waiter_id',
+                'ks.table_id',
+                'ks.total_payable',
+                'ks.revision',
+                'ks.order_status',
+                'ks.order_time',
+                't.name AS table_name',
+                'w.full_name AS waiter_name',
+                'c.name AS customer_name',
+            ])
+            ->get();
+
+        if ($orders->isEmpty()) {
+            return [];
+        }
+
+        $details = DB::table('tbl_kitchen_sales_details')
+            ->whereIn('sales_id', $orders->pluck('id')->all())
             ->where('outlet_id', $outletId)
             ->where('del_status', 'Live')
-            ->where('order_status', '!=', 3)
             ->orderBy('id')
-            ->get()
-            ->all();
+            ->get(['id', 'sales_id', 'food_menu_id', 'menu_name', 'qty', 'menu_unit_price', 'menu_note'])
+            ->groupBy('sales_id');
+
+        $out = [];
+        foreach ($orders as $ord) {
+            $typeLabel = match ((int) ($ord->order_type ?? 1)) {
+                2 => 'Take Away',
+                3 => 'Delivery',
+                default => 'Dine In',
+            };
+            $orderItems = ($details->get($ord->id) ?? collect())->map(static fn ($d): array => [
+                'id' => (int) $d->id,
+                'food_menu_id' => (int) $d->food_menu_id,
+                'menu_name' => (string) $d->menu_name,
+                'qty' => (int) $d->qty,
+                'unit_price' => (float) ($d->menu_unit_price ?? 0),
+                'menu_note' => (string) ($d->menu_note ?? ''),
+            ])->values()->all();
+
+            $out[] = [
+                'id' => (int) $ord->id,
+                'sale_no' => (string) ($ord->sale_no ?? ''),
+                'order_type' => (int) ($ord->order_type ?? 1),
+                'customer_id' => $ord->customer_id !== null ? (int) $ord->customer_id : null,
+                'customer_name' => (string) ($ord->customer_name ?? 'Walk-in Customer'),
+                'waiter_id' => $ord->waiter_id !== null ? (int) $ord->waiter_id : null,
+                'waiter_name' => (string) ($ord->waiter_name ?? 'Staff'),
+                'table_id' => $ord->table_id !== null && (int) $ord->table_id > 0 ? (int) $ord->table_id : null,
+                'table_name' => (string) ($ord->table_name ?? $typeLabel),
+                'total_payable' => (float) ($ord->total_payable ?? 0),
+                'revision' => (int) ($ord->revision ?? 1),
+                'order_time' => (string) ($ord->order_time ?? ''),
+                'items' => $orderItems,
+            ];
+        }
+
+        return $out;
     }
 
     public function markOrderPulled(int $companyId, int $outletId, int $kitchenSaleId): void
