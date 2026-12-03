@@ -24,11 +24,21 @@
   --input: var(--z-color-border-default);
   --ring: var(--z-color-focus-ring);
   --success: var(--z-color-success);
+  --success-foreground: var(--z-color-on-success);
   --success-bg: var(--z-color-success-bg);
+  --success-border: var(--z-color-success-border);
   --warning: var(--z-color-warning);
+  --warning-foreground: var(--z-color-on-warning);
   --warning-bg: var(--z-color-warning-bg);
+  --warning-border: var(--z-color-warning-border);
   --info: var(--z-color-info);
+  --info-foreground: var(--z-color-on-info);
   --info-bg: var(--z-color-info-bg);
+  --info-border: var(--z-color-info-border);
+  --purple: var(--z-color-purple);
+  --purple-foreground: var(--z-color-on-purple);
+  --purple-bg: var(--z-color-purple-bg);
+  --purple-border: var(--z-color-purple-border);
   --sidebar: var(--z-color-surface);
   --sidebar-foreground: var(--z-color-text-default);
   --sidebar-primary: var(--z-color-primary);
@@ -42,6 +52,14 @@
 
 [data-mode="dark"] {
   --destructive-foreground: var(--z-color-text-default);
+  --success: var(--z-color-success-dark);
+  --success-foreground: var(--z-color-on-success-dark);
+  --warning: var(--z-color-warning-dark);
+  --warning-foreground: var(--z-color-on-warning-dark);
+  --info: var(--z-color-info-dark);
+  --info-foreground: var(--z-color-on-info-dark);
+  --purple: var(--z-color-purple-dark);
+  --purple-foreground: var(--z-color-on-purple-dark);
 }
 
 @theme inline {
@@ -64,6 +82,22 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-bg: var(--success-bg);
+  --color-success-border: var(--success-border);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-border: var(--warning-border);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-bg: var(--info-bg);
+  --color-info-border: var(--info-border);
+  --color-purple: var(--purple);
+  --color-purple-foreground: var(--purple-foreground);
+  --color-purple-bg: var(--purple-bg);
+  --color-purple-border: var(--purple-border);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

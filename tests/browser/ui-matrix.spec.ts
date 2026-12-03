@@ -32,7 +32,7 @@ test.describe('Developer 2 Device, Theme, RTL & WCAG 2.2 AA Matrix', () => {
     test('migrated Inertia pages pass desktop, tablet, mobile viewports and axe accessibility checks', async ({ page }) => {
         await loginAdmin(page);
 
-        const routes = ['/dashboard', '/sales', '/suppliers', '/reports', '/settings', '/pos'];
+        const routes = ['/', '/dashboard', '/sales', '/suppliers', '/reports', '/settings', '/pos'];
         const viewports = [
             { name: 'desktop', width: 1440, height: 900 },
             { name: 'tablet', width: 768, height: 1024 },

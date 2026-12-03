@@ -1098,7 +1098,7 @@ export default function PosWorkspace({
                                 <DangerButton
                                     id="pos-clear-cart-btn"
                                     type="button"
-                                    mode="soft"
+                                    mode="solid"
                                     size="sm"
                                     className="min-h-11"
                                     onClick={() => {
@@ -1113,7 +1113,7 @@ export default function PosWorkspace({
                                     <Button
                                         id="pos-discount-btn"
                                         type="button"
-                                        variant="outline"
+                                        variant={discPct > 0 ? 'warning' : 'soft-warning'}
                                         size="sm"
                                         className="min-h-11"
                                         onClick={() => {
@@ -1130,7 +1130,7 @@ export default function PosWorkspace({
                                 <Button
                                     id="pos-hold-btn"
                                     type="button"
-                                    variant="secondary"
+                                    variant="draft"
                                     size="sm"
                                     className="min-h-11"
                                     onClick={() => void holdDraft()}
@@ -1139,7 +1139,7 @@ export default function PosWorkspace({
                                 </Button>
                                 <Button
                                     type="button"
-                                    variant="outline"
+                                    variant="soft-info"
                                     size="sm"
                                     className="min-h-11"
                                     onClick={() => void saveKotToKitchen()}
@@ -1149,7 +1149,7 @@ export default function PosWorkspace({
                                 <Button
                                     id="pos-quick-invoice-btn"
                                     type="button"
-                                    variant="outline"
+                                    variant="info"
                                     size="sm"
                                     className="min-h-11"
                                     onClick={() => {
@@ -1162,6 +1162,7 @@ export default function PosWorkspace({
                                 <ActionButton
                                     id="pos-pay-btn"
                                     type="button"
+                                    variant="confirm"
                                     size="sm"
                                     className="min-h-11"
                                     disabled={busyPay || items.length === 0}
@@ -1224,20 +1225,22 @@ export default function PosWorkspace({
                                     <div className="flex items-center gap-1" role="group" aria-label="Catalog Quick Filters">
                                         {(
                                             [
-                                                ['veg', 'Veg'],
-                                                ['bev', 'Beverage'],
-                                                ['combo', 'Combo'],
+                                                ['veg', 'Veg', 'soft-success', 'confirm'],
+                                                ['bev', 'Beverage', 'soft-info', 'info'],
+                                                ['combo', 'Combo', 'soft-purple', 'draft'],
                                             ] as const
-                                        ).map(([key, label]) => (
-                                            <ToggleButton
+                                        ).map(([key, label, idleVar, activeVar]) => (
+                                            <Button
                                                 key={key}
+                                                type="button"
+                                                variant={quickFilter === key ? activeVar : idleVar}
+                                                aria-pressed={quickFilter === key}
                                                 className="h-7 rounded-full px-2.5 text-xs"
                                                 size="xs"
-                                                pressed={quickFilter === key}
                                                 onClick={() => setQuickFilter(quickFilter === key ? null : key)}
                                             >
                                                 {label}
-                                            </ToggleButton>
+                                            </Button>
                                         ))}
                                     </div>
 
@@ -1306,6 +1309,7 @@ export default function PosWorkspace({
                                     </span>
                                     <ActionButton
                                         type="button"
+                                        variant="confirm"
                                         size="sm"
                                         className="min-h-11 justify-start"
                                         icon={<ZoloIcon name="wallet" />}

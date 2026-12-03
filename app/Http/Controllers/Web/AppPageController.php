@@ -8,9 +8,10 @@ use App\Domain\Identity\Policies\TenantResourcePolicy;
 use App\Domain\Identity\Services\QrTokenService;
 use App\Domain\Identity\Services\RbacService;
 use App\Domain\Identity\Services\TenantContext;
-use App\Domain\Reports\Services\ReportService;
+use App\Domain\Reports\Services\DashboardAnalyticsService;
 use App\Domain\Settings\Services\TenantSettingsResolver;
 use App\Http\Controllers\Controller;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ final class AppPageController extends Controller
         private readonly RbacService $rbac,
         private readonly TenantResourcePolicy $policy,
         private readonly TenantSettingsResolver $settingsResolver,
-        private readonly ReportService $reports,
+        private readonly DashboardAnalyticsService $analytics,
         private readonly QrTokenService $qrTokens,
     ) {}
 
@@ -44,8 +45,55 @@ final class AppPageController extends Controller
             ]);
         }
 
-        if ($request->user() instanceof ZoloUser) {
-            return $this->dashboard($request);
+        $user = $request->user();
+        if ($user instanceof ZoloUser) {
+            $sessionOutlet = $request->hasSession() ? $this->parsePositiveInt($request->session()->get('outlet_id')) : null;
+            $requestedOutlet = $this->parsePositiveInt($request->query('outlet_id')) ?? $sessionOutlet;
+
+            try {
+                $this->context->resolveForUser($user, null, $requestedOutlet, 'session');
+                $companyId = $this->context->requireCompanyId();
+                $outletId = $this->context->requireOutletId();
+
+                if ($request->hasSession()) {
+                    $request->session()->put('outlet_id', $outletId);
+                }
+
+                $accessibleOutletIds = $this->accessibleOutletIds($user, $companyId);
+                $outletInsights = $this->analytics->outletInsights($companyId, $outletId, $accessibleOutletIds);
+                $settings = $this->settingsResolver->resolve($companyId, $outletId);
+
+                $recentSales = DB::table('tbl_sales as s')
+                    ->leftJoin('tbl_customers as c', function ($join) use ($companyId): void {
+                        $join->on('c.id', '=', 's.customer_id')
+                            ->where('c.company_id', '=', $companyId);
+                    })
+                    ->where('s.company_id', $companyId)
+                    ->where('s.outlet_id', $outletId)
+                    ->where('s.del_status', 'Live')
+                    ->orderByDesc('s.id')
+                    ->limit(10)
+                    ->get(['s.id', 's.sale_no', 's.total_payable', 's.paid_amount', 's.sale_date', 's.total_items', 'c.name as customer_name'])
+                    ->values()
+                    ->all();
+
+                return Inertia::render('Home/Index', [
+                    'siteName' => (string) ($settings['business_name'] ?? 'Zolo POS Pro'),
+                    'currency' => (string) ($settings['currency'] ?? '₹'),
+                    'activeOutletId' => $outletId,
+                    'outlets' => $outletInsights,
+                    'recentSales' => $recentSales,
+                    'canOpenPos' => $this->policy->accessModule($user, 73, 'pos_1'),
+                    'canOpenDashboard' => $this->policy->accessModule($user, 1, 'view') || $this->policy->accessModule($user, 161, 'view'),
+                    'canEditSettings' => $this->policy->accessModule($user, 31, 'update'),
+                ])->toResponse($request);
+            } catch (AuthorizationException $e) {
+                return Inertia::render('Auth/AccessDenied', [
+                    'message' => $e->getMessage(),
+                ])->toResponse($request)->setStatusCode(403);
+            } finally {
+                $this->context->clear();
+            }
         }
 
         return Inertia::render('Auth/Login', [
@@ -108,37 +156,47 @@ final class AppPageController extends Controller
             return response()->view('auth.access-denied', ['message' => 'Outlet access denied.'], 403);
         }
 
-        $today = now()->format('Y-m-d');
-        $daily = $this->reports->generate('daily-summary', $companyId, $outletId, ['date' => $today]);
-        $alerts = $this->reports->generate('inventory-alert', $companyId, $outletId);
-        $topMenus = $this->reports->generate('food-menu-sales', $companyId, $outletId, [
-            'start_date' => now()->startOfMonth()->format('Y-m-d'),
-            'end_date' => $today,
-        ]);
+        $accessibleOutletIds = $this->accessibleOutletIds($user, $companyId);
+        $requestedOutlet = $this->parsePositiveInt($request->query('outlet_id'));
+        if ($requestedOutlet !== null) {
+            if (! in_array($requestedOutlet, $accessibleOutletIds, true) || ! $this->rbac->canAccessOutlet($user, $requestedOutlet)) {
+                return response()->view('auth.access-denied', ['message' => 'Outlet access denied.'], 403);
+            }
+            $outletId = $requestedOutlet;
+            if ($request->hasSession()) {
+                $request->session()->put('outlet_id', $outletId);
+            }
+        }
 
-        $recentSales = DB::table('tbl_sales as s')
-            ->leftJoin('tbl_customers as c', function ($join) use ($companyId): void {
-                $join->on('c.id', '=', 's.customer_id')
-                    ->where('c.company_id', '=', $companyId);
-            })
-            ->where('s.company_id', $companyId)
-            ->where('s.outlet_id', $outletId)
-            ->where('s.del_status', 'Live')
-            ->orderByDesc('s.id')
-            ->limit(10)
-            ->get(['s.id', 's.sale_no', 's.total_payable', 's.paid_amount', 's.sale_date', 's.total_items', 'c.name as customer_name']);
+        $startDate = is_string($request->query('start_date')) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $request->query('start_date')) === 1
+            ? $request->query('start_date')
+            : now()->startOfMonth()->format('Y-m-d');
+        $endDate = is_string($request->query('end_date')) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $request->query('end_date')) === 1
+            ? $request->query('end_date')
+            : now()->endOfMonth()->format('Y-m-d');
+        if ($startDate > $endDate) {
+            [$startDate, $endDate] = [$endDate, $startDate];
+        }
+
+        $rawGranularity = (string) $request->query('granularity', 'day');
+        $granularity = in_array($rawGranularity, ['day', 'week', 'month'], true) ? $rawGranularity : 'day';
 
         $settings = $this->settingsResolver->resolve($companyId, $outletId);
+        $payload = $this->analytics->buildDashboard(
+            $user,
+            $companyId,
+            $outletId,
+            $accessibleOutletIds,
+            $startDate,
+            $endDate,
+            $granularity,
+        );
 
-        return Inertia::render('Dashboard/Index', [
+        return Inertia::render('Dashboard/Index', array_merge($payload, [
             'recentSalesHeading' => 'Recent Sales',
             'siteName' => (string) ($settings['business_name'] ?? 'Zolo POS Pro'),
             'currency' => (string) ($settings['currency'] ?? '₹'),
-            'dailySummary' => $daily['summary'],
-            'lowStockCount' => (int) ($alerts['summary']['count'] ?? 0),
-            'topMenus' => array_slice($topMenus['rows'], 0, 8),
-            'recentSales' => $recentSales->values()->all(),
-        ]);
+        ]));
     }
 
     public function pos(Request $request): InertiaResponse|SymfonyResponse
@@ -603,5 +661,37 @@ final class AppPageController extends Controller
         }
 
         return Inertia::render($component, $data);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function accessibleOutletIds(ZoloUser $actor, int $companyId): array
+    {
+        return DB::table('tenant_membership_outlets as tmo')
+            ->join('tenant_memberships as tm', function ($join): void {
+                $join->on('tm.id', '=', 'tmo.membership_id')
+                    ->on('tm.company_id', '=', 'tmo.company_id');
+            })
+            ->where('tm.company_id', $companyId)
+            ->where('tm.user_id', $actor->id)
+            ->where('tm.state', 'active')
+            ->whereNull('tm.revoked_at')
+            ->pluck('tmo.outlet_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    private function parsePositiveInt(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+        if (is_string($value) && preg_match('/^[1-9][0-9]*$/', trim($value)) === 1) {
+            return (int) trim($value);
+        }
+
+        return null;
     }
 }

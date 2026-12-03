@@ -9,6 +9,14 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        confirm: "bg-success text-success-foreground hover:bg-success/90 focus-visible:ring-success/30",
+        info: "bg-info text-info-foreground hover:bg-info/90 focus-visible:ring-info/30",
+        draft: "bg-purple text-purple-foreground hover:bg-purple/90 focus-visible:ring-purple/30",
+        warning: "bg-warning text-warning-foreground hover:bg-warning/90 focus-visible:ring-warning/30",
+        "soft-success": "border border-success/30 bg-success/10 text-success hover:bg-success/20",
+        "soft-info": "border border-info/30 bg-info/10 text-info hover:bg-info/20",
+        "soft-purple": "border border-purple/30 bg-purple/10 text-purple hover:bg-purple/20",
+        "soft-warning": "border border-warning/30 bg-warning/10 text-warning hover:bg-warning/20",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/80 dark:focus-visible:ring-destructive/40",
         "soft-destructive":
